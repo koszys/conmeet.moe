@@ -44,6 +44,8 @@ export interface ArtistEntry {
   cover_image: string | null;
   cover_image_thumb: string | null;
   cover_layout?: ArtistCoverLayout;
+  infographic_image: string | null;
+  infographic_image_thumb: string | null;
   cover_photo: number | null;
   cover_photo_url: string | null;
   cover_thumb_url: string | null;

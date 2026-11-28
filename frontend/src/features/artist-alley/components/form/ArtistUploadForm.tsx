@@ -75,6 +75,11 @@ export function ArtistUploadForm({
     initialData?.cover_layout || 'banner'
   );
   const [clearCoverImage, setClearCoverImage] = useState(false);
+  const [infographicFile, setInfographicFile] = useState<File | null>(null);
+  const [infographicPreview, setInfographicPreview] = useState<string | null>(
+    initialData?.infographic_image || null
+  );
+  const [clearInfographicImage, setClearInfographicImage] = useState(false);
   const [existingPhotos] = useState<ArtistPhoto[]>(initialData?.photos || []);
   const [existingCaptions, setExistingCaptions] = useState<Record<number, string>>(() => {
     const map: Record<number, string> = {};
@@ -197,6 +202,11 @@ export function ArtistUploadForm({
       formData.append('cover_image', coverFile);
     } else if (isEditMode && clearCoverImage) {
       formData.append('clear_cover_image', 'true');
+    }
+    if (infographicFile) {
+      formData.append('infographic_image', infographicFile);
+    } else if (isEditMode && clearInfographicImage) {
+      formData.append('clear_infographic_image', 'true');
     }
 
     if (isEditMode) {
@@ -512,6 +522,41 @@ export function ArtistUploadForm({
             </div>
           )}
         </div>
+
+        {/* Merch Infographic / Menu */}
+        <ImageUpload
+          id="artist-infographic-image"
+          label="Merch Infographic / Menu (Optional)"
+          description="Upload a full price sheet or table menu image (PNG, JPG, or WEBP)"
+          previewUrl={clearInfographicImage ? null : infographicPreview}
+          aspectRatioClass="aspect-[3/4] max-w-sm"
+          canUndoRemove={Boolean(
+            isEditMode && initialData?.infographic_image && clearInfographicImage
+          )}
+          onUndoRemove={() => {
+            setClearInfographicImage(false);
+            setInfographicPreview(initialData?.infographic_image || null);
+          }}
+          onFileSelect={(file) => {
+            if (infographicPreview && infographicPreview.startsWith('blob:')) {
+              URL.revokeObjectURL(infographicPreview);
+            }
+            setInfographicFile(file);
+            setInfographicPreview(URL.createObjectURL(file));
+            setClearInfographicImage(false);
+          }}
+          onRemove={() => {
+            if (infographicPreview && infographicPreview.startsWith('blob:')) {
+              URL.revokeObjectURL(infographicPreview);
+            }
+            setInfographicFile(null);
+            if (isEditMode && initialData?.infographic_image) {
+              setClearInfographicImage(true);
+            } else {
+              setInfographicPreview(null);
+            }
+          }}
+        />
 
         {/* Merch / Portfolio Photos */}
         <div className="space-y-4">

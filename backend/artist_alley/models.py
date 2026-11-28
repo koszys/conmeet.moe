@@ -57,6 +57,20 @@ def artist_cover_upload_path(instance: "ArtistEntry", filename: str) -> str:
 artist_cover_upload_path.base_folder = "artist_alley"  # type: ignore[attr-defined]
 
 
+def artist_infographic_upload_path(instance: "ArtistEntry", filename: str) -> str:
+    """
+    Generate Cloudflare R2 storage key inside the artist entry's folder:
+    artist_alley/{convention_slug}/{artist_id}_{artist_slug}/infographic_{uuid[:8]}.webp
+    """
+    unique_id = uuid.uuid4().hex[:8]
+    convention_slug = _get_convention_slug(instance)
+    artist_folder = _get_artist_folder(instance, getattr(instance, "id", None))
+    return f"artist_alley/{convention_slug}/{artist_folder}/infographic_{unique_id}.webp"
+
+
+artist_infographic_upload_path.base_folder = "artist_alley"  # type: ignore[attr-defined]
+
+
 def artist_photo_upload_path(instance: "ArtistPhoto", filename: str) -> str:
     """
     Generate Cloudflare R2 storage key organized by convention and artist entry:
@@ -117,6 +131,20 @@ class ArtistEntry(models.Model):
         choices=COVER_LAYOUT_CHOICES,
         default="banner",
         help_text="Display style: 'banner' (landscape) or 'poster' (portrait)",
+    )
+    infographic_image = ProcessedImageField(
+        upload_to=artist_infographic_upload_path,
+        blank=True,
+        null=True,
+        processors=[ResizeToFit(2048, 2048)],
+        format="WEBP",
+        options={"quality": 90},
+    )
+    infographic_image_thumb = ImageSpecField(
+        source="infographic_image",
+        processors=[ResizeToFit(800, 800)],
+        format="WEBP",
+        options={"quality": 80},
     )
     cover_photo = models.ForeignKey(
         "ArtistPhoto",
@@ -230,7 +258,7 @@ def cleanup_artist_photo_r2_storage(sender, instance: ArtistPhoto, **kwargs):
 
 @receiver(pre_save, sender=ArtistEntry)
 def cleanup_artist_replaced_cover(sender, instance: ArtistEntry, **kwargs):
-    """When an ArtistEntry's cover_image is replaced or cleared, delete the old file from R2."""
+    """When an ArtistEntry's cover_image or infographic_image is replaced or cleared, delete the old file from R2."""
     if not instance.pk:
         return
     try:
@@ -238,13 +266,13 @@ def cleanup_artist_replaced_cover(sender, instance: ArtistEntry, **kwargs):
     except sender.DoesNotExist:
         return
 
-    old_image = old_instance.cover_image
-    new_image = instance.cover_image
-    old_name = old_image.name if old_image else None
-    new_name = new_image.name if new_image else None
-
-    if old_name and old_name != new_name:
-        delete_image_and_cache(old_image)
+    for field_name in ("cover_image", "infographic_image"):
+        old_image = getattr(old_instance, field_name)
+        new_image = getattr(instance, field_name)
+        old_name = old_image.name if old_image else None
+        new_name = new_image.name if new_image else None
+        if old_name and old_name != new_name:
+            delete_image_and_cache(old_image)
 
 
 @receiver(post_delete, sender=ArtistEntry)
@@ -252,6 +280,8 @@ def cleanup_artist_entry_r2_storage(sender, instance: ArtistEntry, **kwargs):
     """Purge all R2 storage objects under the artist entry's prefix when deleted."""
     if instance.cover_image:
         delete_image_and_cache(instance.cover_image)
+    if instance.infographic_image:
+        delete_image_and_cache(instance.infographic_image)
     bucket = getattr(default_storage, "bucket", None)
     if not bucket or not instance.id:
         return

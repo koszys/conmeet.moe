@@ -48,6 +48,8 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
     convention_name = serializers.CharField(source="convention.name", read_only=True)
     cover_image = serializers.SerializerMethodField()
     cover_image_thumb = serializers.SerializerMethodField()
+    infographic_image = serializers.SerializerMethodField()
+    infographic_image_thumb = serializers.SerializerMethodField()
     cover_photo_url = serializers.SerializerMethodField()
     cover_thumb_url = serializers.SerializerMethodField()
     preview_photos = serializers.SerializerMethodField()
@@ -71,6 +73,8 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
             "cover_image",
             "cover_image_thumb",
             "cover_layout",
+            "infographic_image",
+            "infographic_image_thumb",
             "cover_photo",
             "cover_photo_url",
             "cover_thumb_url",
@@ -97,6 +101,17 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
                 return obj.cover_image_thumb.url
             except Exception:
                 return obj.cover_image.url
+        return None
+
+    def get_infographic_image(self, obj: ArtistEntry) -> str | None:
+        return obj.infographic_image.url if obj.infographic_image else None
+
+    def get_infographic_image_thumb(self, obj: ArtistEntry) -> str | None:
+        if obj.infographic_image:
+            try:
+                return obj.infographic_image_thumb.url
+            except Exception:
+                return obj.infographic_image.url
         return None
 
     def get_cover_photo_url(self, obj: ArtistEntry) -> str | None:
@@ -182,6 +197,8 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
     social_links = serializers.JSONField(required=False, default=dict)
     cover_image = serializers.ImageField(required=False, allow_null=True)
     clear_cover_image = serializers.BooleanField(write_only=True, required=False, default=False)
+    infographic_image = serializers.ImageField(required=False, allow_null=True)
+    clear_infographic_image = serializers.BooleanField(write_only=True, required=False, default=False)
     cover_photo = serializers.PrimaryKeyRelatedField(
         queryset=ArtistPhoto.objects.all(),
         required=False,
@@ -201,6 +218,8 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
             "cover_image",
             "cover_layout",
             "clear_cover_image",
+            "infographic_image",
+            "clear_infographic_image",
             "cover_photo",
             "unmount_comments",
             "created_at",
@@ -210,16 +229,26 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data.pop("clear_cover_image", None)
+        validated_data.pop("clear_infographic_image", None)
         cover_image = validated_data.pop("cover_image", None)
+        infographic_image = validated_data.pop("infographic_image", None)
         instance = super().create(validated_data)
+        update_fields = []
         if cover_image is not None:
             instance.cover_image = cover_image
-            instance.save(update_fields=["cover_image"])
+            update_fields.append("cover_image")
+        if infographic_image is not None:
+            instance.infographic_image = infographic_image
+            update_fields.append("infographic_image")
+        if update_fields:
+            instance.save(update_fields=update_fields)
         return instance
 
     def update(self, instance: ArtistEntry, validated_data):
         if validated_data.pop("clear_cover_image", False):
             instance.cover_image = None
+        if validated_data.pop("clear_infographic_image", False):
+            instance.infographic_image = None
         return super().update(instance, validated_data)
 
     def validate_tags(self, value):

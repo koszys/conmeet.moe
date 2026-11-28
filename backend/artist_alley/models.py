@@ -27,19 +27,31 @@ ARTIST_TAG_CHOICES = [
 ]
 
 
+def _get_artist_folder(artist: "ArtistEntry | None", artist_id: int | str | None = None) -> str:
+    resolved_id = artist_id or (artist.id if artist else None) or "pending"
+    artist_name_slug = (
+        slugify(artist.name)[:30] if artist and getattr(artist, "name", None) else ""
+    )
+    return f"{resolved_id}_{artist_name_slug}" if artist_name_slug else f"{resolved_id}"
+
+
+def _get_convention_slug(artist: "ArtistEntry | None") -> str:
+    if artist and getattr(artist, "convention", None):
+        return artist.convention.slug or f"con-{artist.convention_id}"
+    if artist and getattr(artist, "convention_id", None):
+        return f"con-{artist.convention_id}"
+    return "unknown-convention"
+
+
 def artist_cover_upload_path(instance: "ArtistEntry", filename: str) -> str:
     """
-    Generate Cloudflare R2 storage key for an artist entry's dedicated cover photo:
-    artist_alley/{convention_slug}/{artist_id}_cover_{uuid[:8]}.webp
+    Generate Cloudflare R2 storage key inside the artist entry's folder:
+    artist_alley/{convention_slug}/{artist_id}_{artist_slug}/cover_{uuid[:8]}.webp
     """
     unique_id = uuid.uuid4().hex[:8]
-    convention_slug = "unknown-convention"
-    if getattr(instance, "convention", None):
-        convention_slug = instance.convention.slug or f"con-{instance.convention_id}"
-    elif getattr(instance, "convention_id", None):
-        convention_slug = f"con-{instance.convention_id}"
-    artist_id = getattr(instance, "id", None) or "pending"
-    return f"artist_alley/{convention_slug}/{artist_id}_cover_{unique_id}.webp"
+    convention_slug = _get_convention_slug(instance)
+    artist_folder = _get_artist_folder(instance, getattr(instance, "id", None))
+    return f"artist_alley/{convention_slug}/{artist_folder}/cover_{unique_id}.webp"
 
 
 artist_cover_upload_path.base_folder = "artist_alley"  # type: ignore[attr-defined]
@@ -55,16 +67,9 @@ def artist_photo_upload_path(instance: "ArtistPhoto", filename: str) -> str:
     order_val = getattr(instance, "order", 0) or 0
     order_prefix = f"{order_val:02d}"
 
-    convention_slug = "unknown-convention"
     artist = getattr(instance, "artist", None)
-    if artist and getattr(artist, "convention", None):
-        convention_slug = artist.convention.slug or f"con-{artist.convention_id}"
-    elif artist and getattr(artist, "convention_id", None):
-        convention_slug = f"con-{artist.convention_id}"
-
-    artist_id = getattr(instance, "artist_id", None) or (artist.id if artist else None) or "pending"
-    artist_name_slug = slugify(artist.name)[:30] if artist and getattr(artist, "name", None) else ""
-    artist_folder = f"{artist_id}_{artist_name_slug}" if artist_name_slug else f"{artist_id}"
+    convention_slug = _get_convention_slug(artist)
+    artist_folder = _get_artist_folder(artist, getattr(instance, "artist_id", None))
 
     return f"artist_alley/{convention_slug}/{artist_folder}/{order_prefix}_{unique_id}.{ext}"
 

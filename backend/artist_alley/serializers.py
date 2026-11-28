@@ -208,7 +208,12 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data.pop("clear_cover_image", None)
-        return super().create(validated_data)
+        cover_image = validated_data.pop("cover_image", None)
+        instance = super().create(validated_data)
+        if cover_image is not None:
+            instance.cover_image = cover_image
+            instance.save(update_fields=["cover_image"])
+        return instance
 
     def update(self, instance: ArtistEntry, validated_data):
         if validated_data.pop("clear_cover_image", False):

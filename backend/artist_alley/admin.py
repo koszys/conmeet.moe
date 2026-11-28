@@ -98,6 +98,14 @@ class ArtistPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
     readonly_fields = ("created_at",)
 
 
+@admin.register(ArtistInfographic)
+class ArtistInfographicAdmin(R2AdminMediaMixin, ModelAdmin):
+    list_display = ("id", "artist", "order", "created_at")
+    list_filter = ("artist__convention",)
+    search_fields = ("artist__name",)
+    readonly_fields = ("created_at",)
+
+
 @admin.register(ArtistFavorite)
 class ArtistFavoriteAdmin(ModelAdmin):
     list_display = ("user", "artist", "created_at")

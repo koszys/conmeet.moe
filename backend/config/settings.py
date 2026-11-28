@@ -323,6 +323,32 @@ UNFOLD = {
                 ],
             },
             {
+                "title": "Artist Alley",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Artist Entries",
+                        "icon": "palette",
+                        "link": reverse_lazy("admin:artist_alley_artistentry_changelist"),
+                    },
+                    {
+                        "title": "Artist Photos",
+                        "icon": "photo",
+                        "link": reverse_lazy("admin:artist_alley_artistphoto_changelist"),
+                    },
+                    {
+                        "title": "Artist Infographics",
+                        "icon": "menu_book",
+                        "link": reverse_lazy("admin:artist_alley_artistinfographic_changelist"),
+                    },
+                    {
+                        "title": "Artist Alley Settings",
+                        "icon": "tune",
+                        "link": reverse_lazy("admin:artist_alley_artistalleysetting_changelist"),
+                    },
+                ],
+            },
+            {
                 "title": "Community",
                 "separator": True,
                 "items": [

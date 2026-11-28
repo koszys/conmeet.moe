@@ -36,6 +36,8 @@ export interface ArtistUploadFormProps {
   onCancel?: () => void;
 }
 
+const CAPTION_MAX_LENGTH = 100;
+
 interface NewPhotoItem {
   id: string;
   file: File;
@@ -578,18 +580,25 @@ export function ArtistUploadForm({
                           </div>
                         )}
                       </div>
-                      <input
-                        type="text"
-                        value={existingCaptions[photo.id] ?? ''}
-                        disabled={isMarkedDelete}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setExistingCaptions((prev) => ({ ...prev, [photo.id]: val }));
-                        }}
-                        placeholder="Caption / price (optional)"
-                        maxLength={255}
-                        className="border-ink border-t bg-white px-2 py-1.5 text-xs focus:outline-none disabled:cursor-not-allowed dark:bg-zinc-900 dark:text-zinc-100"
-                      />
+                      <div className="border-ink flex items-center gap-1 border-t bg-white pr-2 dark:bg-zinc-900">
+                        <input
+                          type="text"
+                          value={existingCaptions[photo.id] ?? ''}
+                          disabled={isMarkedDelete}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setExistingCaptions((prev) => ({ ...prev, [photo.id]: val }));
+                          }}
+                          placeholder="Caption / price (optional)"
+                          maxLength={CAPTION_MAX_LENGTH}
+                          className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none disabled:cursor-not-allowed dark:text-zinc-100"
+                        />
+                        <CharCounter
+                          current={(existingCaptions[photo.id] ?? '').length}
+                          max={CAPTION_MAX_LENGTH}
+                          className="shrink-0"
+                        />
+                      </div>
                     </div>
                   );
                 })}
@@ -623,19 +632,26 @@ export function ArtistUploadForm({
                         />
                       </div>
                     </div>
-                    <input
-                      type="text"
-                      value={item.caption}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setNewPhotos((prev) =>
-                          prev.map((p) => (p.id === item.id ? { ...p, caption: val } : p))
-                        );
-                      }}
-                      placeholder="Caption / price (optional)"
-                      maxLength={255}
-                      className="border-ink border-t bg-white px-2 py-1.5 text-xs focus:outline-none dark:bg-zinc-900 dark:text-zinc-100"
-                    />
+                    <div className="border-ink flex items-center gap-1 border-t bg-white pr-2 dark:bg-zinc-900">
+                      <input
+                        type="text"
+                        value={item.caption}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewPhotos((prev) =>
+                            prev.map((p) => (p.id === item.id ? { ...p, caption: val } : p))
+                          );
+                        }}
+                        placeholder="Caption / price (optional)"
+                        maxLength={CAPTION_MAX_LENGTH}
+                        className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none dark:text-zinc-100"
+                      />
+                      <CharCounter
+                        current={item.caption.length}
+                        max={CAPTION_MAX_LENGTH}
+                        className="shrink-0"
+                      />
+                    </div>
                   </div>
                 ))}
               </div>

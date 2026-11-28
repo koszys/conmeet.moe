@@ -25,6 +25,7 @@ import { CommentSection } from '@/features/comments';
 import {
   useAlbumDetail,
   useMeetup,
+  useMeetupSettings,
   useToggleFavoriteAlbum,
   useToggleLikeAlbum,
   useToggleLikePhoto,
@@ -47,7 +48,10 @@ export function AlbumDetailView({ conventionSlug, meetupId, albumId }: AlbumDeta
   const { user } = useAuth();
 
   const { data: meetup } = useMeetup(meetupId);
+  const { data: meetupSettings } = useMeetupSettings();
   const { data: album, isLoading, isError } = useAlbumDetail(albumId);
+  const isGalleryUnmounted =
+    Boolean(meetup?.unmount_albums) || Boolean(meetupSettings?.unmount_all_albums);
 
   const toggleLikeAlbum = useToggleLikeAlbum();
   const toggleFavoriteAlbum = useToggleFavoriteAlbum();
@@ -93,7 +97,7 @@ export function AlbumDetailView({ conventionSlug, meetupId, albumId }: AlbumDeta
     );
   }
 
-  if (isError || !album || album.unmount_album) {
+  if (isError || !album || album.unmount_album || isGalleryUnmounted) {
     return (
       <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6">
         <EmptyState

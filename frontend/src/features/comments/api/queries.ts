@@ -17,7 +17,7 @@ export function useCommentSettings() {
     queryFn: async () => {
       return api.get('api/v1/comments/settings/').json<CommentSettings>();
     },
-    staleTime: 60 * 1000,
+    staleTime: 15 * 1000,
   });
 }
 

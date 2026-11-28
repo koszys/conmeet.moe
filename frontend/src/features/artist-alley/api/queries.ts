@@ -1,0 +1,55 @@
+'use client';
+
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { api } from '@/shared/lib/api';
+import type { ArtistAlleySettings, ArtistEntry, ArtistEntryDetail, ArtistFilters } from '../types';
+
+export const artistKeys = {
+  all: ['artist-alley'] as const,
+  settings: () => [...artistKeys.all, 'settings'] as const,
+  lists: () => [...artistKeys.all, 'list'] as const,
+  list: (conventionSlug: string, filters: ArtistFilters = {}) =>
+    [...artistKeys.lists(), conventionSlug, filters] as const,
+  details: () => [...artistKeys.all, 'detail'] as const,
+  detail: (artistId: number | string) => [...artistKeys.details(), String(artistId)] as const,
+};
+
+export function useArtistAlleySettings() {
+  return useQuery({
+    queryKey: artistKeys.settings(),
+    queryFn: async () => {
+      return api.get('api/v1/artist-alley/settings/').json<ArtistAlleySettings>();
+    },
+    staleTime: 15 * 1000,
+  });
+}
+
+export function useConventionArtists(conventionSlug: string, filters: ArtistFilters = {}) {
+  return useQuery({
+    queryKey: artistKeys.list(conventionSlug, filters),
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const searchParams = new URLSearchParams();
+      if (filters.q) searchParams.set('q', filters.q);
+      if (filters.tag) searchParams.set('tag', filters.tag);
+      if (filters.tab && filters.tab !== 'all') searchParams.set('tab', filters.tab);
+
+      const queryStr = searchParams.toString();
+      const basePath = `api/v1/conventions/${conventionSlug}/artist-alley/`;
+      const endpoint = queryStr ? `${basePath}?${queryStr}` : basePath;
+
+      return api.get(endpoint).json<ArtistEntry[]>();
+    },
+    enabled: Boolean(conventionSlug),
+  });
+}
+
+export function useArtistDetail(artistId: number | string) {
+  return useQuery({
+    queryKey: artistKeys.detail(artistId),
+    queryFn: async () => {
+      return api.get(`api/v1/artist-alley/${artistId}/`).json<ArtistEntryDetail>();
+    },
+    enabled: Boolean(artistId),
+  });
+}

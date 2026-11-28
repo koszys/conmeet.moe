@@ -6,12 +6,13 @@ export const GUEST_SAVES_STORAGE_KEY = 'conmeet_guest_saves';
 export const MAX_GUEST_SAVES_PER_TYPE = 250;
 export const GUEST_SAVES_CHANGE_EVENT = 'conmeet-guest-saves-change';
 
-export type GuestSaveType = 'meetups' | 'freebies' | 'albums' | 'claimed_freebies';
+export type GuestSaveType = 'meetups' | 'freebies' | 'albums' | 'artists' | 'claimed_freebies';
 
 export interface GuestSaves {
   meetups: number[];
   freebies: number[];
   albums: number[];
+  artists: number[];
   claimed_freebies: number[];
 }
 
@@ -19,6 +20,7 @@ const EMPTY_GUEST_SAVES: GuestSaves = {
   meetups: [],
   freebies: [],
   albums: [],
+  artists: [],
   claimed_freebies: [],
 };
 
@@ -48,6 +50,7 @@ export function getGuestSaves(): GuestSaves {
       meetups: sanitizeIds(parsed?.meetups),
       freebies: sanitizeIds(parsed?.freebies),
       albums: sanitizeIds(parsed?.albums),
+      artists: sanitizeIds(parsed?.artists),
       claimed_freebies: sanitizeIds(parsed?.claimed_freebies),
     };
     inMemorySaves = sanitized;
@@ -62,6 +65,7 @@ export function saveGuestSaves(saves: GuestSaves): boolean {
     meetups: sanitizeIds(saves.meetups),
     freebies: sanitizeIds(saves.freebies),
     albums: sanitizeIds(saves.albums),
+    artists: sanitizeIds(saves.artists),
     claimed_freebies: sanitizeIds(saves.claimed_freebies),
   };
   inMemorySaves = sanitized;
@@ -193,6 +197,7 @@ export function useGuestSaves() {
     guestSaves.meetups.length > 0 ||
     guestSaves.freebies.length > 0 ||
     guestSaves.albums.length > 0 ||
+    guestSaves.artists.length > 0 ||
     guestSaves.claimed_freebies.length > 0;
 
   return {

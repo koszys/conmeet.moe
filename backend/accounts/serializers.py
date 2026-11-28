@@ -13,8 +13,23 @@ RESERVED_USERNAMES = {
 }
 
 
+def mask_email(email: str) -> str:
+    if not email or "@" not in email:
+        return email
+    local, domain = email.split("@", 1)
+    if not local:
+        return email
+    if len(local) == 1:
+        return f"•@{domain}"
+    visible_count = 1 if len(local) == 2 else 2
+    mask_len = min(max(len(local) - visible_count, 3), 5)
+    return f"{local[:visible_count]}{'•' * mask_len}@{domain}"
+
+
 class UserSerializer(serializers.ModelSerializer):
+    email = serializers.SerializerMethodField()
     providers = serializers.SerializerMethodField()
+    provider_emails = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
     has_custom_avatar = serializers.SerializerMethodField()
 
@@ -31,19 +46,26 @@ class UserSerializer(serializers.ModelSerializer):
             "date_joined",
             "last_login",
             "providers",
+            "provider_emails",
         ]
         read_only_fields = fields
+
+    def get_email(self, obj: User) -> str:
+        return mask_email(obj.email or "")
 
     def get_providers(self, obj: User) -> list[str]:
         return sorted(SocialAccount.objects.filter(user=obj).values_list("provider", flat=True))
 
+    def get_provider_emails(self, obj: User) -> dict[str, str]:
+        emails: dict[str, str] = {}
+        for account in SocialAccount.objects.filter(user=obj):
+            email = (account.extra_data or {}).get("email")
+            if isinstance(email, str) and email:
+                emails[account.provider] = mask_email(email)
+        return emails
+
     def get_avatar_url(self, obj: User) -> str:
-        if obj.avatar:
-            try:
-                return obj.avatar.url
-            except Exception:
-                pass
-        return obj.avatar_url or ""
+        return obj.effective_avatar_url
 
     def get_has_custom_avatar(self, obj: User) -> bool:
         return bool(obj.avatar)

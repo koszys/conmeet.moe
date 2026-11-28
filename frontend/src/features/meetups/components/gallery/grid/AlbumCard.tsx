@@ -1,10 +1,9 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { Camera, User } from 'lucide-react';
 import { useAuth } from '@/features/auth';
-import { Badge, BookmarkButton, LikeButton } from '@/shared/components/ui';
+import { Badge, BookmarkButton, LikeButton, PhotoCollagePreview } from '@/shared/components/ui';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { useToggleFavoriteAlbum, useToggleLikeAlbum } from '../../../api';
 import type { MeetupAlbum } from '../../../types';
@@ -57,75 +56,12 @@ export function AlbumCard({ album, conventionSlug, meetupId }: AlbumCardProps) {
       />
 
       {/* Preview */}
-      <div className="border-ink pointer-events-none relative aspect-[16/10] w-full overflow-hidden border-b-2 bg-zinc-100 dark:bg-zinc-800">
-        {previewPhotos.length === 0 ? (
-          <div className="flex h-full w-full flex-col items-center justify-center p-4 text-center text-zinc-400 dark:text-zinc-500">
-            <Camera className="h-10 w-10 opacity-30" />
-            <span className="font-display mt-2 text-[11px] tracking-wider uppercase opacity-60">
-              Photoshoot Album
-            </span>
-          </div>
-        ) : previewPhotos.length === 1 ? (
-          <Image
-            src={previewPhotos[0]}
-            alt={album.title}
-            fill
-            sizes="(max-width: 640px) 100vw, 33vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-105"
-          />
-        ) : previewPhotos.length === 2 ? (
-          <div className="grid h-full w-full grid-cols-2 gap-0.5 bg-zinc-900">
-            {previewPhotos.map((src, i) => (
-              <div key={i} className="relative h-full w-full overflow-hidden bg-zinc-950">
-                <Image
-                  src={src}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 50vw, 20vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
-            ))}
-          </div>
-        ) : previewPhotos.length === 3 ? (
-          <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-0.5 bg-zinc-900">
-            <div className="relative row-span-2 h-full w-full overflow-hidden bg-zinc-950">
-              <Image
-                src={previewPhotos[0]}
-                alt=""
-                fill
-                sizes="(max-width: 640px) 50vw, 20vw"
-                className="object-cover transition-transform duration-300 group-hover:scale-105"
-              />
-            </div>
-            {previewPhotos.slice(1, 3).map((src, i) => (
-              <div key={i} className="relative h-full w-full overflow-hidden bg-zinc-950">
-                <Image
-                  src={src}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 50vw, 15vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="grid h-full w-full grid-cols-2 grid-rows-2 gap-0.5 bg-zinc-900">
-            {previewPhotos.slice(0, 4).map((src, i) => (
-              <div key={i} className="relative h-full w-full overflow-hidden bg-zinc-950">
-                <Image
-                  src={src}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 50vw, 15vw"
-                  className="object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </div>
-            ))}
-          </div>
-        )}
-
+      <PhotoCollagePreview
+        photos={previewPhotos}
+        alt={album.title}
+        emptyIcon={Camera}
+        emptyLabel="Photoshoot Album"
+      >
         {/* Count Badge */}
         <div className="absolute top-2.5 right-2.5">
           <Badge
@@ -136,7 +72,7 @@ export function AlbumCard({ album, conventionSlug, meetupId }: AlbumCardProps) {
             {album.photos_count} {album.photos_count === 1 ? 'photo' : 'photos'}
           </Badge>
         </div>
-      </div>
+      </PhotoCollagePreview>
 
       {/* Content */}
       <div className="pointer-events-none flex flex-1 flex-col p-3 sm:p-4">

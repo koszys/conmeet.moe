@@ -18,6 +18,7 @@ import {
 } from '@/shared/components/ui';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { cn } from '@/shared/lib/utils';
+import { formatSlugToTitle } from '@/features/conventions';
 import { useConvention } from '@/features/conventions/data/api';
 import { useArtistAlleySettings, useCreateArtist, useUpdateArtist } from '../../api';
 import {
@@ -91,6 +92,7 @@ export function ArtistUploadForm({
   }, []);
 
   const alleyHref = `/conventions/${conventionSlug}/artist-alley`;
+  const displayName = convention?.name || formatSlugToTitle(conventionSlug);
   const activeExistingCount = existingPhotos.filter((p) => !deletePhotoIds.has(p.id)).length;
   const totalPhotosCount = activeExistingCount + newPhotos.length;
 
@@ -263,7 +265,10 @@ export function ArtistUploadForm({
       >
         {/* Header */}
         <div className="border-b border-zinc-200 pb-4 dark:border-zinc-800">
-          <div className="flex items-center gap-2.5">
+          <span className="font-display text-accent-pop block text-xs tracking-wider uppercase">
+            {displayName}
+          </span>
+          <div className="mt-1 flex items-center gap-2.5">
             {isEditMode ? (
               <Edit3 className="text-accent dark:text-accent-soft h-5 w-5" />
             ) : (
@@ -274,11 +279,8 @@ export function ArtistUploadForm({
             </h1>
           </div>
           <p className="mt-1 text-xs text-zinc-600 sm:text-sm dark:text-zinc-300">
-            Share your table number, merch catalogue, and social links for{' '}
-            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-              {convention?.name || conventionSlug}
-            </span>
-            .
+            Share your booth number, merch catalogue, and social links for{' '}
+            <span className="font-semibold text-zinc-900 dark:text-zinc-100">{displayName}</span>.
           </p>
         </div>
 

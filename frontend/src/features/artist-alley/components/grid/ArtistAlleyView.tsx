@@ -7,7 +7,6 @@ import { Bookmark, Palette, Plus } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
 import {
   BackLink,
-  ClearFiltersButton,
   CONBLOCK_PRIMARY,
   CopyLinkButton,
   EmptyState,
@@ -20,6 +19,7 @@ import { useHorizontalScrollAffordance } from '@/shared/hooks';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth';
+import { formatSlugToTitle } from '@/features/conventions';
 import { useConvention } from '@/features/conventions/data/api';
 import { artistKeys, useArtistAlleySettings, useConventionArtists } from '../../api';
 import { ARTIST_TAGS, type ArtistTabOption } from '../../types';
@@ -95,6 +95,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
 
   const conventionHref = `/conventions/${conventionSlug}`;
   const createHref = `/conventions/${conventionSlug}/artist-alley/new`;
+  const displayName = convention?.name || formatSlugToTitle(conventionSlug);
   const hasFilters = Boolean(searchQuery.trim() || selectedTag);
 
   if (isConLoading || (isArtistsLoading && !artists)) {
@@ -123,10 +124,10 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <BackLink href={conventionHref}>Back to {convention?.name || 'Convention'}</BackLink>
+      <BackLink href={conventionHref}>Back to {displayName} Overview</BackLink>
 
       {/* Header Card */}
-      <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
+      <div className="border-ink @container border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2.5">
@@ -144,17 +145,20 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <CopyLinkButton label="Share" />
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <CopyLinkButton variant="responsive" />
             <Link
               href={createHref}
+              title="Add Booth"
+              aria-label="Add Booth"
               className={cn(
                 CONBLOCK_PRIMARY,
-                'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase'
+                'inline-flex h-10 items-center justify-center gap-1.5 px-3 text-xs font-bold whitespace-nowrap uppercase @min-[680px]:gap-2 @min-[680px]:px-5'
               )}
             >
-              <Plus className="h-4 w-4" />
-              Add Booth
+              <Plus className="h-4 w-4 shrink-0 stroke-3" />
+              <span className="hidden @min-[680px]:inline">Add Booth</span>
+              <span className="@min-[680px]:hidden">Add</span>
             </Link>
           </div>
         </div>
@@ -191,7 +195,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
             <div
               ref={controlsRef}
               style={controlsMaskStyle}
-              className="flex w-full max-w-full min-w-0 scrollbar-none items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:gap-2"
+              className="flex w-full max-w-full min-w-0 scrollbar-none items-center gap-1.5 overflow-x-auto pr-3 pb-1 sm:w-auto sm:gap-2"
             >
               <select
                 value={selectedTag}
@@ -206,16 +210,6 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
                   </option>
                 ))}
               </select>
-
-              {hasFilters && (
-                <ClearFiltersButton
-                  size="sm"
-                  onClear={() => {
-                    setSearchQuery('');
-                    setSelectedTag('');
-                  }}
-                />
-              )}
 
               <RefreshButton
                 onRefresh={handleRefresh}
@@ -252,14 +246,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
                   : 'Be the first artist to share your booth, table number, and merch previews!'
             }
             action={
-              hasFilters ? (
-                <ClearFiltersButton
-                  onClear={() => {
-                    setSearchQuery('');
-                    setSelectedTag('');
-                  }}
-                />
-              ) : activeTab === 'all' ? (
+              !hasFilters && activeTab === 'all' ? (
                 <Link
                   href={createHref}
                   className={cn(

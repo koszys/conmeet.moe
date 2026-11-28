@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { MapPin, Palette, User as UserIcon } from 'lucide-react';
+import { Archive, Clock, MapPin, User as UserIcon } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
 import {
   BackLink,
@@ -116,86 +116,111 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
 
         {artist.is_owner && (
           <div className="flex items-center gap-2">
-            <EditButton onClick={() => setIsEditing(true)} />
-            <DeleteButton onClick={() => setIsDeleteOpen(true)} />
+            <EditButton
+              variant="button"
+              onClick={() => setIsEditing(true)}
+              title="Edit Artist Booth"
+              ariaLabel="Edit Artist Booth"
+            />
+            <DeleteButton
+              variant="button"
+              colorStyle="danger-solid"
+              onClick={() => setIsDeleteOpen(true)}
+              title="Delete Artist Booth"
+              ariaLabel="Delete Artist Booth"
+            />
           </div>
         )}
       </div>
 
       {/* Header Card */}
-      <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900">
-        <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              {artist.table_number && (
-                <Badge variant="accent" size="md" className="font-mono font-black">
-                  {artist.table_number}
-                </Badge>
-              )}
-              {artist.location && (
-                <Badge variant="outline" size="md" icon={MapPin}>
-                  {artist.location}
-                </Badge>
-              )}
-            </div>
-
-            <h1 className="font-display text-2xl tracking-wider uppercase sm:text-3xl">
-              {artist.name}
-            </h1>
-
-            <div className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-300">
-              <UserIcon className="h-3.5 w-3.5" />
+      <section className="border-ink space-y-4 border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            {artist.table_number && (
+              <Badge variant="accent" size="md" className="font-mono font-black">
+                {artist.table_number}
+              </Badge>
+            )}
+            {artist.location && (
+              <Badge variant="outline" size="md" icon={MapPin}>
+                {artist.location}
+              </Badge>
+            )}
+            <span className="border-ink bg-accent/15 dark:bg-accent/25 inline-flex items-center gap-1 border-2 px-2 py-0.5 text-[11px] font-black tracking-wider text-zinc-950 uppercase shadow-[2px_2px_0_var(--ink)] dark:text-zinc-50">
+              <Archive className="text-accent h-3 w-3" />
               <span>
-                Posted by{' '}
-                <strong className="font-semibold text-zinc-800 dark:text-zinc-100">
-                  @{artist.created_by_name || 'Artist'}
-                </strong>
+                {artist.photos.length} {artist.photos.length === 1 ? 'Item' : 'Items'}
               </span>
-            </div>
-
-            {artist.description && (
-              <p className="max-w-3xl text-sm leading-relaxed whitespace-pre-line text-zinc-700 dark:text-zinc-300">
-                {artist.description}
-              </p>
-            )}
-
-            {artist.tags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {artist.tags.map((tag) => (
-                  <Badge key={tag} variant="outline" size="sm">
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            )}
-
-            <div className="pt-2">
-              <SocialBadges links={artist.social_links} />
-            </div>
+            </span>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-            <BookmarkButton
-              variant="button"
-              isSaved={isFavorited}
-              onClick={handleToggleFavorite}
-              title={isFavorited ? 'Remove from saved' : 'Save artist'}
-              ariaLabel={isFavorited ? 'Remove from saved' : 'Save artist'}
-            />
-            <CopyLinkButton label="Share" />
+          <h1 className="font-display mt-3 text-2xl font-bold tracking-wide uppercase sm:text-3xl md:text-4xl">
+            {artist.name}
+          </h1>
+
+          <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-200">
+            <span className="inline-flex items-center gap-1.5">
+              <UserIcon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
+              <span>@{artist.created_by_name || 'Artist'}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
+              <span>
+                {new Date(artist.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+              </span>
+            </span>
           </div>
+
+          {artist.tags.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {artist.tags.map((tag) => (
+                <Badge key={tag} variant="outline" size="sm">
+                  {tag}
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
+
+        {/* Socials */}
+        {artist.social_links && Object.keys(artist.social_links).length > 0 && (
+          <div className="border-t border-zinc-200 pt-2 dark:border-zinc-800">
+            <span className="font-display mb-2 block text-[11px] tracking-wider text-zinc-500 uppercase dark:text-zinc-300">
+              Socials
+            </span>
+            <SocialBadges links={artist.social_links} />
+          </div>
+        )}
+
+        {/* Description */}
+        {artist.description && (
+          <div className="border-t border-zinc-200 pt-2 text-sm leading-relaxed text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
+            <p className="whitespace-pre-line">{artist.description}</p>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex flex-wrap items-center gap-2.5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          <BookmarkButton
+            variant="responsive"
+            isSaved={isFavorited}
+            onClick={handleToggleFavorite}
+            savedLabel="Saved"
+            unsavedLabel="Save"
+            className="h-9 sm:h-10"
+          />
+
+          <CopyLinkButton variant="responsive" className="h-9 sm:h-10" />
+        </div>
+      </section>
 
       {/* Catalogue / Merch Grid */}
       <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
         <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
-          <div className="flex items-center gap-2">
-            <Palette className="text-accent dark:text-accent-soft h-5 w-5" />
-            <h2 className="font-display text-base tracking-wider uppercase sm:text-lg">
-              Merch & Portfolio ({artist.photos.length})
-            </h2>
-          </div>
+          <h2 className="font-display text-base tracking-wider uppercase sm:text-lg">
+            Merch & Portfolio ({artist.photos.length})
+          </h2>
         </div>
 
         {artist.photos.length === 0 ? (

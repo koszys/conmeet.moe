@@ -96,7 +96,7 @@ export function ArtistCard({ artist, conventionSlug }: ArtistCardProps) {
         )}
 
         {visibleTags.length > 0 && (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 mb-2.5 flex flex-wrap gap-1.5 sm:mb-3">
             {visibleTags.map((tag) => (
               <Badge key={tag} variant="outline" size="sm" className="text-[10px]">
                 {tag}

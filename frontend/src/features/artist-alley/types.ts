@@ -10,7 +10,6 @@ export const ARTIST_TAGS = [
   'Plushies',
   'Apparel',
   'Keychains',
-  'Zines',
   'Pins',
   'Original Art',
   'Fanart',

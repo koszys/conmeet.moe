@@ -20,7 +20,6 @@ ARTIST_TAG_CHOICES = [
     "Plushies",
     "Apparel",
     "Keychains",
-    "Zines",
     "Pins",
     "Original Art",
     "Fanart",

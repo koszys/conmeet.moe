@@ -139,11 +139,11 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
       </div>
 
       {/* Header Card */}
-      <section className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900">
+      <section className="border-ink @container border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900">
         {artist.cover_image && artist.cover_layout === 'poster' ? (
-          <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
+          <div className="flex flex-col gap-6 @min-[720px]:flex-row @min-[720px]:items-start @min-[720px]:gap-8">
             {/* Poster Column */}
-            <div className="mx-auto w-full max-w-[280px] shrink-0 sm:max-w-[320px] md:mx-0">
+            <div className="mx-auto w-full max-w-[280px] shrink-0 sm:max-w-[300px] @min-[720px]:mx-0">
               <ExpandableImage
                 src={artist.cover_image}
                 alt={`${artist.name} cover`}
@@ -187,7 +187,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                   )}
                 </div>
 
-                <h1 className="font-display mt-3 text-2xl font-bold tracking-wide uppercase sm:text-3xl md:text-4xl">
+                <h1 className="font-display mt-3 text-2xl font-bold tracking-wide break-words uppercase sm:text-3xl @min-[720px]:text-4xl">
                   {artist.name}
                 </h1>
 
@@ -276,7 +276,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                 )}
               </div>
 
-              <h1 className="font-display mt-3 text-2xl font-bold tracking-wide uppercase sm:text-3xl md:text-4xl">
+              <h1 className="font-display mt-3 text-2xl font-bold tracking-wide break-words uppercase sm:text-3xl @min-[720px]:text-4xl">
                 {artist.name}
               </h1>
 

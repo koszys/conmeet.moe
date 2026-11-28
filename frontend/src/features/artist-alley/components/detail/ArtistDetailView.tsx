@@ -15,6 +15,7 @@ import {
   DeleteButton,
   EditButton,
   EmptyState,
+  ExpandableImage,
   GalleryLightbox,
   SocialBadges,
 } from '@/shared/components/ui';
@@ -135,6 +136,20 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
 
       {/* Header Card */}
       <section className="border-ink space-y-4 border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900">
+        {artist.cover_image && (
+          <div className="border-ink relative aspect-[16/9] max-h-80 w-full overflow-hidden border-2 bg-zinc-100 dark:bg-zinc-800">
+            <ExpandableImage
+              src={artist.cover_image}
+              thumbnailSrc={artist.cover_image_thumb || artist.cover_image}
+              alt={`${artist.name} cover`}
+              lightboxTitle={artist.name}
+              fill
+              sizes="(max-width: 768px) 100vw, 896px"
+              className="h-full w-full"
+              imageClassName="object-cover"
+            />
+          </div>
+        )}
         <div>
           <div className="flex flex-wrap items-center gap-2">
             {artist.table_number && (

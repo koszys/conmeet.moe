@@ -46,6 +46,8 @@ class ArtistPhotoSerializer(serializers.ModelSerializer):
 class ArtistEntryListSerializer(serializers.ModelSerializer):
     convention_slug = serializers.CharField(source="convention.slug", read_only=True)
     convention_name = serializers.CharField(source="convention.name", read_only=True)
+    cover_image = serializers.SerializerMethodField()
+    cover_image_thumb = serializers.SerializerMethodField()
     cover_photo_url = serializers.SerializerMethodField()
     cover_thumb_url = serializers.SerializerMethodField()
     preview_photos = serializers.SerializerMethodField()
@@ -66,6 +68,8 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
             "description",
             "tags",
             "social_links",
+            "cover_image",
+            "cover_image_thumb",
             "cover_photo",
             "cover_photo_url",
             "cover_thumb_url",
@@ -83,13 +87,31 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
+    def get_cover_image(self, obj: ArtistEntry) -> str | None:
+        return obj.cover_image.url if obj.cover_image else None
+
+    def get_cover_image_thumb(self, obj: ArtistEntry) -> str | None:
+        if obj.cover_image:
+            try:
+                return obj.cover_image_thumb.url
+            except Exception:
+                return obj.cover_image.url
+        return None
+
     def get_cover_photo_url(self, obj: ArtistEntry) -> str | None:
+        if obj.cover_image:
+            return obj.cover_image.url
         if obj.cover_photo and obj.cover_photo.image:
             return obj.cover_photo.image.url
         first = obj.photos.first()
         return first.image.url if first and first.image else None
 
     def get_cover_thumb_url(self, obj: ArtistEntry) -> str | None:
+        if obj.cover_image:
+            try:
+                return obj.cover_image_thumb.url
+            except Exception:
+                return obj.cover_image.url
         target = obj.cover_photo or obj.photos.first()
         if target and target.image:
             try:
@@ -99,6 +121,11 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
         return None
 
     def get_preview_photos(self, obj: ArtistEntry) -> list[str]:
+        if obj.cover_image:
+            try:
+                return [obj.cover_image_thumb.url]
+            except Exception:
+                return [obj.cover_image.url]
         photos = list(obj.photos.all())
         if obj.cover_photo_id:
             photos.sort(key=lambda p: (0 if p.id == obj.cover_photo_id else 1, p.order, p.id))
@@ -152,6 +179,8 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
     description = serializers.CharField(required=False, allow_blank=True, default="")
     tags = serializers.JSONField(required=False, default=list)
     social_links = serializers.JSONField(required=False, default=dict)
+    cover_image = serializers.ImageField(required=False, allow_null=True)
+    clear_cover_image = serializers.BooleanField(write_only=True, required=False, default=False)
     cover_photo = serializers.PrimaryKeyRelatedField(
         queryset=ArtistPhoto.objects.all(),
         required=False,
@@ -168,12 +197,23 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
             "description",
             "tags",
             "social_links",
+            "cover_image",
+            "clear_cover_image",
             "cover_photo",
             "unmount_comments",
             "created_at",
             "updated_at",
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
+
+    def create(self, validated_data):
+        validated_data.pop("clear_cover_image", None)
+        return super().create(validated_data)
+
+    def update(self, instance: ArtistEntry, validated_data):
+        if validated_data.pop("clear_cover_image", False):
+            instance.cover_image = None
+        return super().update(instance, validated_data)
 
     def validate_tags(self, value):
         if isinstance(value, str):

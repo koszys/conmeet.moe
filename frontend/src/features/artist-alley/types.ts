@@ -39,6 +39,8 @@ export interface ArtistEntry {
   description: string;
   tags: string[];
   social_links: SocialLinks;
+  cover_image: string | null;
+  cover_image_thumb: string | null;
   cover_photo: number | null;
   cover_photo_url: string | null;
   cover_thumb_url: string | null;

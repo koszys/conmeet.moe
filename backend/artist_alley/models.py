@@ -27,6 +27,24 @@ ARTIST_TAG_CHOICES = [
 ]
 
 
+def artist_cover_upload_path(instance: "ArtistEntry", filename: str) -> str:
+    """
+    Generate Cloudflare R2 storage key for an artist entry's dedicated cover photo:
+    artist_alley/{convention_slug}/{artist_id}_cover_{uuid[:8]}.webp
+    """
+    unique_id = uuid.uuid4().hex[:8]
+    convention_slug = "unknown-convention"
+    if getattr(instance, "convention", None):
+        convention_slug = instance.convention.slug or f"con-{instance.convention_id}"
+    elif getattr(instance, "convention_id", None):
+        convention_slug = f"con-{instance.convention_id}"
+    artist_id = getattr(instance, "id", None) or "pending"
+    return f"artist_alley/{convention_slug}/{artist_id}_cover_{unique_id}.webp"
+
+
+artist_cover_upload_path.base_folder = "artist_alley"  # type: ignore[attr-defined]
+
+
 def artist_photo_upload_path(instance: "ArtistPhoto", filename: str) -> str:
     """
     Generate Cloudflare R2 storage key organized by convention and artist entry:
@@ -71,6 +89,20 @@ class ArtistEntry(models.Model):
     description = models.TextField(blank=True)
     tags = models.JSONField(default=list, blank=True)
     social_links = models.JSONField(default=dict, blank=True)
+    cover_image = ProcessedImageField(
+        upload_to=artist_cover_upload_path,
+        blank=True,
+        null=True,
+        processors=[ResizeToFit(1920, 1920)],
+        format="WEBP",
+        options={"quality": 85},
+    )
+    cover_image_thumb = ImageSpecField(
+        source="cover_image",
+        processors=[ResizeToFill(800, 500)],
+        format="WEBP",
+        options={"quality": 75},
+    )
     cover_photo = models.ForeignKey(
         "ArtistPhoto",
         null=True,
@@ -181,9 +213,30 @@ def cleanup_artist_photo_r2_storage(sender, instance: ArtistPhoto, **kwargs):
         delete_image_and_cache(instance.image)
 
 
+@receiver(pre_save, sender=ArtistEntry)
+def cleanup_artist_replaced_cover(sender, instance: ArtistEntry, **kwargs):
+    """When an ArtistEntry's cover_image is replaced or cleared, delete the old file from R2."""
+    if not instance.pk:
+        return
+    try:
+        old_instance = sender.objects.get(pk=instance.pk)
+    except sender.DoesNotExist:
+        return
+
+    old_image = old_instance.cover_image
+    new_image = instance.cover_image
+    old_name = old_image.name if old_image else None
+    new_name = new_image.name if new_image else None
+
+    if old_name and old_name != new_name:
+        delete_image_and_cache(old_image)
+
+
 @receiver(post_delete, sender=ArtistEntry)
 def cleanup_artist_entry_r2_storage(sender, instance: ArtistEntry, **kwargs):
     """Purge all R2 storage objects under the artist entry's prefix when deleted."""
+    if instance.cover_image:
+        delete_image_and_cache(instance.cover_image)
     bucket = getattr(default_storage, "bucket", None)
     if not bucket or not instance.id:
         return

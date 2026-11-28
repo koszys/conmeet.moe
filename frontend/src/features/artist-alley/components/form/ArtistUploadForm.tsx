@@ -2,16 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Edit3, Palette, Star, Trash2 } from 'lucide-react';
+import { Edit3, Palette } from 'lucide-react';
 import {
   Alert,
   BackLink,
   CharCounter,
   CloseButton,
   CONBLOCK,
-  CONBLOCK_PRIMARY,
-  CONBLOCK_SECONDARY,
   FormActions,
+  ImageUpload,
   PhotoDropzone,
   SocialLinksField,
   TextArea,
@@ -68,6 +67,9 @@ export function ArtistUploadForm({
   const [description, setDescription] = useState(initialData?.description || '');
   const [tags, setTags] = useState<string[]>(initialData?.tags || []);
   const [socialLinks, setSocialLinks] = useState<SocialLinks>(initialData?.social_links || {});
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreview, setCoverPreview] = useState<string | null>(initialData?.cover_image || null);
+  const [clearCoverImage, setClearCoverImage] = useState(false);
   const [existingPhotos] = useState<ArtistPhoto[]>(initialData?.photos || []);
   const [existingCaptions, setExistingCaptions] = useState<Record<number, string>>(() => {
     const map: Record<number, string> = {};
@@ -77,11 +79,7 @@ export function ArtistUploadForm({
     return map;
   });
   const [deletePhotoIds, setDeletePhotoIds] = useState<Set<number>>(new Set());
-  const [selectedExistingCoverId, setSelectedExistingCoverId] = useState<number | null>(
-    initialData?.cover_photo ?? null
-  );
   const [newPhotos, setNewPhotos] = useState<NewPhotoItem[]>([]);
-  const [newCoverIndex, setNewCoverIndex] = useState<number | null>(isEditMode ? null : 0);
 
   // Validation & Error State
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -148,15 +146,7 @@ export function ArtistUploadForm({
       if (target && target.previewUrl.startsWith('blob:')) {
         URL.revokeObjectURL(target.previewUrl);
       }
-      const next = prev.filter((p) => p.id !== id);
-      if (newCoverIndex !== null) {
-        if (idx === newCoverIndex) {
-          setNewCoverIndex(isEditMode ? null : next.length > 0 ? 0 : null);
-        } else if (idx < newCoverIndex) {
-          setNewCoverIndex(newCoverIndex - 1);
-        }
-      }
-      return next;
+      return prev.filter((p) => p.id !== id);
     });
   };
 
@@ -166,9 +156,6 @@ export function ArtistUploadForm({
       next.add(photoId);
       return next;
     });
-    if (selectedExistingCoverId === photoId) {
-      setSelectedExistingCoverId(null);
-    }
   };
 
   const undoDeleteExistingPhoto = (photoId: number) => {
@@ -200,6 +187,12 @@ export function ArtistUploadForm({
     formData.append('tags', JSON.stringify(tags));
     formData.append('social_links', JSON.stringify(socialLinks));
 
+    if (coverFile) {
+      formData.append('cover_image', coverFile);
+    } else if (isEditMode && clearCoverImage) {
+      formData.append('clear_cover_image', 'true');
+    }
+
     if (isEditMode) {
       if (deletePhotoIds.size > 0) {
         formData.append('delete_photo_ids', Array.from(deletePhotoIds).join(','));
@@ -211,13 +204,6 @@ export function ArtistUploadForm({
         }
       }
       formData.append('existing_captions', JSON.stringify(trimmedCaptions));
-      if (newCoverIndex !== null && newPhotos[newCoverIndex]) {
-        formData.append('cover_index', String(newCoverIndex));
-      } else if (selectedExistingCoverId && !deletePhotoIds.has(selectedExistingCoverId)) {
-        formData.append('cover_photo', String(selectedExistingCoverId));
-      }
-    } else if (newPhotos.length > 0 && newCoverIndex !== null) {
-      formData.append('cover_index', String(newCoverIndex));
     }
 
     if (newPhotos.length > 0) {
@@ -429,6 +415,39 @@ export function ArtistUploadForm({
           websitePlaceholder="https://yourshop.com"
         />
 
+        {/* Cover Photo */}
+        <ImageUpload
+          id="artist-cover-image"
+          label="Cover Photo (Optional)"
+          description="Displayed on your Artist Alley card (PNG, JPG, or WEBP)"
+          previewUrl={clearCoverImage ? null : coverPreview}
+          aspectRatioClass="aspect-[16/10] max-w-md"
+          canUndoRemove={Boolean(isEditMode && initialData?.cover_image && clearCoverImage)}
+          onUndoRemove={() => {
+            setClearCoverImage(false);
+            setCoverPreview(initialData?.cover_image || null);
+          }}
+          onFileSelect={(file) => {
+            if (coverPreview && coverPreview.startsWith('blob:')) {
+              URL.revokeObjectURL(coverPreview);
+            }
+            setCoverFile(file);
+            setCoverPreview(URL.createObjectURL(file));
+            setClearCoverImage(false);
+          }}
+          onRemove={() => {
+            if (coverPreview && coverPreview.startsWith('blob:')) {
+              URL.revokeObjectURL(coverPreview);
+            }
+            setCoverFile(null);
+            if (isEditMode && initialData?.cover_image) {
+              setClearCoverImage(true);
+            } else {
+              setCoverPreview(null);
+            }
+          }}
+        />
+
         {/* Merch / Portfolio Photos */}
         <div className="space-y-4">
           <div className="flex items-end justify-between gap-2">
@@ -470,50 +489,28 @@ export function ArtistUploadForm({
               <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
                 {existingPhotos.map((photo) => {
                   const isMarkedDelete = deletePhotoIds.has(photo.id);
-                  const isCover =
-                    !isMarkedDelete &&
-                    newCoverIndex === null &&
-                    selectedExistingCoverId === photo.id;
                   return (
                     <div
                       key={photo.id}
-                      className={cn(
-                        'border-ink flex flex-col overflow-hidden border-2 bg-zinc-50 dark:bg-zinc-950',
-                        isMarkedDelete && 'opacity-45'
-                      )}
+                      className="border-ink flex flex-col overflow-hidden border-2 bg-zinc-50 dark:bg-zinc-950"
                     >
                       <div className="relative aspect-square w-full bg-zinc-100 dark:bg-zinc-800">
                         <img
                           src={photo.image_thumb || photo.image}
                           alt={existingCaptions[photo.id] || photo.caption || 'Artist preview'}
-                          className="h-full w-full object-cover"
+                          className={cn(
+                            'h-full w-full object-cover transition-opacity',
+                            isMarkedDelete && 'opacity-40 grayscale'
+                          )}
                         />
                         {!isMarkedDelete ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setNewCoverIndex(null);
-                                setSelectedExistingCoverId(photo.id);
-                              }}
-                              title={isCover ? 'Cover image' : 'Set as cover image'}
-                              className={cn(
-                                isCover ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
-                                'absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold tracking-wider uppercase'
-                              )}
-                            >
-                              <Star className={cn('h-3 w-3 shrink-0', isCover && 'fill-current')} />
-                              <span>{isCover ? 'Cover' : 'Set Cover'}</span>
-                            </button>
-                            <button
-                              type="button"
+                          <div className="absolute top-1.5 right-1.5">
+                            <CloseButton
+                              size="sm"
                               onClick={() => markDeleteExistingPhoto(photo.id)}
-                              aria-label="Remove image"
-                              className="border-ink absolute top-1.5 right-1.5 cursor-pointer border bg-red-600 p-1 text-white hover:bg-red-700"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </>
+                              ariaLabel="Remove image"
+                            />
+                          </div>
                         ) : (
                           <div className="absolute inset-0 flex items-center justify-center bg-black/50 p-2">
                             <UndoButton onClick={() => undoDeleteExistingPhoto(photo.id)} />
@@ -546,58 +543,40 @@ export function ArtistUploadForm({
                 {isEditMode ? 'New Images to Add' : 'Selected Images'} ({newPhotos.length})
               </span>
               <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
-                {newPhotos.map((item, idx) => {
-                  const isCover = newCoverIndex === idx;
-                  return (
-                    <div
-                      key={item.id}
-                      className="border-ink flex flex-col border-2 bg-zinc-50 dark:bg-zinc-950"
-                    >
-                      <div className="relative aspect-square w-full overflow-hidden bg-zinc-200 dark:bg-zinc-800">
-                        <img
-                          src={item.previewUrl}
-                          alt={`Upload preview ${idx + 1}`}
-                          className="h-full w-full object-cover"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setNewCoverIndex(idx);
-                            setSelectedExistingCoverId(null);
-                          }}
-                          title={isCover ? 'Cover image' : 'Set as cover image'}
-                          className={cn(
-                            isCover ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
-                            'absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold tracking-wider uppercase'
-                          )}
-                        >
-                          <Star className={cn('h-3 w-3 shrink-0', isCover && 'fill-current')} />
-                          <span>{isCover ? 'Cover' : 'Set Cover'}</span>
-                        </button>
-                        <div className="absolute top-1.5 right-1.5">
-                          <CloseButton
-                            size="sm"
-                            onClick={() => removeNewPhoto(item.id)}
-                            ariaLabel="Remove photo"
-                          />
-                        </div>
-                      </div>
-                      <input
-                        type="text"
-                        value={item.caption}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setNewPhotos((prev) =>
-                            prev.map((p) => (p.id === item.id ? { ...p, caption: val } : p))
-                          );
-                        }}
-                        placeholder="Caption / price (optional)"
-                        maxLength={255}
-                        className="border-ink border-t bg-white px-2 py-1.5 text-xs focus:outline-none dark:bg-zinc-900 dark:text-zinc-100"
+                {newPhotos.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="border-ink flex flex-col border-2 bg-zinc-50 dark:bg-zinc-950"
+                  >
+                    <div className="relative aspect-square w-full overflow-hidden bg-zinc-200 dark:bg-zinc-800">
+                      <img
+                        src={item.previewUrl}
+                        alt={`Upload preview ${idx + 1}`}
+                        className="h-full w-full object-cover"
                       />
+                      <div className="absolute top-1.5 right-1.5">
+                        <CloseButton
+                          size="sm"
+                          onClick={() => removeNewPhoto(item.id)}
+                          ariaLabel="Remove photo"
+                        />
+                      </div>
                     </div>
-                  );
-                })}
+                    <input
+                      type="text"
+                      value={item.caption}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setNewPhotos((prev) =>
+                          prev.map((p) => (p.id === item.id ? { ...p, caption: val } : p))
+                        );
+                      }}
+                      placeholder="Caption / price (optional)"
+                      maxLength={255}
+                      className="border-ink border-t bg-white px-2 py-1.5 text-xs focus:outline-none dark:bg-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           )}

@@ -9,6 +9,12 @@ from accounts.views import (
     health,
 )
 from accounts.views_sync import SyncGuestSavesView
+from artist_alley.views import (
+    ArtistAlleySettingsView,
+    ArtistDetailView,
+    ArtistFavoriteToggleView,
+    ConventionArtistListCreateView,
+)
 from comments.views import (
     AlbumCommentListCreateView,
     CommentDeleteView,
@@ -67,6 +73,18 @@ urlpatterns = [
         "conventions/<slug:slug>/meetups/",
         ConventionMeetupListCreateView.as_view(),
         name="convention-meetup-list",
+    ),
+    path(
+        "conventions/<slug:slug>/artist-alley/",
+        ConventionArtistListCreateView.as_view(),
+        name="convention-artist-list",
+    ),
+    path("artist-alley/settings/", ArtistAlleySettingsView.as_view(), name="artist-alley-settings"),
+    path("artist-alley/<int:pk>/", ArtistDetailView.as_view(), name="artist-detail"),
+    path(
+        "artist-alley/<int:pk>/favorite/",
+        ArtistFavoriteToggleView.as_view(),
+        name="artist-favorite",
     ),
     path("meetups/settings/", MeetupSettingsView.as_view(), name="meetup-settings"),
     path("meetups/<str:pk>/", MeetupDetailView.as_view(), name="meetup-detail"),

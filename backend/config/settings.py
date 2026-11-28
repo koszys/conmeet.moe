@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",
     # Local
     "accounts",
+    "artist_alley",
     "comments",
     "conventions",
     "freebies",

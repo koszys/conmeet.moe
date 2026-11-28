@@ -1,0 +1,223 @@
+import contextlib
+import uuid
+
+from config.storage import delete_image_and_cache
+from conventions.models import Convention
+from django.conf import settings
+from django.core.files.storage import default_storage
+from django.db import models
+from django.db.models.signals import post_delete, pre_save
+from django.dispatch import receiver
+from django.utils.text import slugify
+from imagekit.models import ImageSpecField, ProcessedImageField
+from imagekit.processors import ResizeToFill, ResizeToFit
+
+ARTIST_TAG_CHOICES = [
+    "Prints",
+    "Charms",
+    "Stickers",
+    "Commissions",
+    "Plushies",
+    "Apparel",
+    "Keychains",
+    "Zines",
+    "Pins",
+    "Original Art",
+    "Fanart",
+]
+
+
+def artist_photo_upload_path(instance: "ArtistPhoto", filename: str) -> str:
+    """
+    Generate Cloudflare R2 storage key organized by convention and artist entry:
+    artist_alley/{convention_slug}/{artist_id}_{artist_slug}/{order:02d}_{uuid[:8]}.webp
+    """
+    ext = "webp"
+    unique_id = uuid.uuid4().hex[:8]
+    order_val = getattr(instance, "order", 0) or 0
+    order_prefix = f"{order_val:02d}"
+
+    convention_slug = "unknown-convention"
+    artist = getattr(instance, "artist", None)
+    if artist and getattr(artist, "convention", None):
+        convention_slug = artist.convention.slug or f"con-{artist.convention_id}"
+    elif artist and getattr(artist, "convention_id", None):
+        convention_slug = f"con-{artist.convention_id}"
+
+    artist_id = getattr(instance, "artist_id", None) or (artist.id if artist else None) or "pending"
+    artist_name_slug = slugify(artist.name)[:30] if artist and getattr(artist, "name", None) else ""
+    artist_folder = f"{artist_id}_{artist_name_slug}" if artist_name_slug else f"{artist_id}"
+
+    return f"artist_alley/{convention_slug}/{artist_folder}/{order_prefix}_{unique_id}.{ext}"
+
+
+artist_photo_upload_path.base_folder = "artist_alley"  # type: ignore[attr-defined]
+
+
+class ArtistEntry(models.Model):
+    convention = models.ForeignKey(
+        Convention,
+        on_delete=models.CASCADE,
+        related_name="artist_entries",
+    )
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="artist_entries",
+    )
+    name = models.CharField(max_length=120)
+    table_number = models.CharField(max_length=40, blank=True)
+    location = models.CharField(max_length=120, blank=True)
+    description = models.TextField(blank=True)
+    tags = models.JSONField(default=list, blank=True)
+    social_links = models.JSONField(default=dict, blank=True)
+    cover_photo = models.ForeignKey(
+        "ArtistPhoto",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    favorites_count = models.PositiveIntegerField(default=0)
+    photos_count = models.PositiveIntegerField(default=0)
+    unmount_comments = models.BooleanField(
+        default=False,
+        help_text="Completely unmount and hide the comment section for this artist entry.",
+    )
+    unmount_entry = models.BooleanField(
+        default=False,
+        help_text="Completely unmount and hide this specific artist entry.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "Artist Entry"
+        verbose_name_plural = "Artist Entries"
+
+    def __str__(self) -> str:
+        table = f" [{self.table_number}]" if self.table_number else ""
+        return f"{self.name}{table} ({self.convention.name})"
+
+
+class ArtistPhoto(models.Model):
+    artist = models.ForeignKey(
+        ArtistEntry,
+        on_delete=models.CASCADE,
+        related_name="photos",
+    )
+    image = ProcessedImageField(
+        upload_to=artist_photo_upload_path,
+        processors=[ResizeToFit(2048, 2048)],
+        format="WEBP",
+        options={"quality": 85},
+    )
+    image_thumb = ImageSpecField(
+        source="image",
+        processors=[ResizeToFill(400, 400)],
+        format="WEBP",
+        options={"quality": 75},
+    )
+    caption = models.CharField(max_length=255, blank=True)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "created_at"]
+
+    def __str__(self) -> str:
+        return f"Photo {self.id} for {self.artist.name}"
+
+
+class ArtistFavorite(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="artist_favorites",
+    )
+    artist = models.ForeignKey(
+        ArtistEntry,
+        on_delete=models.CASCADE,
+        related_name="favorites",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "artist"],
+                name="unique_artist_favorite",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} favorited artist {self.artist_id}"
+
+
+@receiver(pre_save, sender=ArtistPhoto)
+def cleanup_artist_photo_replaced_image(sender, instance: ArtistPhoto, **kwargs):
+    """When an ArtistPhoto's image is replaced, delete the old file and cache from R2."""
+    if not instance.pk:
+        return
+    try:
+        old_instance = sender.objects.get(pk=instance.pk)
+    except sender.DoesNotExist:
+        return
+
+    old_image = old_instance.image
+    new_image = instance.image
+    old_name = old_image.name if old_image else None
+    new_name = new_image.name if new_image else None
+
+    if old_name and old_name != new_name:
+        delete_image_and_cache(old_image)
+
+
+@receiver(post_delete, sender=ArtistPhoto)
+def cleanup_artist_photo_r2_storage(sender, instance: ArtistPhoto, **kwargs):
+    """Delete individual artist photo file and its cache from R2 when deleted."""
+    if instance.image:
+        delete_image_and_cache(instance.image)
+
+
+@receiver(post_delete, sender=ArtistEntry)
+def cleanup_artist_entry_r2_storage(sender, instance: ArtistEntry, **kwargs):
+    """Purge all R2 storage objects under the artist entry's prefix when deleted."""
+    bucket = getattr(default_storage, "bucket", None)
+    if not bucket or not instance.id:
+        return
+    convention_slug = (
+        getattr(instance.convention, "slug", None)
+        if getattr(instance, "convention", None)
+        else None
+    )
+    prefixes = []
+    if convention_slug:
+        prefixes.append(f"artist_alley/{convention_slug}/{instance.id}")
+    if instance.convention_id:
+        prefixes.append(f"artist_alley/con-{instance.convention_id}/{instance.id}")
+    for prefix in prefixes:
+        with contextlib.suppress(Exception):
+            bucket.objects.filter(Prefix=prefix).delete()
+
+
+class ArtistAlleySetting(models.Model):
+    unmount_all_artist_alley = models.BooleanField(
+        default=False,
+        help_text="Unmount ALL Artist Alley pages sitewide.",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Artist Alley Setting"
+        verbose_name_plural = "Artist Alley Settings"
+
+    def __str__(self) -> str:
+        state = "UNMOUNTED (Hidden)" if self.unmount_all_artist_alley else "Mounted (Active)"
+        return f"Global Artist Alley Settings: {state}"
+
+    @classmethod
+    def get_settings(cls) -> "ArtistAlleySetting":
+        obj, _ = cls.objects.get_or_create(id=1)
+        return obj

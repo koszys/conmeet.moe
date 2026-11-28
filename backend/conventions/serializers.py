@@ -24,6 +24,7 @@ class ConventionListSerializer(serializers.ModelSerializer):
             "is_featured",
             "featured_priority",
             "unmount_freebies",
+            "unmount_artist_alley",
         ]
 
     def get_banner_thumb(self, obj: Convention) -> str | None:

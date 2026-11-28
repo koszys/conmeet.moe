@@ -1,0 +1,216 @@
+import json
+
+from rest_framework import serializers
+
+from .models import (
+    ARTIST_TAG_CHOICES,
+    ArtistAlleySetting,
+    ArtistEntry,
+    ArtistFavorite,
+    ArtistPhoto,
+)
+
+ALLOWED_SOCIAL_KEYS = {"instagram", "twitter", "tiktok", "bluesky", "website"}
+ALLOWED_TAG_SET = set(ARTIST_TAG_CHOICES)
+
+
+class ArtistPhotoSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+    image_thumb = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ArtistPhoto
+        fields = [
+            "id",
+            "artist",
+            "image",
+            "image_thumb",
+            "caption",
+            "order",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_image(self, obj: ArtistPhoto) -> str:
+        return obj.image.url if obj.image else ""
+
+    def get_image_thumb(self, obj: ArtistPhoto) -> str:
+        if obj.image:
+            try:
+                return obj.image_thumb.url
+            except Exception:
+                return obj.image.url
+        return ""
+
+
+class ArtistEntryListSerializer(serializers.ModelSerializer):
+    convention_slug = serializers.CharField(source="convention.slug", read_only=True)
+    convention_name = serializers.CharField(source="convention.name", read_only=True)
+    cover_photo_url = serializers.SerializerMethodField()
+    cover_thumb_url = serializers.SerializerMethodField()
+    preview_photos = serializers.SerializerMethodField()
+    created_by_name = serializers.SerializerMethodField()
+    is_favorited = serializers.SerializerMethodField()
+    is_owner = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ArtistEntry
+        fields = [
+            "id",
+            "convention",
+            "convention_slug",
+            "convention_name",
+            "name",
+            "table_number",
+            "location",
+            "description",
+            "tags",
+            "social_links",
+            "cover_photo",
+            "cover_photo_url",
+            "cover_thumb_url",
+            "preview_photos",
+            "photos_count",
+            "favorites_count",
+            "is_favorited",
+            "is_owner",
+            "unmount_comments",
+            "unmount_entry",
+            "created_by",
+            "created_by_name",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+    def get_cover_photo_url(self, obj: ArtistEntry) -> str | None:
+        if obj.cover_photo and obj.cover_photo.image:
+            return obj.cover_photo.image.url
+        first = obj.photos.first()
+        return first.image.url if first and first.image else None
+
+    def get_cover_thumb_url(self, obj: ArtistEntry) -> str | None:
+        target = obj.cover_photo or obj.photos.first()
+        if target and target.image:
+            try:
+                return target.image_thumb.url
+            except Exception:
+                return target.image.url
+        return None
+
+    def get_preview_photos(self, obj: ArtistEntry) -> list[str]:
+        photos = list(obj.photos.all())
+        if obj.cover_photo_id:
+            photos.sort(key=lambda p: (0 if p.id == obj.cover_photo_id else 1, p.order, p.id))
+        previews: list[str] = []
+        for p in photos[:4]:
+            if p.image:
+                try:
+                    previews.append(p.image_thumb.url)
+                except Exception:
+                    previews.append(p.image.url)
+        return previews
+
+    def get_created_by_name(self, obj: ArtistEntry) -> str | None:
+        if not obj.created_by:
+            return None
+        return getattr(obj.created_by, "display_name", None) or obj.created_by.username
+
+    def get_is_favorited(self, obj: ArtistEntry) -> bool:
+        request = self.context.get("request")
+        user = request.user if request else None
+        if not user or not user.is_authenticated:
+            return False
+        fav_set = self.context.get("favorite_artists_set")
+        if fav_set is not None:
+            return obj.id in fav_set
+        return ArtistFavorite.objects.filter(user=user, artist=obj).exists()
+
+    def get_is_owner(self, obj: ArtistEntry) -> bool:
+        request = self.context.get("request")
+        user = request.user if request else None
+        if not user or not user.is_authenticated:
+            return False
+        return bool(obj.created_by_id == user.id)
+
+
+class ArtistEntryDetailSerializer(ArtistEntryListSerializer):
+    photos = serializers.SerializerMethodField()
+
+    class Meta(ArtistEntryListSerializer.Meta):
+        fields = ArtistEntryListSerializer.Meta.fields + ["photos"]
+
+    def get_photos(self, obj: ArtistEntry):
+        photos_qs = obj.photos.all().order_by("order", "created_at")
+        return ArtistPhotoSerializer(photos_qs, many=True, context=self.context).data
+
+
+class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(max_length=120, required=True, allow_blank=False)
+    table_number = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
+    location = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    tags = serializers.JSONField(required=False, default=list)
+    social_links = serializers.JSONField(required=False, default=dict)
+    cover_photo = serializers.PrimaryKeyRelatedField(
+        queryset=ArtistPhoto.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+
+    class Meta:
+        model = ArtistEntry
+        fields = [
+            "id",
+            "name",
+            "table_number",
+            "location",
+            "description",
+            "tags",
+            "social_links",
+            "cover_photo",
+            "unmount_comments",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def validate_tags(self, value):
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except Exception:
+                value = [t.strip() for t in value.split(",") if t.strip()]
+        if not isinstance(value, list):
+            raise serializers.ValidationError("tags must be a list.")
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for item in value:
+            if isinstance(item, str):
+                tag = item.strip()
+                if tag in ALLOWED_TAG_SET and tag not in seen:
+                    seen.add(tag)
+                    cleaned.append(tag)
+        return cleaned
+
+    def validate_social_links(self, value):
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except Exception:
+                raise serializers.ValidationError("Invalid JSON for social_links.") from None
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("social_links must be an object.")
+        cleaned: dict[str, str] = {}
+        for k, v in value.items():
+            if k in ALLOWED_SOCIAL_KEYS and isinstance(v, str):
+                stripped = v.strip()
+                if stripped:
+                    cleaned[k] = stripped
+        return cleaned
+
+
+class ArtistAlleySettingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ArtistAlleySetting
+        fields = ["unmount_all_artist_alley", "updated_at"]

@@ -36,6 +36,10 @@ class Convention(models.Model):
         default=False,
         help_text="Completely unmount and hide the freebies board for this specific convention.",
     )
+    unmount_artist_alley = models.BooleanField(
+        default=False,
+        help_text="Completely unmount and hide the Artist Alley page for this specific convention.",
+    )
     featured_priority = models.PositiveIntegerField(
         blank=True,
         null=True,

@@ -1,0 +1,262 @@
+import json
+
+from conventions.models import Convention
+from django.db import transaction
+from django.db.models import Q
+from django.http import Http404
+from django.shortcuts import get_object_or_404
+from meetups.permissions import IsAuthorOrReadOnly
+from rest_framework import generics, permissions, status
+from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import ArtistAlleySetting, ArtistEntry, ArtistFavorite, ArtistPhoto
+from .serializers import (
+    ArtistAlleySettingSerializer,
+    ArtistEntryCreateUpdateSerializer,
+    ArtistEntryDetailSerializer,
+    ArtistEntryListSerializer,
+)
+
+MAX_PHOTOS_PER_ENTRY = 30
+
+
+def _parse_captions(raw_captions) -> list[str]:
+    if not raw_captions:
+        return []
+    if isinstance(raw_captions, list):
+        return [str(c) for c in raw_captions]
+    if isinstance(raw_captions, str):
+        try:
+            parsed = json.loads(raw_captions)
+            if isinstance(parsed, list):
+                return [str(c) for c in parsed]
+        except Exception:
+            pass
+    return []
+
+
+class ArtistAlleySettingsView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        settings = ArtistAlleySetting.get_settings()
+        serializer = ArtistAlleySettingSerializer(settings)
+        return Response(serializer.data)
+
+
+class ConventionArtistListCreateView(generics.ListCreateAPIView):
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [permissions.IsAuthenticated()]
+        return [permissions.AllowAny()]
+
+    def get_convention(self) -> Convention:
+        if not hasattr(self, "_cached_convention"):
+            slug = self.kwargs.get("slug")
+            self._cached_convention = get_object_or_404(Convention, slug=slug, is_active=True)
+        return self._cached_convention
+
+    def get(self, request, *args, **kwargs):
+        convention = self.get_convention()
+        settings = ArtistAlleySetting.get_settings()
+        if settings.unmount_all_artist_alley or convention.unmount_artist_alley:
+            return Response([])
+        return super().get(request, *args, **kwargs)
+
+    def get_serializer_class(self):
+        if self.request.method == "POST":
+            return ArtistEntryCreateUpdateSerializer
+        return ArtistEntryListSerializer
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        user = self.request.user
+        if user and user.is_authenticated:
+            convention = self.get_convention()
+            context["favorite_artists_set"] = set(
+                ArtistFavorite.objects.filter(
+                    user=user, artist__convention=convention
+                ).values_list("artist_id", flat=True)
+            )
+        return context
+
+    def get_queryset(self):
+        convention = self.get_convention()
+        qs = (
+            ArtistEntry.objects.filter(convention=convention)
+            .select_related("convention", "created_by", "cover_photo")
+            .prefetch_related("photos")
+        )
+
+        user = self.request.user
+        if not user or not user.is_staff:
+            qs = qs.filter(unmount_entry=False)
+
+        tab_param = self.request.query_params.get("tab", "all")
+        saved_param = self.request.query_params.get("saved")
+        if tab_param == "saved" or (saved_param and saved_param.lower() in ("true", "1")):
+            qs = qs.filter(favorites__user=user) if user.is_authenticated else qs.none()
+
+        q = (self.request.query_params.get("q") or "").strip()
+        if q:
+            qs = qs.filter(
+                Q(name__icontains=q)
+                | Q(table_number__icontains=q)
+                | Q(location__icontains=q)
+                | Q(description__icontains=q)
+            )
+
+        tag = (self.request.query_params.get("tag") or "").strip()
+        if tag:
+            qs = qs.filter(tags__contains=[tag])
+
+        return qs.order_by("-created_at")
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        convention = self.get_convention()
+        settings = ArtistAlleySetting.get_settings()
+        if settings.unmount_all_artist_alley:
+            raise PermissionDenied("Artist Alley is disabled sitewide.")
+        if convention.unmount_artist_alley:
+            raise PermissionDenied("Artist Alley is disabled for this convention.")
+
+        photos = self.request.FILES.getlist("photos")
+        if len(photos) > MAX_PHOTOS_PER_ENTRY:
+            raise ValidationError(
+                {"photos": f"You can upload a maximum of {MAX_PHOTOS_PER_ENTRY} photos per entry."}
+            )
+
+        captions = _parse_captions(self.request.data.get("captions"))
+        cover_index_raw = self.request.data.get("cover_index")
+        try:
+            cover_index = int(cover_index_raw) if cover_index_raw is not None else 0
+        except (TypeError, ValueError):
+            cover_index = 0
+
+        entry = serializer.save(convention=convention, created_by=self.request.user)
+
+        created_photos: list[ArtistPhoto] = []
+        for idx, file in enumerate(photos):
+            caption = captions[idx] if idx < len(captions) else ""
+            photo = ArtistPhoto.objects.create(
+                artist=entry,
+                image=file,
+                caption=caption[:255],
+                order=idx,
+            )
+            created_photos.append(photo)
+
+        entry.photos_count = len(created_photos)
+        if created_photos:
+            safe_idx = cover_index if 0 <= cover_index < len(created_photos) else 0
+            entry.cover_photo = created_photos[safe_idx]
+        entry.save(update_fields=["photos_count", "cover_photo"])
+
+
+class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
+    permission_classes = [IsAuthorOrReadOnly]
+
+    def get_queryset(self):
+        qs = ArtistEntry.objects.select_related(
+            "convention", "created_by", "cover_photo"
+        ).prefetch_related("photos")
+        user = self.request.user
+        if not user or not user.is_staff:
+            settings = ArtistAlleySetting.get_settings()
+            if settings.unmount_all_artist_alley:
+                return qs.none()
+            qs = qs.filter(unmount_entry=False, convention__unmount_artist_alley=False)
+        return qs
+
+    def get_serializer_class(self):
+        if self.request.method in ("PUT", "PATCH"):
+            return ArtistEntryCreateUpdateSerializer
+        return ArtistEntryDetailSerializer
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        entry = serializer.save()
+
+        # Handle deletion of photos
+        delete_ids_raw = self.request.data.get("delete_photo_ids")
+        if delete_ids_raw:
+            if isinstance(delete_ids_raw, str):
+                delete_ids = [
+                    int(x.strip()) for x in delete_ids_raw.split(",") if x.strip().isdigit()
+                ]
+            elif isinstance(delete_ids_raw, list):
+                delete_ids = [int(x) for x in delete_ids_raw if str(x).isdigit()]
+            else:
+                delete_ids = []
+
+            if delete_ids:
+                ArtistPhoto.objects.filter(artist=entry, id__in=delete_ids).delete()
+
+        # Handle appending new photos
+        new_photos = self.request.FILES.getlist("photos")
+        current_count = entry.photos.count()
+        if new_photos:
+            if current_count + len(new_photos) > MAX_PHOTOS_PER_ENTRY:
+                raise ValidationError(
+                    {
+                        "photos": (
+                            f"Max {MAX_PHOTOS_PER_ENTRY} photos allowed. Current: {current_count}, "
+                            f"adding: {len(new_photos)}."
+                        )
+                    }
+                )
+            captions = _parse_captions(self.request.data.get("captions"))
+            for idx, file in enumerate(new_photos):
+                caption = captions[idx] if idx < len(captions) else ""
+                ArtistPhoto.objects.create(
+                    artist=entry,
+                    image=file,
+                    caption=caption[:255],
+                    order=current_count + idx,
+                )
+
+        # Ensure cover_photo belongs to this entry if explicitly set, or fallback
+        if entry.cover_photo_id and not ArtistPhoto.objects.filter(
+            id=entry.cover_photo_id, artist=entry
+        ).exists():
+            entry.cover_photo = None
+
+        entry.photos_count = entry.photos.count()
+        if not entry.cover_photo and entry.photos_count > 0:
+            entry.cover_photo = entry.photos.first()
+
+        entry.save(update_fields=["photos_count", "cover_photo"])
+
+
+class ArtistFavoriteToggleView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk: int):
+        entry = get_object_or_404(ArtistEntry, pk=pk)
+        if not request.user.is_staff:
+            if (
+                entry.unmount_entry
+                or entry.convention.unmount_artist_alley
+                or ArtistAlleySetting.get_settings().unmount_all_artist_alley
+            ):
+                raise Http404
+
+        fav_obj = ArtistFavorite.objects.filter(user=request.user, artist=entry).first()
+        if fav_obj:
+            fav_obj.delete()
+            is_favorited = False
+        else:
+            ArtistFavorite.objects.create(user=request.user, artist=entry)
+            is_favorited = True
+
+        favorites_count = entry.favorites.count()
+        entry.favorites_count = favorites_count
+        entry.save(update_fields=["favorites_count"])
+
+        return Response(
+            {"is_favorited": is_favorited, "favorites_count": favorites_count},
+            status=status.HTTP_200_OK,
+        )

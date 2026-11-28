@@ -24,6 +24,7 @@ LIST_FIELDS = {
     "is_featured",
     "featured_priority",
     "unmount_freebies",
+    "unmount_artist_alley",
 }
 DETAIL_FIELDS = LIST_FIELDS | {"description"}
 

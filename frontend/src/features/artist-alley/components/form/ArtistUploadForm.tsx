@@ -69,6 +69,13 @@ export function ArtistUploadForm({
   const [tags, setTags] = useState<string[]>(initialData?.tags || []);
   const [socialLinks, setSocialLinks] = useState<SocialLinks>(initialData?.social_links || {});
   const [existingPhotos] = useState<ArtistPhoto[]>(initialData?.photos || []);
+  const [existingCaptions, setExistingCaptions] = useState<Record<number, string>>(() => {
+    const map: Record<number, string> = {};
+    for (const p of initialData?.photos || []) {
+      map[p.id] = p.caption || '';
+    }
+    return map;
+  });
   const [deletePhotoIds, setDeletePhotoIds] = useState<Set<number>>(new Set());
   const [selectedExistingCoverId, setSelectedExistingCoverId] = useState<number | null>(
     initialData?.cover_photo ?? null
@@ -197,6 +204,13 @@ export function ArtistUploadForm({
       if (deletePhotoIds.size > 0) {
         formData.append('delete_photo_ids', Array.from(deletePhotoIds).join(','));
       }
+      const trimmedCaptions: Record<string, string> = {};
+      for (const p of existingPhotos) {
+        if (!deletePhotoIds.has(p.id)) {
+          trimmedCaptions[String(p.id)] = (existingCaptions[p.id] ?? '').trim();
+        }
+      }
+      formData.append('existing_captions', JSON.stringify(trimmedCaptions));
       if (newCoverIndex !== null && newPhotos[newCoverIndex]) {
         formData.append('cover_index', String(newCoverIndex));
       } else if (selectedExistingCoverId && !deletePhotoIds.has(selectedExistingCoverId)) {
@@ -464,14 +478,14 @@ export function ArtistUploadForm({
                     <div
                       key={photo.id}
                       className={cn(
-                        'border-ink relative overflow-hidden border-2 bg-zinc-100 dark:bg-zinc-800',
+                        'border-ink flex flex-col overflow-hidden border-2 bg-zinc-50 dark:bg-zinc-950',
                         isMarkedDelete && 'opacity-45'
                       )}
                     >
-                      <div className="relative aspect-square w-full">
+                      <div className="relative aspect-square w-full bg-zinc-100 dark:bg-zinc-800">
                         <img
                           src={photo.image_thumb || photo.image}
-                          alt={photo.caption || 'Artist preview'}
+                          alt={existingCaptions[photo.id] || photo.caption || 'Artist preview'}
                           className="h-full w-full object-cover"
                         />
                         {!isMarkedDelete ? (
@@ -506,6 +520,18 @@ export function ArtistUploadForm({
                           </div>
                         )}
                       </div>
+                      <input
+                        type="text"
+                        value={existingCaptions[photo.id] ?? ''}
+                        disabled={isMarkedDelete}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setExistingCaptions((prev) => ({ ...prev, [photo.id]: val }));
+                        }}
+                        placeholder="Caption / price (optional)"
+                        maxLength={255}
+                        className="border-ink border-t bg-white px-2 py-1.5 text-xs focus:outline-none disabled:cursor-not-allowed dark:bg-zinc-900 dark:text-zinc-100"
+                      />
                     </div>
                   );
                 })}

@@ -195,6 +195,29 @@ class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
             if delete_ids:
                 ArtistPhoto.objects.filter(artist=entry, id__in=delete_ids).delete()
 
+        # Handle updating captions on existing photos
+        existing_captions_raw = self.request.data.get("existing_captions")
+        if existing_captions_raw:
+            parsed_captions = {}
+            if isinstance(existing_captions_raw, dict):
+                parsed_captions = existing_captions_raw
+            elif isinstance(existing_captions_raw, str):
+                try:
+                    loaded = json.loads(existing_captions_raw)
+                    if isinstance(loaded, dict):
+                        parsed_captions = loaded
+                except Exception:
+                    parsed_captions = {}
+
+            if parsed_captions:
+                for photo in entry.photos.all():
+                    key = str(photo.id)
+                    if key in parsed_captions:
+                        new_cap = str(parsed_captions[key])[:255]
+                        if photo.caption != new_cap:
+                            photo.caption = new_cap
+                            photo.save(update_fields=["caption"])
+
         # Handle appending new photos
         new_photos = self.request.FILES.getlist("photos")
         current_count = entry.photos.count()

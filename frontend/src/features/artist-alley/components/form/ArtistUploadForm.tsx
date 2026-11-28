@@ -300,7 +300,7 @@ export function ArtistUploadForm({
               htmlFor="artist-table"
               className="font-display block text-xs tracking-wider uppercase"
             >
-              Table / Booth Number
+              Booth Number
             </label>
             <TextInput
               id="artist-table"

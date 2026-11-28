@@ -59,7 +59,7 @@ export function ArtistCard({ artist, conventionSlug }: ArtistCardProps) {
               size="sm"
               className="border-ink border font-mono text-[11px] font-black shadow-[1px_1px_0_var(--ink)]"
             >
-              Table {artist.table_number}
+              {artist.table_number}
             </Badge>
           </div>
         )}

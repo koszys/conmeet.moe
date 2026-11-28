@@ -79,7 +79,7 @@ export function ConventionSections({
             subtitle: a.location || 'Artist Alley',
             meta: a.tags.slice(0, 3).join(' · ') || undefined,
             badge: a.table_number
-              ? { text: `Table ${a.table_number}`, variant: 'accent' as const }
+              ? { text: a.table_number, variant: 'accent' as const }
               : undefined,
             href: `/conventions/${convention.slug}/artist-alley/${a.id}`,
           })),

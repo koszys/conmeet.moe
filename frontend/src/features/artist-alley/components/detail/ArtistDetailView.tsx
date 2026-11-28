@@ -129,12 +129,11 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
             <div className="flex flex-wrap items-center gap-2">
               {artist.table_number && (
                 <Badge variant="accent" size="md" className="font-mono font-black">
-                  Table {artist.table_number}
+                  {artist.table_number}
                 </Badge>
               )}
               {artist.location && (
-                <Badge variant="outline" size="md" className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5" />
+                <Badge variant="outline" size="md" icon={MapPin}>
                   {artist.location}
                 </Badge>
               )}

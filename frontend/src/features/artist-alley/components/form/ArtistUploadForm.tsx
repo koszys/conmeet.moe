@@ -270,7 +270,9 @@ export function ArtistUploadForm({
             : undefined
         }
       >
-        {isEditMode ? `Back to ${initialData?.name || 'Artist Booth'}` : 'Back to Artist Alley'}
+        {isEditMode
+          ? `Back to ${initialData?.name || 'Artist Booth'}`
+          : `Back to ${displayName} Artist Alley`}
       </BackLink>
 
       <form

@@ -23,6 +23,7 @@ import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
+import { formatSlugToTitle } from '@/features/conventions';
 import { useArtistAlleySettings, useArtistDetail, useToggleFavoriteArtist } from '../../api';
 import { ArtistUploadForm } from '../form/ArtistUploadForm';
 import { DeleteArtistModal } from './DeleteArtistModal';
@@ -113,7 +114,9 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
       {/* Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <BackLink href={alleyHref}>Back to Artist Alley</BackLink>
+        <BackLink href={alleyHref}>
+          Back to {artist.convention_name || formatSlugToTitle(conventionSlug)} Artist Alley
+        </BackLink>
 
         {artist.is_owner && (
           <div className="flex items-center gap-2">

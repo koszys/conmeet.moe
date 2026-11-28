@@ -198,6 +198,7 @@ class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
         # Handle appending new photos
         new_photos = self.request.FILES.getlist("photos")
         current_count = entry.photos.count()
+        created_photos: list[ArtistPhoto] = []
         if new_photos:
             if current_count + len(new_photos) > MAX_PHOTOS_PER_ENTRY:
                 raise ValidationError(
@@ -211,12 +212,23 @@ class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
             captions = _parse_captions(self.request.data.get("captions"))
             for idx, file in enumerate(new_photos):
                 caption = captions[idx] if idx < len(captions) else ""
-                ArtistPhoto.objects.create(
-                    artist=entry,
-                    image=file,
-                    caption=caption[:255],
-                    order=current_count + idx,
+                created_photos.append(
+                    ArtistPhoto.objects.create(
+                        artist=entry,
+                        image=file,
+                        caption=caption[:255],
+                        order=current_count + idx,
+                    )
                 )
+
+        cover_index_raw = self.request.data.get("cover_index")
+        if cover_index_raw is not None and created_photos:
+            try:
+                cover_index = int(cover_index_raw)
+                if 0 <= cover_index < len(created_photos):
+                    entry.cover_photo = created_photos[cover_index]
+            except (TypeError, ValueError):
+                pass
 
         # Ensure cover_photo belongs to this entry if explicitly set, or fallback
         if entry.cover_photo_id and not ArtistPhoto.objects.filter(

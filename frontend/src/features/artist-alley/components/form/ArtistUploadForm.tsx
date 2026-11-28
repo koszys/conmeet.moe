@@ -9,6 +9,8 @@ import {
   CharCounter,
   CloseButton,
   CONBLOCK,
+  CONBLOCK_PRIMARY,
+  CONBLOCK_SECONDARY,
   FormActions,
   PhotoDropzone,
   SocialLinksField,
@@ -72,7 +74,7 @@ export function ArtistUploadForm({
     initialData?.cover_photo ?? null
   );
   const [newPhotos, setNewPhotos] = useState<NewPhotoItem[]>([]);
-  const [newCoverIndex, setNewCoverIndex] = useState<number>(0);
+  const [newCoverIndex, setNewCoverIndex] = useState<number | null>(isEditMode ? null : 0);
 
   // Validation & Error State
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -140,8 +142,12 @@ export function ArtistUploadForm({
         URL.revokeObjectURL(target.previewUrl);
       }
       const next = prev.filter((p) => p.id !== id);
-      if (newCoverIndex >= next.length) {
-        setNewCoverIndex(0);
+      if (newCoverIndex !== null) {
+        if (idx === newCoverIndex) {
+          setNewCoverIndex(isEditMode ? null : next.length > 0 ? 0 : null);
+        } else if (idx < newCoverIndex) {
+          setNewCoverIndex(newCoverIndex - 1);
+        }
       }
       return next;
     });
@@ -191,10 +197,12 @@ export function ArtistUploadForm({
       if (deletePhotoIds.size > 0) {
         formData.append('delete_photo_ids', Array.from(deletePhotoIds).join(','));
       }
-      if (selectedExistingCoverId && !deletePhotoIds.has(selectedExistingCoverId)) {
+      if (newCoverIndex !== null && newPhotos[newCoverIndex]) {
+        formData.append('cover_index', String(newCoverIndex));
+      } else if (selectedExistingCoverId && !deletePhotoIds.has(selectedExistingCoverId)) {
         formData.append('cover_photo', String(selectedExistingCoverId));
       }
-    } else if (newPhotos.length > 0) {
+    } else if (newPhotos.length > 0 && newCoverIndex !== null) {
       formData.append('cover_index', String(newCoverIndex));
     }
 
@@ -409,13 +417,25 @@ export function ArtistUploadForm({
 
         {/* Merch / Portfolio Photos */}
         <div className="space-y-4">
-          <div>
-            <span className="font-display block text-xs tracking-wider uppercase">
-              Merch & Portfolio Previews
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <span className="font-display block text-xs tracking-wider uppercase">
+                Merch & Portfolio Previews
+              </span>
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                Upload your merch menu, prints, charms, or table display (up to 30 images).
+              </p>
+            </div>
+            <span
+              className={cn(
+                'shrink-0 font-mono text-xs font-bold',
+                totalPhotosCount >= 30
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-zinc-500 dark:text-zinc-200'
+              )}
+            >
+              {totalPhotosCount} / 30 Images
             </span>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-              Upload your merch menu, prints, charms, or table display (up to 30 images).
-            </p>
           </div>
 
           <PhotoDropzone
@@ -423,6 +443,7 @@ export function ArtistUploadForm({
             currentCount={totalPhotosCount}
             maxPhotos={30}
             label="Drop merch & art previews here or click to browse"
+            helperText="PNG, JPG, WEBP, HEIC"
             error={errors.photos}
           />
 
@@ -432,10 +453,13 @@ export function ArtistUploadForm({
               <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
                 Existing Images ({activeExistingCount})
               </span>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
                 {existingPhotos.map((photo) => {
                   const isMarkedDelete = deletePhotoIds.has(photo.id);
-                  const isCover = !isMarkedDelete && selectedExistingCoverId === photo.id;
+                  const isCover =
+                    !isMarkedDelete &&
+                    newCoverIndex === null &&
+                    selectedExistingCoverId === photo.id;
                   return (
                     <div
                       key={photo.id}
@@ -454,17 +478,18 @@ export function ArtistUploadForm({
                           <>
                             <button
                               type="button"
-                              onClick={() => setSelectedExistingCoverId(photo.id)}
+                              onClick={() => {
+                                setNewCoverIndex(null);
+                                setSelectedExistingCoverId(photo.id);
+                              }}
                               title={isCover ? 'Cover image' : 'Set as cover image'}
                               className={cn(
-                                'border-ink absolute top-1.5 left-1.5 inline-flex cursor-pointer items-center gap-1 border px-1.5 py-0.5 text-[10px] font-bold uppercase',
-                                isCover
-                                  ? 'bg-accent text-white'
-                                  : 'bg-white/90 text-zinc-900 hover:bg-white'
+                                isCover ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
+                                'absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold tracking-wider uppercase'
                               )}
                             >
-                              <Star className="h-2.5 w-2.5" />
-                              {isCover ? 'Cover' : 'Set Cover'}
+                              <Star className={cn('h-3 w-3 shrink-0', isCover && 'fill-current')} />
+                              <span>{isCover ? 'Cover' : 'Set Cover'}</span>
                             </button>
                             <button
                               type="button"
@@ -494,9 +519,9 @@ export function ArtistUploadForm({
               <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
                 {isEditMode ? 'New Images to Add' : 'Selected Images'} ({newPhotos.length})
               </span>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
                 {newPhotos.map((item, idx) => {
-                  const isCover = !isEditMode && newCoverIndex === idx;
+                  const isCover = newCoverIndex === idx;
                   return (
                     <div
                       key={item.id}
@@ -508,21 +533,21 @@ export function ArtistUploadForm({
                           alt={`Upload preview ${idx + 1}`}
                           className="h-full w-full object-cover"
                         />
-                        {!isEditMode && (
-                          <button
-                            type="button"
-                            onClick={() => setNewCoverIndex(idx)}
-                            className={cn(
-                              'border-ink absolute top-1.5 left-1.5 inline-flex cursor-pointer items-center gap-1 border px-1.5 py-0.5 text-[10px] font-bold uppercase',
-                              isCover
-                                ? 'bg-accent text-white'
-                                : 'bg-white/90 text-zinc-900 hover:bg-white'
-                            )}
-                          >
-                            <Star className="h-2.5 w-2.5" />
-                            {isCover ? 'Cover' : 'Set Cover'}
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewCoverIndex(idx);
+                            setSelectedExistingCoverId(null);
+                          }}
+                          title={isCover ? 'Cover image' : 'Set as cover image'}
+                          className={cn(
+                            isCover ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
+                            'absolute top-1.5 left-1.5 inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold tracking-wider uppercase'
+                          )}
+                        >
+                          <Star className={cn('h-3 w-3 shrink-0', isCover && 'fill-current')} />
+                          <span>{isCover ? 'Cover' : 'Set Cover'}</span>
+                        </button>
                         <div className="absolute top-1.5 right-1.5">
                           <CloseButton
                             size="sm"
@@ -555,7 +580,19 @@ export function ArtistUploadForm({
         {/* Actions */}
         <FormActions
           isSubmitting={isPending}
-          submitLabel={isEditMode ? 'Save Changes' : 'Publish Booth'}
+          submitLabel={
+            isEditMode ? (
+              <>
+                <span className="hidden sm:inline">Save Changes</span>
+                <span className="sm:hidden">Save</span>
+              </>
+            ) : (
+              <>
+                <span className="hidden sm:inline">Add Booth</span>
+                <span className="sm:hidden">Add</span>
+              </>
+            )
+          }
           onCancel={onCancel || (() => router.push(alleyHref))}
         />
       </form>

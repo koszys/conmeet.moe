@@ -242,8 +242,20 @@ export function ArtistUploadForm({
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <div className={cn(!isEditMode && 'mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8')}>
-      {!isEditMode && <BackLink href={alleyHref}>Back to Artist Alley</BackLink>}
+    <div className={cn('space-y-6', !isEditMode && 'mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8')}>
+      <BackLink
+        href={isEditMode && initialData ? `${alleyHref}/${initialData.id}` : alleyHref}
+        onClick={
+          onCancel
+            ? (e) => {
+                e.preventDefault();
+                onCancel();
+              }
+            : undefined
+        }
+      >
+        {isEditMode ? `Back to ${initialData?.name || 'Artist Booth'}` : 'Back to Artist Alley'}
+      </BackLink>
 
       <form
         onSubmit={handleSubmit}

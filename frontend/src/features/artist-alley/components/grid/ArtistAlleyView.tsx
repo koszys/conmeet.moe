@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
-import { Bookmark, Palette, Plus, Search } from 'lucide-react';
+import { Bookmark, Palette, Plus } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
 import {
   BackLink,
@@ -13,7 +13,7 @@ import {
   EmptyState,
   FilterTab,
   RefreshButton,
-  TextInput,
+  SearchInput,
   type RefreshStatus,
 } from '@/shared/components/ui';
 import { useHorizontalScrollAffordance } from '@/shared/hooks';
@@ -91,15 +91,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
     };
   }, []);
 
-  const {
-    ref: tagsRef,
-    maskStyle: tagsMaskStyle,
-    checkScroll: checkTagsScroll,
-  } = useHorizontalScrollAffordance({ fadeWidth: 28 });
-
-  useEffect(() => {
-    checkTagsScroll();
-  }, [artists, selectedTag, checkTagsScroll]);
+  const { ref: controlsRef, maskStyle: controlsMaskStyle } = useHorizontalScrollAffordance();
 
   const conventionHref = `/conventions/${conventionSlug}`;
   const createHref = `/conventions/${conventionSlug}/artist-alley/new`;
@@ -154,7 +146,6 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <CopyLinkButton label="Share" />
-            <RefreshButton status={refreshStatus} onRefresh={handleRefresh} />
             <Link
               href={createHref}
               className={cn(
@@ -168,81 +159,71 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
           </div>
         </div>
 
-        {/* Search & Tabs */}
-        <div className="mt-5 flex flex-col gap-3 border-t border-zinc-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800">
-          <div className="flex items-center gap-2">
+        {/* Filter Bar (Freebies layout) */}
+        <div className="mt-5 flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+          {/* Row 1: Filter Tabs */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <FilterTab
               isActive={activeTab === 'all'}
               onClick={() => setActiveTab('all')}
               label="All"
-              icon={<Palette className="h-3.5 w-3.5" />}
+              icon={<Palette className="h-4 w-4 shrink-0" />}
             />
             <FilterTab
               isActive={activeTab === 'saved'}
               onClick={() => setActiveTab('saved')}
               label="Saved"
-              icon={<Bookmark className="h-3.5 w-3.5" />}
+              icon={<Bookmark className="h-4 w-4 shrink-0" />}
             />
           </div>
 
-          <div className="flex flex-1 items-center gap-2 sm:max-w-xs">
-            <TextInput
-              icon={Search}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onClear={() => setSearchQuery('')}
-              placeholder="Search artist, table, hall..."
-              inputSize="sm"
-              wrapperClassName="w-full"
-            />
-            {hasFilters && (
-              <ClearFiltersButton
-                size="sm"
-                onClear={() => {
-                  setSearchQuery('');
-                  setSelectedTag('');
-                }}
+          {/* Row 2: Search & Controls */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+            <div className="relative w-full max-w-full shrink-0 sm:w-80">
+              <SearchInput
+                value={searchQuery}
+                onChange={setSearchQuery}
+                onClear={() => setSearchQuery('')}
+                placeholder="Search artist, booth, hall..."
               />
-            )}
-          </div>
-        </div>
+            </div>
 
-        {/* Tag Filter Chips */}
-        <div
-          ref={tagsRef}
-          style={tagsMaskStyle}
-          className="no-scrollbar mt-3 flex items-center gap-1.5 overflow-x-auto pb-1"
-        >
-          <button
-            type="button"
-            onClick={() => setSelectedTag('')}
-            className={cn(
-              'border-ink shrink-0 cursor-pointer border px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase transition-colors',
-              selectedTag === ''
-                ? 'bg-accent text-white'
-                : 'bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
-            )}
-          >
-            All Tags
-          </button>
-          {ARTIST_TAGS.map((tag) => {
-            const active = selectedTag === tag;
-            return (
-              <button
-                key={tag}
-                type="button"
-                onClick={() => setSelectedTag(active ? '' : tag)}
-                className={cn(
-                  'border-ink shrink-0 cursor-pointer border px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase transition-colors',
-                  active
-                    ? 'bg-accent text-white'
-                    : 'bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
-                )}
+            <div
+              ref={controlsRef}
+              style={controlsMaskStyle}
+              className="flex w-full max-w-full min-w-0 scrollbar-none items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:gap-2"
+            >
+              <select
+                value={selectedTag}
+                onChange={(e) => setSelectedTag(e.target.value)}
+                aria-label="Filter by tag"
+                className="border-ink hover:border-accent-pop hover:text-accent-pop dark:hover:border-accent-pop dark:hover:text-accent-pop h-10 max-w-[160px] shrink-0 cursor-pointer border-2 bg-white px-3 text-xs font-bold uppercase shadow-[2px_2px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none focus:outline-none sm:max-w-[190px] dark:bg-zinc-900 dark:text-zinc-100"
               >
-                {tag}
-              </button>
-            );
-          })}
+                <option value="">All Tags ({ARTIST_TAGS.length})</option>
+                {ARTIST_TAGS.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
+              </select>
+
+              {hasFilters && (
+                <ClearFiltersButton
+                  size="sm"
+                  onClear={() => {
+                    setSearchQuery('');
+                    setSelectedTag('');
+                  }}
+                />
+              )}
+
+              <RefreshButton
+                onRefresh={handleRefresh}
+                status={refreshStatus}
+                entityName="artist alley"
+              />
+            </div>
+          </div>
         </div>
       </div>
 

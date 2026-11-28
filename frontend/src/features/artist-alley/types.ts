@@ -28,6 +28,15 @@ export interface ArtistPhoto {
   created_at: string;
 }
 
+export interface ArtistInfographic {
+  id: number;
+  artist: number;
+  image: string;
+  image_thumb: string;
+  order: number;
+  created_at: string;
+}
+
 export type ArtistCoverLayout = 'banner' | 'poster';
 
 export interface ArtistEntry {
@@ -64,6 +73,7 @@ export interface ArtistEntry {
 
 export interface ArtistEntryDetail extends ArtistEntry {
   photos: ArtistPhoto[];
+  infographics?: ArtistInfographic[];
 }
 
 export type ArtistTabOption = 'all' | 'saved';

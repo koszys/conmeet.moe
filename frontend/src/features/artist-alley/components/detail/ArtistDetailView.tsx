@@ -45,6 +45,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [infographicLightboxIndex, setInfographicLightboxIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (!user) {
@@ -348,29 +349,55 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
         )}
       </section>
 
-      {/* Merch Infographic / Menu */}
-      {artist.infographic_image && (
+      {/* Merch Infographics / Menus */}
+      {((artist.infographics && artist.infographics.length > 0) || artist.infographic_image) && (
         <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
           <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
             <h2 className="font-display text-base tracking-wider uppercase sm:text-lg">
-              Merch Menu / Infographic
+              Merch Menus / Infographics (
+              {artist.infographics && artist.infographics.length > 0
+                ? artist.infographics.length
+                : 1}
+              )
             </h2>
           </div>
-          <div className="flex justify-center">
-            <ExpandableImage
-              src={artist.infographic_image}
-              thumbnailSrc={artist.infographic_image_thumb || artist.infographic_image}
-              alt={`${artist.name} merch menu`}
-              title="Click to expand merch menu"
-              lightboxTitle={`${artist.name} — Merch Menu`}
-              lightboxSubtitle="Click anywhere outside or press Esc to close"
-              fill={false}
-              width={1200}
-              height={1600}
-              className="border-ink inline-block max-w-full overflow-hidden border-2 bg-zinc-100 shadow-[4px_4px_0_var(--ink)] dark:bg-zinc-800"
-              imageClassName="block max-h-[560px] w-auto max-w-full object-contain"
-            />
-          </div>
+
+          {artist.infographics && artist.infographics.length > 0 ? (
+            <div className="grid grid-cols-1 gap-4 min-[550px]:grid-cols-2 lg:grid-cols-3">
+              {artist.infographics.map((info, index) => (
+                <button
+                  key={info.id}
+                  type="button"
+                  onClick={() => setInfographicLightboxIndex(index)}
+                  className="border-ink group relative aspect-[3/4] cursor-zoom-in overflow-hidden border-2 bg-zinc-100 shadow-[3px_3px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_var(--ink)] dark:bg-zinc-800"
+                >
+                  <Image
+                    src={info.image_thumb || info.image}
+                    alt={`${artist.name} merch menu ${index + 1}`}
+                    fill
+                    sizes="(max-width: 550px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                </button>
+              ))}
+            </div>
+          ) : artist.infographic_image ? (
+            <div className="flex justify-center">
+              <ExpandableImage
+                src={artist.infographic_image}
+                thumbnailSrc={artist.infographic_image_thumb || artist.infographic_image}
+                alt={`${artist.name} merch menu`}
+                title="Click to expand merch menu"
+                lightboxTitle={`${artist.name} — Merch Menu`}
+                lightboxSubtitle="Click anywhere outside or press Esc to close"
+                fill={false}
+                width={1200}
+                height={1600}
+                className="border-ink inline-block max-w-full overflow-hidden border-2 bg-zinc-100 shadow-[4px_4px_0_var(--ink)] dark:bg-zinc-800"
+                imageClassName="block max-h-[560px] w-auto max-w-full object-contain"
+              />
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -394,7 +421,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                 key={photo.id}
                 type="button"
                 onClick={() => setLightboxIndex(index)}
-                className="border-ink group relative aspect-square cursor-pointer overflow-hidden border-2 bg-zinc-100 text-left shadow-[3px_3px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_var(--ink)] dark:bg-zinc-800"
+                className="border-ink group relative aspect-square cursor-zoom-in overflow-hidden border-2 bg-zinc-100 text-left shadow-[3px_3px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_var(--ink)] dark:bg-zinc-800"
               >
                 <Image
                   src={photo.image_thumb || photo.image}
@@ -430,6 +457,16 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
         isOpen={lightboxIndex !== null}
         onClose={() => setLightboxIndex(null)}
         title={artist.name}
+        showDownload={false}
+      />
+
+      {/* Infographic Lightbox */}
+      <GalleryLightbox
+        photos={artist.infographics || []}
+        initialIndex={infographicLightboxIndex ?? 0}
+        isOpen={infographicLightboxIndex !== null}
+        onClose={() => setInfographicLightboxIndex(null)}
+        title={`${artist.name} — Merch Menu`}
         showDownload={false}
       />
 

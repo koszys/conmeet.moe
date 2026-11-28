@@ -4,7 +4,13 @@ from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
 
-from .models import ArtistAlleySetting, ArtistEntry, ArtistFavorite, ArtistPhoto
+from .models import (
+    ArtistAlleySetting,
+    ArtistEntry,
+    ArtistFavorite,
+    ArtistInfographic,
+    ArtistPhoto,
+)
 
 
 class ArtistPhotoInline(R2AdminMediaMixin, TabularInline):
@@ -15,6 +21,26 @@ class ArtistPhotoInline(R2AdminMediaMixin, TabularInline):
 
     @display(description="Preview")
     def image_preview(self, obj: ArtistPhoto):
+        if obj.image:
+            try:
+                url = obj.image_thumb.url
+            except Exception:
+                url = obj.image.url
+            return format_html(
+                '<img src="{}" style="max-height:60px;border-radius:4px;" />',
+                url,
+            )
+        return "—"
+
+
+class ArtistInfographicInline(R2AdminMediaMixin, TabularInline):
+    model = ArtistInfographic
+    extra = 0
+    fields = ("image", "image_preview", "order", "created_at")
+    readonly_fields = ("image_preview", "created_at")
+
+    @display(description="Preview")
+    def image_preview(self, obj: ArtistInfographic):
         if obj.image:
             try:
                 url = obj.image_thumb.url
@@ -57,7 +83,7 @@ class ArtistEntryAdmin(ModelAdmin):
     list_filter = ("convention", "unmount_comments", "unmount_entry")
     search_fields = ("name", "table_number", "location", "description", "convention__name")
     list_editable = ("unmount_comments", "unmount_entry")
-    inlines = (ArtistPhotoInline,)
+    inlines = (ArtistInfographicInline, ArtistPhotoInline)
     readonly_fields = ("photos_count", "favorites_count", "created_at", "updated_at")
 
     def get_queryset(self, request):

@@ -7,6 +7,7 @@ from .models import (
     ArtistAlleySetting,
     ArtistEntry,
     ArtistFavorite,
+    ArtistInfographic,
     ArtistPhoto,
 )
 
@@ -177,15 +178,41 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
         return bool(obj.created_by_id == user.id)
 
 
+class ArtistInfographicSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+    image_thumb = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ArtistInfographic
+        fields = ["id", "artist", "image", "image_thumb", "order", "created_at"]
+        read_only_fields = fields
+
+    def get_image(self, obj: ArtistInfographic) -> str:
+        return obj.image.url if obj.image else ""
+
+    def get_image_thumb(self, obj: ArtistInfographic) -> str:
+        if obj.image:
+            try:
+                return obj.image_thumb.url
+            except Exception:
+                return obj.image.url
+        return ""
+
+
 class ArtistEntryDetailSerializer(ArtistEntryListSerializer):
     photos = serializers.SerializerMethodField()
+    infographics = serializers.SerializerMethodField()
 
     class Meta(ArtistEntryListSerializer.Meta):
-        fields = ArtistEntryListSerializer.Meta.fields + ["photos"]
+        fields = ArtistEntryListSerializer.Meta.fields + ["photos", "infographics"]
 
     def get_photos(self, obj: ArtistEntry):
         photos_qs = obj.photos.all().order_by("order", "created_at")
         return ArtistPhotoSerializer(photos_qs, many=True, context=self.context).data
+
+    def get_infographics(self, obj: ArtistEntry):
+        qs = obj.infographics.all().order_by("order", "created_at")
+        return ArtistInfographicSerializer(qs, many=True, context=self.context).data
 
 
 class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):

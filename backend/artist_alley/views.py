@@ -11,7 +11,13 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import ArtistAlleySetting, ArtistEntry, ArtistFavorite, ArtistPhoto
+from .models import (
+    ArtistAlleySetting,
+    ArtistEntry,
+    ArtistFavorite,
+    ArtistInfographic,
+    ArtistPhoto,
+)
 from .serializers import (
     ArtistAlleySettingSerializer,
     ArtistEntryCreateUpdateSerializer,
@@ -20,6 +26,7 @@ from .serializers import (
 )
 
 MAX_PHOTOS_PER_ENTRY = 30
+MAX_INFOGRAPHICS_PER_ENTRY = 10
 
 
 def _parse_captions(raw_captions) -> list[str]:
@@ -129,6 +136,17 @@ class ConventionArtistListCreateView(generics.ListCreateAPIView):
                 {"photos": f"You can upload a maximum of {MAX_PHOTOS_PER_ENTRY} photos per entry."}
             )
 
+        infographics = self.request.FILES.getlist("infographics")
+        if len(infographics) > MAX_INFOGRAPHICS_PER_ENTRY:
+            raise ValidationError(
+                {
+                    "infographics": (
+                        f"You can upload a maximum of {MAX_INFOGRAPHICS_PER_ENTRY} "
+                        "infographics per entry."
+                    )
+                }
+            )
+
         captions = _parse_captions(self.request.data.get("captions"))
         cover_index_raw = self.request.data.get("cover_index")
         try:
@@ -137,6 +155,9 @@ class ConventionArtistListCreateView(generics.ListCreateAPIView):
             cover_index = 0
 
         entry = serializer.save(convention=convention, created_by=self.request.user)
+
+        for idx, file in enumerate(infographics):
+            ArtistInfographic.objects.create(artist=entry, image=file, order=idx)
 
         created_photos: list[ArtistPhoto] = []
         for idx, file in enumerate(photos):
@@ -162,7 +183,7 @@ class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         qs = ArtistEntry.objects.select_related(
             "convention", "created_by", "cover_photo"
-        ).prefetch_related("photos")
+        ).prefetch_related("photos", "infographics")
         user = self.request.user
         if not user or not user.is_staff:
             settings = ArtistAlleySetting.get_settings()
@@ -252,6 +273,43 @@ class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
                     entry.cover_photo = created_photos[cover_index]
             except (TypeError, ValueError):
                 pass
+
+        # Handle deletion of infographics
+        delete_infographic_ids_raw = self.request.data.get("delete_infographic_ids")
+        if delete_infographic_ids_raw:
+            if isinstance(delete_infographic_ids_raw, str):
+                delete_info_ids = [
+                    int(x.strip())
+                    for x in delete_infographic_ids_raw.split(",")
+                    if x.strip().isdigit()
+                ]
+            elif isinstance(delete_infographic_ids_raw, list):
+                delete_info_ids = [int(x) for x in delete_infographic_ids_raw if str(x).isdigit()]
+            else:
+                delete_info_ids = []
+
+            if delete_info_ids:
+                ArtistInfographic.objects.filter(artist=entry, id__in=delete_info_ids).delete()
+
+        # Handle appending new infographics
+        new_infographics = self.request.FILES.getlist("infographics")
+        current_info_count = entry.infographics.count()
+        if new_infographics:
+            if current_info_count + len(new_infographics) > MAX_INFOGRAPHICS_PER_ENTRY:
+                raise ValidationError(
+                    {
+                        "infographics": (
+                            f"Max {MAX_INFOGRAPHICS_PER_ENTRY} infographics allowed. "
+                            f"Current: {current_info_count}, adding: {len(new_infographics)}."
+                        )
+                    }
+                )
+            for idx, file in enumerate(new_infographics):
+                ArtistInfographic.objects.create(
+                    artist=entry,
+                    image=file,
+                    order=current_info_count + idx,
+                )
 
         # Ensure cover_photo belongs to this entry if explicitly set, or fallback
         if entry.cover_photo_id and not ArtistPhoto.objects.filter(

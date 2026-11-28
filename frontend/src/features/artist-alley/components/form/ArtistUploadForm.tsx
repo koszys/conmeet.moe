@@ -25,6 +25,7 @@ import { useArtistAlleySettings, useCreateArtist, useUpdateArtist } from '../../
 import {
   ARTIST_TAGS,
   type ArtistEntryDetail,
+  type ArtistInfographic,
   type ArtistPhoto,
   type SocialLinks,
 } from '../../types';
@@ -75,11 +76,10 @@ export function ArtistUploadForm({
     initialData?.cover_layout || 'banner'
   );
   const [clearCoverImage, setClearCoverImage] = useState(false);
-  const [infographicFile, setInfographicFile] = useState<File | null>(null);
-  const [infographicPreview, setInfographicPreview] = useState<string | null>(
-    initialData?.infographic_image || null
-  );
-  const [clearInfographicImage, setClearInfographicImage] = useState(false);
+  const [existingInfographics] = useState<ArtistInfographic[]>(initialData?.infographics || []);
+  const [clearLegacyInfographic, setClearLegacyInfographic] = useState(false);
+  const [deleteInfographicIds, setDeleteInfographicIds] = useState<Set<number>>(new Set());
+  const [newInfographics, setNewInfographics] = useState<NewPhotoItem[]>([]);
   const [existingPhotos] = useState<ArtistPhoto[]>(initialData?.photos || []);
   const [existingCaptions, setExistingCaptions] = useState<Record<number, string>>(() => {
     const map: Record<number, string> = {};
@@ -97,10 +97,17 @@ export function ArtistUploadForm({
 
   const newPhotosRef = useRef(newPhotos);
   newPhotosRef.current = newPhotos;
+  const newInfographicsRef = useRef(newInfographics);
+  newInfographicsRef.current = newInfographics;
 
   useEffect(() => {
     return () => {
       newPhotosRef.current.forEach((p) => {
+        if (p.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(p.previewUrl);
+        }
+      });
+      newInfographicsRef.current.forEach((p) => {
         if (p.previewUrl.startsWith('blob:')) {
           URL.revokeObjectURL(p.previewUrl);
         }
@@ -112,6 +119,11 @@ export function ArtistUploadForm({
   const displayName = convention?.name || formatSlugToTitle(conventionSlug);
   const activeExistingCount = existingPhotos.filter((p) => !deletePhotoIds.has(p.id)).length;
   const totalPhotosCount = activeExistingCount + newPhotos.length;
+  const hasLegacyInfographic = Boolean(initialData?.infographic_image && !clearLegacyInfographic);
+  const activeExistingInfographicsCount =
+    existingInfographics.filter((p) => !deleteInfographicIds.has(p.id)).length +
+    (hasLegacyInfographic ? 1 : 0);
+  const totalInfographicsCount = activeExistingInfographicsCount + newInfographics.length;
 
   const toggleTag = (tag: string) => {
     setTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
@@ -176,6 +188,64 @@ export function ArtistUploadForm({
     });
   };
 
+  const handleInfographicsAdded = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+
+    if (errors.infographics) {
+      setErrors((prev) => ({ ...prev, infographics: '' }));
+    }
+
+    const isImageFile = (file: File) =>
+      file.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(file.name);
+    const validFiles = Array.from(fileList).filter(isImageFile);
+    const potentialTotal = totalInfographicsCount + validFiles.length;
+
+    if (potentialTotal > 10) {
+      setErrors((prev) => ({
+        ...prev,
+        infographics: 'You can upload a maximum of 10 infographics per entry.',
+      }));
+    }
+
+    const availableSlots = Math.max(0, 10 - totalInfographicsCount);
+    const filesToAdd = validFiles.slice(0, availableSlots);
+
+    const newItems: NewPhotoItem[] = filesToAdd.map((file) => ({
+      id: `${file.name}-${file.lastModified}-${Math.random()}`,
+      file,
+      previewUrl: URL.createObjectURL(file),
+      caption: '',
+    }));
+
+    setNewInfographics((prev) => [...prev, ...newItems]);
+  };
+
+  const removeNewInfographic = (id: string) => {
+    setNewInfographics((prev) => {
+      const target = prev.find((p) => p.id === id);
+      if (target && target.previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return prev.filter((p) => p.id !== id);
+    });
+  };
+
+  const markDeleteExistingInfographic = (infographicId: number) => {
+    setDeleteInfographicIds((prev) => {
+      const next = new Set(prev);
+      next.add(infographicId);
+      return next;
+    });
+  };
+
+  const undoDeleteExistingInfographic = (infographicId: number) => {
+    setDeleteInfographicIds((prev) => {
+      const next = new Set(prev);
+      next.delete(infographicId);
+      return next;
+    });
+  };
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setServerError(null);
@@ -203,10 +273,17 @@ export function ArtistUploadForm({
     } else if (isEditMode && clearCoverImage) {
       formData.append('clear_cover_image', 'true');
     }
-    if (infographicFile) {
-      formData.append('infographic_image', infographicFile);
-    } else if (isEditMode && clearInfographicImage) {
+
+    if (isEditMode && clearLegacyInfographic) {
       formData.append('clear_infographic_image', 'true');
+    }
+    if (isEditMode && deleteInfographicIds.size > 0) {
+      formData.append('delete_infographic_ids', Array.from(deleteInfographicIds).join(','));
+    }
+    if (newInfographics.length > 0) {
+      newInfographics.forEach((p) => {
+        formData.append('infographics', p.file);
+      });
     }
 
     if (isEditMode) {
@@ -523,40 +600,135 @@ export function ArtistUploadForm({
           )}
         </div>
 
-        {/* Merch Infographic / Menu */}
-        <ImageUpload
-          id="artist-infographic-image"
-          label="Merch Infographic / Menu (Optional)"
-          description="Upload a full price sheet or table menu image (PNG, JPG, or WEBP)"
-          previewUrl={clearInfographicImage ? null : infographicPreview}
-          aspectRatioClass="aspect-[3/4] max-w-sm"
-          canUndoRemove={Boolean(
-            isEditMode && initialData?.infographic_image && clearInfographicImage
+        {/* Merch Infographics / Menus */}
+        <div className="space-y-4">
+          <div className="flex items-end justify-between gap-2">
+            <div>
+              <span className="font-display block text-xs tracking-wider uppercase">
+                Merch Infographics / Menus (Optional)
+              </span>
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                Upload full price sheets or table menu graphics (up to 10 images).
+              </p>
+            </div>
+            <span
+              className={cn(
+                'shrink-0 font-mono text-xs font-bold',
+                totalInfographicsCount >= 10
+                  ? 'text-amber-600 dark:text-amber-400'
+                  : 'text-zinc-500 dark:text-zinc-200'
+              )}
+            >
+              {totalInfographicsCount} / 10 Images
+            </span>
+          </div>
+
+          <PhotoDropzone
+            onFilesAdded={handleInfographicsAdded}
+            currentCount={totalInfographicsCount}
+            maxPhotos={10}
+            label="Drop merch infographics here or click to browse"
+            helperText="PNG, JPG, WEBP, HEIC"
+            error={errors.infographics}
+          />
+
+          {isEditMode &&
+            (existingInfographics.length > 0 || Boolean(initialData?.infographic_image)) && (
+              <div className="space-y-2">
+                <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
+                  Existing Infographics ({activeExistingInfographicsCount})
+                </span>
+                <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
+                  {initialData?.infographic_image && (
+                    <div className="border-ink relative aspect-[3/4] overflow-hidden border-2 bg-zinc-100 dark:bg-zinc-800">
+                      <img
+                        src={initialData.infographic_image_thumb || initialData.infographic_image}
+                        alt="Merch infographic"
+                        className={cn(
+                          'h-full w-full object-cover transition-opacity',
+                          clearLegacyInfographic && 'opacity-40 grayscale'
+                        )}
+                      />
+                      {!clearLegacyInfographic ? (
+                        <div className="absolute top-1.5 right-1.5">
+                          <CloseButton
+                            size="sm"
+                            onClick={() => setClearLegacyInfographic(true)}
+                            ariaLabel="Remove infographic"
+                          />
+                        </div>
+                      ) : (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/50 p-2">
+                          <UndoButton onClick={() => setClearLegacyInfographic(false)} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {existingInfographics.map((info) => {
+                    const isMarkedDelete = deleteInfographicIds.has(info.id);
+                    return (
+                      <div
+                        key={info.id}
+                        className="border-ink relative aspect-[3/4] overflow-hidden border-2 bg-zinc-100 dark:bg-zinc-800"
+                      >
+                        <img
+                          src={info.image_thumb || info.image}
+                          alt="Merch infographic"
+                          className={cn(
+                            'h-full w-full object-cover transition-opacity',
+                            isMarkedDelete && 'opacity-40 grayscale'
+                          )}
+                        />
+                        {!isMarkedDelete ? (
+                          <div className="absolute top-1.5 right-1.5">
+                            <CloseButton
+                              size="sm"
+                              onClick={() => markDeleteExistingInfographic(info.id)}
+                              ariaLabel="Remove infographic"
+                            />
+                          </div>
+                        ) : (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/50 p-2">
+                            <UndoButton onClick={() => undoDeleteExistingInfographic(info.id)} />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+          {newInfographics.length > 0 && (
+            <div className="space-y-2">
+              <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
+                {isEditMode ? 'New Infographics to Add' : 'Selected Infographics'} (
+                {newInfographics.length})
+              </span>
+              <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
+                {newInfographics.map((item, idx) => (
+                  <div
+                    key={item.id}
+                    className="border-ink relative aspect-[3/4] overflow-hidden border-2 bg-zinc-200 dark:bg-zinc-800"
+                  >
+                    <img
+                      src={item.previewUrl}
+                      alt={`Infographic preview ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <div className="absolute top-1.5 right-1.5">
+                      <CloseButton
+                        size="sm"
+                        onClick={() => removeNewInfographic(item.id)}
+                        ariaLabel="Remove infographic"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
-          onUndoRemove={() => {
-            setClearInfographicImage(false);
-            setInfographicPreview(initialData?.infographic_image || null);
-          }}
-          onFileSelect={(file) => {
-            if (infographicPreview && infographicPreview.startsWith('blob:')) {
-              URL.revokeObjectURL(infographicPreview);
-            }
-            setInfographicFile(file);
-            setInfographicPreview(URL.createObjectURL(file));
-            setClearInfographicImage(false);
-          }}
-          onRemove={() => {
-            if (infographicPreview && infographicPreview.startsWith('blob:')) {
-              URL.revokeObjectURL(infographicPreview);
-            }
-            setInfographicFile(null);
-            if (isEditMode && initialData?.infographic_image) {
-              setClearInfographicImage(true);
-            } else {
-              setInfographicPreview(null);
-            }
-          }}
-        />
+        </div>
 
         {/* Merch / Portfolio Photos */}
         <div className="space-y-4">

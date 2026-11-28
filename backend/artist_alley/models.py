@@ -71,6 +71,23 @@ def artist_infographic_upload_path(instance: "ArtistEntry", filename: str) -> st
 artist_infographic_upload_path.base_folder = "artist_alley"  # type: ignore[attr-defined]
 
 
+def artist_infographic_item_upload_path(instance: "ArtistInfographic", filename: str) -> str:
+    """
+    Generate Cloudflare R2 storage key inside the artist entry's folder:
+    artist_alley/{convention_slug}/{artist_id}_{artist_slug}/infographic_{order:02d}_{uuid[:8]}.webp
+    """
+    unique_id = uuid.uuid4().hex[:8]
+    order_val = getattr(instance, "order", 0) or 0
+    order_prefix = f"{order_val:02d}"
+    artist = getattr(instance, "artist", None)
+    convention_slug = _get_convention_slug(artist)
+    artist_folder = _get_artist_folder(artist, getattr(instance, "artist_id", None))
+    return f"artist_alley/{convention_slug}/{artist_folder}/infographic_{order_prefix}_{unique_id}.webp"
+
+
+artist_infographic_item_upload_path.base_folder = "artist_alley"  # type: ignore[attr-defined]
+
+
 def artist_photo_upload_path(instance: "ArtistPhoto", filename: str) -> str:
     """
     Generate Cloudflare R2 storage key organized by convention and artist entry:
@@ -205,6 +222,34 @@ class ArtistPhoto(models.Model):
         return f"Photo {self.id} for {self.artist.name}"
 
 
+class ArtistInfographic(models.Model):
+    artist = models.ForeignKey(
+        ArtistEntry,
+        on_delete=models.CASCADE,
+        related_name="infographics",
+    )
+    image = ProcessedImageField(
+        upload_to=artist_infographic_item_upload_path,
+        processors=[ResizeToFit(2048, 2048)],
+        format="WEBP",
+        options={"quality": 90},
+    )
+    image_thumb = ImageSpecField(
+        source="image",
+        processors=[ResizeToFit(800, 800)],
+        format="WEBP",
+        options={"quality": 80},
+    )
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "created_at"]
+
+    def __str__(self) -> str:
+        return f"Infographic {self.id} for {self.artist.name}"
+
+
 class ArtistFavorite(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -252,6 +297,32 @@ def cleanup_artist_photo_replaced_image(sender, instance: ArtistPhoto, **kwargs)
 @receiver(post_delete, sender=ArtistPhoto)
 def cleanup_artist_photo_r2_storage(sender, instance: ArtistPhoto, **kwargs):
     """Delete individual artist photo file and its cache from R2 when deleted."""
+    if instance.image:
+        delete_image_and_cache(instance.image)
+
+
+@receiver(pre_save, sender=ArtistInfographic)
+def cleanup_artist_infographic_replaced_image(sender, instance: ArtistInfographic, **kwargs):
+    """When an ArtistInfographic's image is replaced, delete the old file and cache from R2."""
+    if not instance.pk:
+        return
+    try:
+        old_instance = sender.objects.get(pk=instance.pk)
+    except sender.DoesNotExist:
+        return
+
+    old_image = old_instance.image
+    new_image = instance.image
+    old_name = old_image.name if old_image else None
+    new_name = new_image.name if new_image else None
+
+    if old_name and old_name != new_name:
+        delete_image_and_cache(old_image)
+
+
+@receiver(post_delete, sender=ArtistInfographic)
+def cleanup_artist_infographic_r2_storage(sender, instance: ArtistInfographic, **kwargs):
+    """Delete individual infographic file and its cache from R2 when deleted."""
     if instance.image:
         delete_image_and_cache(instance.image)
 

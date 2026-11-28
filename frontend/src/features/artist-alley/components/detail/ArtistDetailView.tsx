@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Archive, Clock, MapPin, User as UserIcon } from 'lucide-react';
+import { Clock, MapPin, User as UserIcon } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
 import {
   BackLink,
@@ -185,12 +185,6 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                       {artist.location}
                     </Badge>
                   )}
-                  <span className="border-ink bg-accent/15 dark:bg-accent/25 inline-flex items-center gap-1 border-2 px-2 py-0.5 text-[11px] font-black tracking-wider text-zinc-950 uppercase shadow-[2px_2px_0_var(--ink)] dark:text-zinc-50">
-                    <Archive className="text-accent h-3 w-3" />
-                    <span>
-                      {artist.photos.length} {artist.photos.length === 1 ? 'Item' : 'Items'}
-                    </span>
-                  </span>
                 </div>
 
                 <h1 className="font-display mt-3 text-2xl font-bold tracking-wide uppercase sm:text-3xl md:text-4xl">
@@ -280,12 +274,6 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                     {artist.location}
                   </Badge>
                 )}
-                <span className="border-ink bg-accent/15 dark:bg-accent/25 inline-flex items-center gap-1 border-2 px-2 py-0.5 text-[11px] font-black tracking-wider text-zinc-950 uppercase shadow-[2px_2px_0_var(--ink)] dark:text-zinc-50">
-                  <Archive className="text-accent h-3 w-3" />
-                  <span>
-                    {artist.photos.length} {artist.photos.length === 1 ? 'Item' : 'Items'}
-                  </span>
-                </span>
               </div>
 
               <h1 className="font-display mt-3 text-2xl font-bold tracking-wide uppercase sm:text-3xl md:text-4xl">

@@ -51,7 +51,7 @@ export function ArtistCard({ artist, conventionSlug }: ArtistCardProps) {
         emptyIcon={Palette}
         emptyLabel="Artist Booth"
       >
-        {/* Table Badge */}
+        {/* Booth Badge */}
         {artist.table_number && (
           <div className="absolute top-2.5 left-2.5">
             <Badge
@@ -63,17 +63,6 @@ export function ArtistCard({ artist, conventionSlug }: ArtistCardProps) {
             </Badge>
           </div>
         )}
-
-        {/* Item Count Badge */}
-        <div className="absolute top-2.5 right-2.5">
-          <Badge
-            variant="default"
-            size="sm"
-            className="border-ink border bg-white/95 font-mono text-[11px] font-black text-zinc-950 shadow-[1px_1px_0_var(--ink)] backdrop-blur-xs dark:bg-zinc-900/95 dark:text-zinc-50"
-          >
-            {artist.photos_count} {artist.photos_count === 1 ? 'item' : 'items'}
-          </Badge>
-        </div>
       </PhotoCollagePreview>
 
       {/* Content */}

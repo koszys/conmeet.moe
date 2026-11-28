@@ -30,12 +30,14 @@ class CommentSettingAdmin(ModelAdmin):
         "unmount_all_comment_sections",
         "unmount_all_meetup_comments",
         "unmount_all_album_comments",
+        "unmount_all_artist_comments",
         "updated_at",
     )
     list_editable = (
         "unmount_all_comment_sections",
         "unmount_all_meetup_comments",
         "unmount_all_album_comments",
+        "unmount_all_artist_comments",
     )
     readonly_fields = ("updated_at",)
 
@@ -48,10 +50,10 @@ class CommentSettingAdmin(ModelAdmin):
 
 @admin.register(Comment)
 class CommentAdmin(ModelAdmin):
-    list_display = ("id", "author", "meetup", "album", "parent", "status", "created_at")
-    list_filter = (StatusListFilter, "meetup", "album", "author")
-    search_fields = ("body", "author__username", "meetup__name", "album__title")
-    list_select_related = ("author", "meetup", "album", "parent")
+    list_display = ("id", "author", "meetup", "album", "artist", "parent", "status", "created_at")
+    list_filter = (StatusListFilter, "meetup", "album", "artist", "author")
+    search_fields = ("body", "author__username", "meetup__name", "album__title", "artist__name")
+    list_select_related = ("author", "meetup", "album", "artist", "parent")
     readonly_fields = ("deleted_at",)
 
     @display(

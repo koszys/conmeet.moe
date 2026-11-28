@@ -11,6 +11,7 @@ class CommentSettingSerializer(serializers.ModelSerializer):
             "unmount_all_comment_sections",
             "unmount_all_meetup_comments",
             "unmount_all_album_comments",
+            "unmount_all_artist_comments",
         ]
         read_only_fields = fields
 
@@ -79,6 +80,7 @@ class CommentCreateSerializer(serializers.ModelSerializer):
         parent = attrs.get("parent")
         target_meetup = self.context.get("meetup")
         target_album = self.context.get("album")
+        target_artist = self.context.get("artist")
         if parent:
             if target_meetup and parent.meetup_id != target_meetup.id:
                 raise serializers.ValidationError(
@@ -87,6 +89,10 @@ class CommentCreateSerializer(serializers.ModelSerializer):
             if target_album and parent.album_id != target_album.id:
                 raise serializers.ValidationError(
                     {"parent": "Parent comment does not belong to this album."}
+                )
+            if target_artist and parent.artist_id != target_artist.id:
+                raise serializers.ValidationError(
+                    {"parent": "Parent comment does not belong to this artist entry."}
                 )
         return attrs
 

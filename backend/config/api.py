@@ -17,6 +17,7 @@ from artist_alley.views import (
 )
 from comments.views import (
     AlbumCommentListCreateView,
+    ArtistCommentListCreateView,
     CommentDeleteView,
     CommentSettingsView,
     MeetupCommentListCreateView,
@@ -116,6 +117,11 @@ urlpatterns = [
         "albums/<int:album_id>/comments/",
         AlbumCommentListCreateView.as_view(),
         name="album-comment-list-create",
+    ),
+    path(
+        "artist-alley/<int:artist_id>/comments/",
+        ArtistCommentListCreateView.as_view(),
+        name="artist-comment-list-create",
     ),
     path("comments/<int:pk>/", CommentDeleteView.as_view(), name="comment-delete"),
 ]

@@ -27,7 +27,7 @@ export function useMeetupSettings() {
     queryFn: async () => {
       return api.get('api/v1/meetups/settings/').json<MeetupSettings>();
     },
-    staleTime: 60 * 1000,
+    staleTime: 15 * 1000,
   });
 }
 

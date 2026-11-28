@@ -1,6 +1,7 @@
 'use client';
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { HTTPError } from 'ky';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { AuthProvider, UsernameCollisionBanner } from '@/features/auth';
@@ -8,6 +9,7 @@ import { ConventionNavProvider, isConventionDetailPath } from '@/features/conven
 import { Header } from '@/shared/components/layout/Header';
 import { Footer } from '@/shared/components/layout/Footer';
 import { ScrollToTopButton } from '@/shared/components/layout/ScrollToTopButton';
+import { apiTags } from '@/shared/lib/api';
 import { ThemeProvider } from './ThemeProvider';
 
 function ScrollToTop() {
@@ -45,18 +47,42 @@ function ScrollToTop() {
 export function Providers({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isConventionPage = isConventionDetailPath(pathname);
-  const [queryClient] = useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 60_000,
-            refetchOnWindowFocus: false,
-            retry: 1,
-          },
+  const [queryClient] = useState(() => {
+    const client = new QueryClient({
+      queryCache: new QueryCache({
+        onError: (error) => {
+          if (
+            error instanceof HTTPError &&
+            (error.response.status === 403 || error.response.status === 404)
+          ) {
+            void client.invalidateQueries({ queryKey: ['meetups', 'settings'] });
+            void client.invalidateQueries({ queryKey: ['meetups', 'detail'] });
+            void client.invalidateQueries({ queryKey: ['freebies', 'settings'] });
+            void client.invalidateQueries({ queryKey: ['comments', 'settings'] });
+            void client.invalidateQueries({ queryKey: apiTags.conventions });
+          }
         },
-      })
-  );
+      }),
+      mutationCache: new MutationCache({
+        onError: (error) => {
+          if (
+            error instanceof HTTPError &&
+            (error.response.status === 403 || error.response.status === 404)
+          ) {
+            void client.invalidateQueries();
+          }
+        },
+      }),
+      defaultOptions: {
+        queries: {
+          staleTime: 30_000,
+          refetchOnWindowFocus: true,
+          retry: 1,
+        },
+      },
+    });
+    return client;
+  });
 
   return (
     <ThemeProvider>

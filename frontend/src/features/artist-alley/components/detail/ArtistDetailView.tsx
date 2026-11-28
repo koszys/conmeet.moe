@@ -363,7 +363,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
           </div>
 
           {artist.infographics && artist.infographics.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 min-[550px]:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-3 sm:gap-4">
               {artist.infographics.map((info, index) => (
                 <button
                   key={info.id}
@@ -375,7 +375,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                     src={info.image_thumb || info.image}
                     alt={`${artist.name} merch menu ${index + 1}`}
                     fill
-                    sizes="(max-width: 550px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    sizes="(max-width: 600px) 50vw, 33vw"
                     className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </button>

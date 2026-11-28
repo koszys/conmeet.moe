@@ -378,8 +378,10 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                   className="object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 {photo.caption && (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-2 pt-6">
-                    <p className="line-clamp-1 text-xs font-semibold text-white">{photo.caption}</p>
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-2 pt-6">
+                    <p className="line-clamp-2 text-xs leading-snug font-semibold break-words text-white">
+                      {photo.caption}
+                    </p>
                   </div>
                 )}
               </button>

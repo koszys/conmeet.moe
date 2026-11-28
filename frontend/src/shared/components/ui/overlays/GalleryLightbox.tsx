@@ -302,7 +302,7 @@ export function GalleryLightbox<T extends GalleryLightboxPhoto>({
       {/* Caption */}
       {activePhoto.caption && (
         <div
-          className="border-t border-zinc-800 bg-zinc-900/90 px-4 py-2.5 text-center text-sm font-semibold text-zinc-200"
+          className="border-t border-zinc-800 bg-zinc-900/90 px-4 py-2.5 text-center text-sm font-semibold break-words text-zinc-200"
           onClick={(e) => e.stopPropagation()}
         >
           {activePhoto.caption}

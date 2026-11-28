@@ -110,19 +110,20 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      {/* Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <BackLink href={alleyHref}>Back to Artist Alley</BackLink>
+
+        {artist.is_owner && (
+          <div className="flex items-center gap-2">
+            <EditButton onClick={() => setIsEditing(true)} />
+            <DeleteButton onClick={() => setIsDeleteOpen(true)} />
+          </div>
+        )}
+      </div>
+
       {/* Header Card */}
       <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <BackLink href={alleyHref}>Back to Artist Alley</BackLink>
-
-          {artist.is_owner && (
-            <div className="flex items-center gap-2">
-              <EditButton onClick={() => setIsEditing(true)} />
-              <DeleteButton onClick={() => setIsDeleteOpen(true)} />
-            </div>
-          )}
-        </div>
-
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">

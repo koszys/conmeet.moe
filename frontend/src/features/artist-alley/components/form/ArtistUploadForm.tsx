@@ -242,18 +242,15 @@ export function ArtistUploadForm({
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
-    <div className={cn(!isEditMode && 'mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8')}>
+    <div className={cn(!isEditMode && 'mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6 sm:py-8')}>
+      {!isEditMode && <BackLink href={alleyHref}>Back to Artist Alley</BackLink>}
+
       <form
         onSubmit={handleSubmit}
         className="border-ink space-y-6 border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900"
       >
         {/* Header */}
         <div className="border-b border-zinc-200 pb-4 dark:border-zinc-800">
-          {!isEditMode && (
-            <div className="mb-3">
-              <BackLink href={alleyHref}>Back to Artist Alley</BackLink>
-            </div>
-          )}
           <div className="flex items-center gap-2.5">
             {isEditMode ? (
               <Edit3 className="text-accent dark:text-accent-soft h-5 w-5" />

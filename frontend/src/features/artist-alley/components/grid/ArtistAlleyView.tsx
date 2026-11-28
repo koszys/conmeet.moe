@@ -131,12 +131,10 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <BackLink href={conventionHref}>Back to {convention?.name || 'Convention'}</BackLink>
+
       {/* Header Card */}
       <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
-        <div className="mb-3">
-          <BackLink href={conventionHref}>Back to {convention?.name || 'Convention'}</BackLink>
-        </div>
-
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2.5">

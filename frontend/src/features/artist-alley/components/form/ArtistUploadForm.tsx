@@ -18,7 +18,7 @@ import {
 } from '@/shared/components/ui';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { cn } from '@/shared/lib/utils';
-import { useConvention } from '@/features/conventions';
+import { useConvention } from '@/features/conventions/data/api';
 import { useArtistAlleySettings, useCreateArtist, useUpdateArtist } from '../../api';
 import {
   ARTIST_TAGS,
@@ -221,8 +221,8 @@ export function ArtistUploadForm({
       }
     } catch (err) {
       const parsed = await parseApiFieldErrors(err, 'Failed to save artist booth.');
-      setErrors(parsed.fieldErrors);
-      setServerError(parsed.message);
+      setErrors(parsed);
+      setServerError(parsed.non_field_errors || 'Failed to save artist booth.');
     }
   }
 
@@ -543,7 +543,7 @@ export function ArtistUploadForm({
 
         {/* Actions */}
         <FormActions
-          isPending={isPending}
+          isSubmitting={isPending}
           submitLabel={isEditMode ? 'Save Changes' : 'Publish Booth'}
           onCancel={onCancel || (() => router.push(alleyHref))}
         />

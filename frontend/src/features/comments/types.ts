@@ -22,6 +22,7 @@ export interface CommentSettings {
   unmount_all_comment_sections: boolean;
   unmount_all_meetup_comments: boolean;
   unmount_all_album_comments: boolean;
+  unmount_all_artist_comments?: boolean;
 }
 
 export interface CreateCommentInput {
@@ -29,4 +30,4 @@ export interface CreateCommentInput {
   parent?: number | null;
 }
 
-export type CommentTargetType = 'meetup' | 'album';
+export type CommentTargetType = 'meetup' | 'album' | 'artist';

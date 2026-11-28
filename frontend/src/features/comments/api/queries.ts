@@ -9,6 +9,7 @@ export const commentKeys = {
   settings: () => [...commentKeys.all, 'settings'] as const,
   meetup: (id: string | number) => [...commentKeys.all, 'meetup', String(id)] as const,
   album: (id: string | number) => [...commentKeys.all, 'album', String(id)] as const,
+  artist: (id: string | number) => [...commentKeys.all, 'artist', String(id)] as const,
 };
 
 export function useCommentSettings() {
@@ -38,5 +39,15 @@ export function useAlbumComments(albumId: string | number, enabled = true) {
       return api.get(`api/v1/albums/${albumId}/comments/`).json<CommentItemData[]>();
     },
     enabled: Boolean(albumId) && enabled,
+  });
+}
+
+export function useArtistComments(artistId: string | number, enabled = true) {
+  return useQuery({
+    queryKey: commentKeys.artist(artistId),
+    queryFn: async () => {
+      return api.get(`api/v1/artist-alley/${artistId}/comments/`).json<CommentItemData[]>();
+    },
+    enabled: Boolean(artistId) && enabled,
   });
 }

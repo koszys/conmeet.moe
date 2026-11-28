@@ -20,7 +20,7 @@ import { useHorizontalScrollAffordance } from '@/shared/hooks';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth';
-import { useConvention } from '@/features/conventions';
+import { useConvention } from '@/features/conventions/data/api';
 import { artistKeys, useArtistAlleySettings, useConventionArtists } from '../../api';
 import { ARTIST_TAGS, type ArtistTabOption } from '../../types';
 import { ArtistCard } from './ArtistCard';
@@ -156,7 +156,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <CopyLinkButton label="Share" />
-            <RefreshButton status={refreshStatus} onClick={handleRefresh} />
+            <RefreshButton status={refreshStatus} onRefresh={handleRefresh} />
             <Link
               href={createHref}
               className={cn(
@@ -176,17 +176,15 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
             <FilterTab
               isActive={activeTab === 'all'}
               onClick={() => setActiveTab('all')}
+              label="All"
               icon={<Palette className="h-3.5 w-3.5" />}
-            >
-              All
-            </FilterTab>
+            />
             <FilterTab
               isActive={activeTab === 'saved'}
               onClick={() => setActiveTab('saved')}
+              label="Saved"
               icon={<Bookmark className="h-3.5 w-3.5" />}
-            >
-              Saved
-            </FilterTab>
+            />
           </div>
 
           <div className="flex flex-1 items-center gap-2 sm:max-w-xs">
@@ -201,7 +199,8 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
             />
             {hasFilters && (
               <ClearFiltersButton
-                onClick={() => {
+                size="sm"
+                onClear={() => {
                   setSearchQuery('');
                   setSelectedTag('');
                 }}
@@ -276,7 +275,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
             action={
               hasFilters ? (
                 <ClearFiltersButton
-                  onClick={() => {
+                  onClear={() => {
                     setSearchQuery('');
                     setSelectedTag('');
                   }}

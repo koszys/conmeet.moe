@@ -108,6 +108,16 @@ class ArtistEntry(models.Model):
         format="WEBP",
         options={"quality": 75},
     )
+    COVER_LAYOUT_CHOICES = [
+        ("banner", "Banner"),
+        ("poster", "Poster"),
+    ]
+    cover_layout = models.CharField(
+        max_length=10,
+        choices=COVER_LAYOUT_CHOICES,
+        default="banner",
+        help_text="Display style: 'banner' (landscape) or 'poster' (portrait)",
+    )
     cover_photo = models.ForeignKey(
         "ArtistPhoto",
         null=True,

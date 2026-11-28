@@ -69,6 +69,9 @@ export function ArtistUploadForm({
   const [socialLinks, setSocialLinks] = useState<SocialLinks>(initialData?.social_links || {});
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(initialData?.cover_image || null);
+  const [coverLayout, setCoverLayout] = useState<'banner' | 'poster'>(
+    initialData?.cover_layout || 'banner'
+  );
   const [clearCoverImage, setClearCoverImage] = useState(false);
   const [existingPhotos] = useState<ArtistPhoto[]>(initialData?.photos || []);
   const [existingCaptions, setExistingCaptions] = useState<Record<number, string>>(() => {
@@ -187,6 +190,7 @@ export function ArtistUploadForm({
     formData.append('tags', JSON.stringify(tags));
     formData.append('social_links', JSON.stringify(socialLinks));
 
+    formData.append('cover_layout', coverLayout);
     if (coverFile) {
       formData.append('cover_image', coverFile);
     } else if (isEditMode && clearCoverImage) {
@@ -416,37 +420,94 @@ export function ArtistUploadForm({
         />
 
         {/* Cover Photo */}
-        <ImageUpload
-          id="artist-cover-image"
-          label="Cover Photo (Optional)"
-          description="Displayed on your Artist Alley card (PNG, JPG, or WEBP)"
-          previewUrl={clearCoverImage ? null : coverPreview}
-          aspectRatioClass="aspect-[16/10] max-w-md"
-          canUndoRemove={Boolean(isEditMode && initialData?.cover_image && clearCoverImage)}
-          onUndoRemove={() => {
-            setClearCoverImage(false);
-            setCoverPreview(initialData?.cover_image || null);
-          }}
-          onFileSelect={(file) => {
-            if (coverPreview && coverPreview.startsWith('blob:')) {
-              URL.revokeObjectURL(coverPreview);
+        <div>
+          <ImageUpload
+            id="artist-cover-image"
+            label="Cover Photo (Optional)"
+            description="Displayed on your Artist Alley card and booth page (PNG, JPG, or WEBP)"
+            previewUrl={clearCoverImage ? null : coverPreview}
+            aspectRatioClass={
+              coverLayout === 'poster' ? 'aspect-[3/4] max-w-xs' : 'aspect-[16/10] max-w-md'
             }
-            setCoverFile(file);
-            setCoverPreview(URL.createObjectURL(file));
-            setClearCoverImage(false);
-          }}
-          onRemove={() => {
-            if (coverPreview && coverPreview.startsWith('blob:')) {
-              URL.revokeObjectURL(coverPreview);
-            }
-            setCoverFile(null);
-            if (isEditMode && initialData?.cover_image) {
-              setClearCoverImage(true);
-            } else {
-              setCoverPreview(null);
-            }
-          }}
-        />
+            canUndoRemove={Boolean(isEditMode && initialData?.cover_image && clearCoverImage)}
+            onUndoRemove={() => {
+              setClearCoverImage(false);
+              setCoverPreview(initialData?.cover_image || null);
+              setCoverLayout(initialData?.cover_layout || 'banner');
+            }}
+            onFileSelect={(file) => {
+              if (coverPreview && coverPreview.startsWith('blob:')) {
+                URL.revokeObjectURL(coverPreview);
+              }
+              setCoverFile(file);
+              setCoverPreview(URL.createObjectURL(file));
+              setClearCoverImage(false);
+            }}
+            onRemove={() => {
+              if (coverPreview && coverPreview.startsWith('blob:')) {
+                URL.revokeObjectURL(coverPreview);
+              }
+              setCoverFile(null);
+              if (isEditMode && initialData?.cover_image) {
+                setClearCoverImage(true);
+              } else {
+                setCoverPreview(null);
+              }
+            }}
+          />
+
+          {(coverPreview || (initialData?.cover_image && !clearCoverImage)) && !clearCoverImage && (
+            <div className="border-ink mt-3 border-2 bg-zinc-50 p-3 shadow-[2px_2px_0_var(--ink)] sm:p-4 dark:bg-zinc-900">
+              <span className="font-display block text-xs tracking-wider uppercase">
+                Display Format
+              </span>
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-300">
+                Choose how this cover photo is displayed on your booth page.
+              </p>
+
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => setCoverLayout('poster')}
+                  className={cn(
+                    CONBLOCK,
+                    'flex flex-col items-start p-3 text-left',
+                    coverLayout === 'poster'
+                      ? 'bg-accent/15 ring-accent font-bold ring-2'
+                      : 'bg-white hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-700/60'
+                  )}
+                >
+                  <span className="font-display block text-xs tracking-wide uppercase">
+                    Portrait Flyer (Vertical)
+                  </span>
+                  <span className="mt-1 block text-[11px] leading-snug font-normal text-zinc-500 dark:text-zinc-300">
+                    Featured vertical poster beside your booth details. Best for flyers and vertical
+                    art.
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setCoverLayout('banner')}
+                  className={cn(
+                    CONBLOCK,
+                    'flex flex-col items-start p-3 text-left',
+                    coverLayout === 'banner'
+                      ? 'bg-accent/15 ring-accent font-bold ring-2'
+                      : 'bg-white hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-700/60'
+                  )}
+                >
+                  <span className="font-display block text-xs tracking-wide uppercase">
+                    Landscape Banner (Horizontal)
+                  </span>
+                  <span className="mt-1 block text-[11px] leading-snug font-normal text-zinc-500 dark:text-zinc-300">
+                    Wide banner across the top of your booth page. Best for landscape banners.
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
         {/* Merch / Portfolio Photos */}
         <div className="space-y-4">

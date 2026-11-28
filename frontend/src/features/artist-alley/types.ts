@@ -28,6 +28,8 @@ export interface ArtistPhoto {
   created_at: string;
 }
 
+export type ArtistCoverLayout = 'banner' | 'poster';
+
 export interface ArtistEntry {
   id: number;
   convention: number;
@@ -41,6 +43,7 @@ export interface ArtistEntry {
   social_links: SocialLinks;
   cover_image: string | null;
   cover_image_thumb: string | null;
+  cover_layout?: ArtistCoverLayout;
   cover_photo: number | null;
   cover_photo_url: string | null;
   cover_thumb_url: string | null;

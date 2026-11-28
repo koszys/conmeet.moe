@@ -81,9 +81,9 @@ urlpatterns = [
         name="convention-artist-list",
     ),
     path("artist-alley/settings/", ArtistAlleySettingsView.as_view(), name="artist-alley-settings"),
-    path("artist-alley/<int:pk>/", ArtistDetailView.as_view(), name="artist-detail"),
+    path("artist-alley/<str:pk>/", ArtistDetailView.as_view(), name="artist-detail"),
     path(
-        "artist-alley/<int:pk>/favorite/",
+        "artist-alley/<str:pk>/favorite/",
         ArtistFavoriteToggleView.as_view(),
         name="artist-favorite",
     ),
@@ -119,7 +119,7 @@ urlpatterns = [
         name="album-comment-list-create",
     ),
     path(
-        "artist-alley/<int:artist_id>/comments/",
+        "artist-alley/<str:artist_id>/comments/",
         ArtistCommentListCreateView.as_view(),
         name="artist-comment-list-create",
     ),

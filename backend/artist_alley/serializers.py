@@ -62,6 +62,7 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
         model = ArtistEntry
         fields = [
             "id",
+            "slug",
             "convention",
             "convention_slug",
             "convention_name",
@@ -236,6 +237,7 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
         model = ArtistEntry
         fields = [
             "id",
+            "slug",
             "name",
             "table_number",
             "location",
@@ -252,7 +254,7 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = ["id", "slug", "created_at", "updated_at"]
 
     def create(self, validated_data):
         validated_data.pop("clear_cover_image", None)

@@ -1,4 +1,5 @@
 from artist_alley.models import ArtistAlleySetting, ArtistEntry
+from artist_alley.views import get_artist_by_pk_or_slug
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -194,8 +195,11 @@ class ArtistCommentListCreateView(APIView):
             return [permissions.IsAuthenticated()]
         return [permissions.AllowAny()]
 
-    def _get_artist(self, request, artist_id: int) -> ArtistEntry:
-        artist = get_object_or_404(ArtistEntry.objects.select_related("convention"), pk=artist_id)
+    def _get_artist(self, request, artist_id) -> ArtistEntry:
+        artist = get_artist_by_pk_or_slug(
+            artist_id,
+            queryset=ArtistEntry.objects.select_related("convention"),
+        )
         if not request.user.is_staff and (
             artist.unmount_entry
             or artist.convention.unmount_artist_alley

@@ -38,7 +38,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
   const { user } = useAuth();
 
   const { data: settings } = useArtistAlleySettings();
-  const { data: artist, isLoading, isError } = useArtistDetail(artistId);
+  const { data: artist, isLoading, isError } = useArtistDetail(artistId, conventionSlug);
   const toggleFavorite = useToggleFavoriteArtist();
   const { isGuestSaved, toggleGuestSave } = useGuestSaves();
 

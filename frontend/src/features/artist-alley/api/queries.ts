@@ -11,7 +11,8 @@ export const artistKeys = {
   list: (conventionSlug: string, filters: ArtistFilters = {}) =>
     [...artistKeys.lists(), conventionSlug, filters] as const,
   details: () => [...artistKeys.all, 'detail'] as const,
-  detail: (artistId: number | string) => [...artistKeys.details(), String(artistId)] as const,
+  detail: (artistId: number | string, conventionSlug?: string) =>
+    [...artistKeys.details(), String(artistId), conventionSlug ?? ''] as const,
 };
 
 export function useArtistAlleySettings() {
@@ -44,11 +45,12 @@ export function useConventionArtists(conventionSlug: string, filters: ArtistFilt
   });
 }
 
-export function useArtistDetail(artistId: number | string) {
+export function useArtistDetail(artistId: number | string, conventionSlug?: string) {
   return useQuery({
-    queryKey: artistKeys.detail(artistId),
+    queryKey: artistKeys.detail(artistId, conventionSlug),
     queryFn: async () => {
-      return api.get(`api/v1/artist-alley/${artistId}/`).json<ArtistEntryDetail>();
+      const qs = conventionSlug ? `?convention=${encodeURIComponent(conventionSlug)}` : '';
+      return api.get(`api/v1/artist-alley/${artistId}/${qs}`).json<ArtistEntryDetail>();
     },
     enabled: Boolean(artistId),
   });

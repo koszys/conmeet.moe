@@ -308,18 +308,18 @@ export function ArtistUploadForm({
 
     try {
       if (isEditMode && initialData) {
-        await updateMutation.mutateAsync(formData);
+        const updated = await updateMutation.mutateAsync(formData);
         if (onSuccess) {
           onSuccess();
         } else {
-          router.push(`${alleyHref}/${initialData.id}`);
+          router.push(`${alleyHref}/${updated.slug || initialData.slug || initialData.id}`);
         }
       } else {
         const created = await createMutation.mutateAsync(formData);
         if (onSuccess) {
           onSuccess();
         } else {
-          router.push(`${alleyHref}/${created.id}`);
+          router.push(`${alleyHref}/${created.slug || created.id}`);
         }
       }
     } catch (err) {
@@ -347,7 +347,11 @@ export function ArtistUploadForm({
   return (
     <div className={cn('space-y-6', !isEditMode && 'mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8')}>
       <BackLink
-        href={isEditMode && initialData ? `${alleyHref}/${initialData.id}` : alleyHref}
+        href={
+          isEditMode && initialData
+            ? `${alleyHref}/${initialData.slug || initialData.id}`
+            : alleyHref
+        }
         onClick={
           onCancel
             ? (e) => {

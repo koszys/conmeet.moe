@@ -44,6 +44,26 @@ def _parse_captions(raw_captions) -> list[str]:
     return []
 
 
+def get_artist_by_pk_or_slug(
+    lookup: str | int,
+    queryset=None,
+    convention_slug: str | None = None,
+) -> ArtistEntry:
+    """Resolve an ArtistEntry by numeric ID or slug with 404 fallback."""
+    if queryset is None:
+        queryset = ArtistEntry.objects.all()
+    if convention_slug:
+        queryset = queryset.filter(convention__slug=convention_slug)
+    lookup_str = str(lookup)
+    if lookup_str.isdigit():
+        obj = queryset.filter(Q(id=int(lookup_str)) | Q(slug=lookup_str)).first()
+    else:
+        obj = queryset.filter(slug=lookup_str).first()
+    if not obj:
+        raise Http404(f"No ArtistEntry matches identifier: {lookup}")
+    return obj
+
+
 class ArtistAlleySettingsView(APIView):
     permission_classes = [permissions.AllowAny]
 
@@ -179,6 +199,18 @@ class ConventionArtistListCreateView(generics.ListCreateAPIView):
 
 class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAuthorOrReadOnly]
+
+    def get_object(self):
+        queryset = self.filter_queryset(self.get_queryset())
+        lookup = self.kwargs.get("pk")
+        convention_slug = self.request.query_params.get("convention")
+        obj = get_artist_by_pk_or_slug(
+            lookup,
+            queryset=queryset,
+            convention_slug=convention_slug,
+        )
+        self.check_object_permissions(self.request, obj)
+        return obj
 
     def get_queryset(self):
         qs = ArtistEntry.objects.select_related(
@@ -327,8 +359,8 @@ class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
 class ArtistFavoriteToggleView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
-    def post(self, request, pk: int):
-        entry = get_object_or_404(ArtistEntry, pk=pk)
+    def post(self, request, pk: str):
+        entry = get_artist_by_pk_or_slug(pk)
         if not request.user.is_staff:
             if (
                 entry.unmount_entry

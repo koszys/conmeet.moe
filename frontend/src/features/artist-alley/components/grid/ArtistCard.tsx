@@ -30,7 +30,7 @@ export function ArtistCard({ artist, conventionSlug }: ArtistCardProps) {
     toggleFavorite.mutate(artist.id);
   };
 
-  const artistHref = `/conventions/${conventionSlug}/artist-alley/${artist.id}`;
+  const artistHref = `/conventions/${conventionSlug}/artist-alley/${artist.slug || artist.id}`;
   const previewPhotos = artist.preview_photos || [];
   const visibleTags = artist.tags.slice(0, 3);
   const extraTagCount = Math.max(0, artist.tags.length - visibleTags.length);

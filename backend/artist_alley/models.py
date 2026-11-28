@@ -120,6 +120,7 @@ class ArtistEntry(models.Model):
         related_name="artist_entries",
     )
     name = models.CharField(max_length=120)
+    slug = models.SlugField(max_length=140, blank=True)
     table_number = models.CharField(max_length=40, blank=True)
     location = models.CharField(max_length=120, blank=True)
     description = models.TextField(blank=True)
@@ -187,6 +188,27 @@ class ArtistEntry(models.Model):
         ordering = ["-created_at"]
         verbose_name = "Artist Entry"
         verbose_name_plural = "Artist Entries"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["convention", "slug"],
+                name="unique_artist_slug_per_convention",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base_slug = slugify(self.name) or "artist"
+            slug = base_slug
+            counter = 2
+            while (
+                ArtistEntry.objects.filter(convention=self.convention, slug=slug)
+                .exclude(pk=self.pk)
+                .exists()
+            ):
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            self.slug = slug
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         table = f" [{self.table_number}]" if self.table_number else ""

@@ -41,6 +41,7 @@ export type ArtistCoverLayout = 'banner' | 'poster';
 
 export interface ArtistEntry {
   id: number;
+  slug: string;
   convention: number;
   convention_slug: string;
   convention_name: string;

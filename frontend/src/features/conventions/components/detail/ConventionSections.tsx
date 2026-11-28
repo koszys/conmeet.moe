@@ -81,7 +81,7 @@ export function ConventionSections({
             badge: a.table_number
               ? { text: a.table_number, variant: 'accent' as const }
               : undefined,
-            href: `/conventions/${convention.slug}/artist-alley/${a.id}`,
+            href: `/conventions/${convention.slug}/artist-alley/${a.slug || a.id}`,
           })),
         };
       }

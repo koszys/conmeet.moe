@@ -1,4 +1,5 @@
 from config.admin_widgets import R2AdminMediaMixin
+from config.utils import render_admin_image_preview
 from django.contrib import admin
 from django.db.models import Count
 from django.utils.html import format_html
@@ -161,13 +162,7 @@ class MeetupPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
 
     @display(description="Preview")
     def image_preview(self, obj: MeetupPhoto):
-        if obj.image:
-            return format_html(
-                '<img src="{}" width="100" height="100" '
-                'style="object-fit:cover; border-radius:6px;" />',
-                obj.image_thumb.url,
-            )
-        return "-"
+        return render_admin_image_preview(obj.image, obj.image_thumb, size=100)
 
 
 @admin.register(AlbumLike)

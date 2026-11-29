@@ -79,16 +79,22 @@ def clean_social_links(value, *, drop_empty: bool = True) -> dict[str, str]:
 
 
 def render_admin_image_preview(image_field, thumb_field=None, *, size: int = 80):
-    """Render a consistent thumbnail preview for Django Unfold admin lists and detail pages."""
+    """Render a clickable thumbnail preview that opens the full-size image in a new tab."""
     if not image_field:
         return "—"
+    full_url = image_field.url
     try:
-        url = thumb_field.url if thumb_field else image_field.url
+        thumb_url = thumb_field.url if thumb_field else full_url
     except Exception:
-        url = image_field.url
+        thumb_url = full_url
     return format_html(
-        '<img src="{}" width="{}" height="{}" style="object-fit:cover; border-radius:6px;" />',
-        url,
+        '<a href="{}" target="_blank" rel="noopener noreferrer" '
+        'title="Open full size image" onclick="event.stopPropagation();">'
+        '<img src="{}" width="{}" height="{}" '
+        'style="object-fit:cover; border-radius:6px; cursor:zoom-in;" />'
+        "</a>",
+        full_url,
+        thumb_url,
         size,
         size,
     )

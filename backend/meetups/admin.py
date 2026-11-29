@@ -1,12 +1,14 @@
 from config.admin_widgets import R2AdminMediaMixin
-from config.utils import render_admin_image_preview
+from config.utils import (
+    apply_admin_related_toggle,
+    render_admin_image_preview,
+    render_admin_toggle_checkbox,
+)
 from django.contrib import admin
 from django.db.models import Count
 from django.http import HttpRequest
-from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
-from unfold.widgets import SWITCH_CLASSES
 
 from .models import (
     AlbumFavorite,
@@ -186,57 +188,20 @@ class MeetupPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
     def album_unmounted(self, obj: MeetupPhoto):
         if not obj.album_id:
             return "—"
-        is_unmounted = bool(obj.album.unmount_album)
-        checked_attr = "checked" if is_unmounted else ""
-        initial_input = (
-            format_html(
-                '<input type="hidden" name="album_unmounted_initial" value="{}" />',
-                obj.pk,
-            )
-            if is_unmounted
-            else ""
-        )
-        return format_html(
-            '<label onclick="event.stopPropagation();" class="inline-flex items-center cursor-pointer">'
-            '<input type="hidden" name="album_unmounted_present" value="{}" />'
-            "{}"
-            '<input type="checkbox" name="album_unmounted_ids" value="{}" {} '
-            'onclick="event.stopPropagation();" '
-            'class="{}" />'
-            "</label>",
+        return render_admin_toggle_checkbox(
             obj.pk,
-            initial_input,
-            obj.pk,
-            checked_attr,
-            " ".join(SWITCH_CLASSES),
+            bool(obj.album.unmount_album),
+            field_prefix="album_unmounted",
         )
 
     def changelist_view(self, request: HttpRequest, extra_context=None):
-        if request.method == "POST" and "_save" in request.POST:
-            present_ids = {
-                int(x) for x in request.POST.getlist("album_unmounted_present") if x.isdigit()
-            }
-            initial_ids = {
-                int(x) for x in request.POST.getlist("album_unmounted_initial") if x.isdigit()
-            }
-            checked_ids = {
-                int(x) for x in request.POST.getlist("album_unmounted_ids") if x.isdigit()
-            }
-            changed_ids = {
-                pk for pk in present_ids if (pk in checked_ids) != (pk in initial_ids)
-            }
-            if changed_ids:
-                photos = MeetupPhoto.objects.filter(id__in=changed_ids).select_related("album")
-                updated_albums: dict[int, MeetupAlbum] = {}
-                for photo in photos:
-                    if photo.album_id:
-                        album = photo.album
-                        album.unmount_album = photo.id in checked_ids
-                        updated_albums[album.id] = album
-                if updated_albums:
-                    MeetupAlbum.objects.bulk_update(
-                        list(updated_albums.values()), ["unmount_album"]
-                    )
+        apply_admin_related_toggle(
+            request,
+            MeetupPhoto.objects,
+            field_prefix="album_unmounted",
+            related_attr="album",
+            target_field="unmount_album",
+        )
         return super().changelist_view(request, extra_context=extra_context)
 
     @display(description="Preview")

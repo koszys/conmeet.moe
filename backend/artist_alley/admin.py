@@ -1,6 +1,11 @@
 from config.admin_widgets import R2AdminMediaMixin
-from config.utils import render_admin_image_preview
+from config.utils import (
+    apply_admin_related_toggle,
+    render_admin_image_preview,
+    render_admin_toggle_checkbox,
+)
 from django.contrib import admin
+from django.http import HttpRequest
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
@@ -97,30 +102,80 @@ class ArtistEntryAdmin(R2AdminMediaMixin, ModelAdmin):
         return render_admin_image_preview(obj.cover_image, obj.cover_image_thumb, size=80)
 
 
-@admin.register(ArtistPhoto)
-class ArtistPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
-    list_display = ("id", "image_preview", "artist", "caption", "order", "created_at")
-    list_filter = ("artist__convention",)
-    search_fields = ("caption", "artist__name")
-    readonly_fields = ("image_preview", "created_at")
+class _ArtistMediaAdminMixin(R2AdminMediaMixin, ModelAdmin):
+    list_display_links = ("id",)
+    list_editable = ("order",)
     ordering = ("-created_at",)
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("artist")
+
+    @display(description="Entry Unmounted", ordering="artist__unmount_entry")
+    def entry_unmounted(self, obj):
+        if not obj.artist_id:
+            return "—"
+        return render_admin_toggle_checkbox(
+            obj.pk,
+            bool(obj.artist.unmount_entry),
+            field_prefix="entry_unmounted",
+        )
+
+    def changelist_view(self, request: HttpRequest, extra_context=None):
+        apply_admin_related_toggle(
+            request,
+            self.model.objects,
+            field_prefix="entry_unmounted",
+            related_attr="artist",
+            target_field="unmount_entry",
+        )
+        return super().changelist_view(request, extra_context=extra_context)
+
     @display(description="Preview")
-    def image_preview(self, obj: ArtistPhoto):
+    def image_preview(self, obj):
         return render_admin_image_preview(obj.image, obj.image_thumb, size=100)
+
+
+@admin.register(ArtistPhoto)
+class ArtistPhotoAdmin(_ArtistMediaAdminMixin):
+    list_display = (
+        "id",
+        "image_preview",
+        "artist",
+        "entry_unmounted",
+        "short_caption",
+        "order",
+        "created_at",
+    )
+    list_filter = ("artist__unmount_entry", "artist__convention")
+    search_fields = ("caption", "artist__name")
+    readonly_fields = ("image_preview", "entry_unmounted", "created_at")
+
+    @display(description="Caption", ordering="caption")
+    def short_caption(self, obj: ArtistPhoto):
+        if not obj.caption:
+            return "—"
+        return format_html(
+            '<span title="{}" style="display:inline-block;max-width:180px;'
+            'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;">'
+            "{}</span>",
+            obj.caption,
+            obj.caption,
+        )
 
 
 @admin.register(ArtistInfographic)
-class ArtistInfographicAdmin(R2AdminMediaMixin, ModelAdmin):
-    list_display = ("id", "image_preview", "artist", "order", "created_at")
-    list_filter = ("artist__convention",)
+class ArtistInfographicAdmin(_ArtistMediaAdminMixin):
+    list_display = (
+        "id",
+        "image_preview",
+        "artist",
+        "entry_unmounted",
+        "order",
+        "created_at",
+    )
+    list_filter = ("artist__unmount_entry", "artist__convention")
     search_fields = ("artist__name",)
-    readonly_fields = ("image_preview", "created_at")
-    ordering = ("-created_at",)
-
-    @display(description="Preview")
-    def image_preview(self, obj: ArtistInfographic):
-        return render_admin_image_preview(obj.image, obj.image_thumb, size=100)
+    readonly_fields = ("image_preview", "entry_unmounted", "created_at")
 
 
 @admin.register(ArtistFavorite)

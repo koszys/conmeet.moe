@@ -7,6 +7,7 @@ from django.http import Http404
 from django.utils.html import format_html
 from django.utils.text import slugify
 from rest_framework import serializers
+from unfold.widgets import SWITCH_CLASSES
 
 ALLOWED_SOCIAL_KEYS = {"instagram", "twitter", "tiktok", "bluesky", "website", "other"}
 
@@ -98,3 +99,71 @@ def render_admin_image_preview(image_field, thumb_field=None, *, size: int = 80)
         size,
         size,
     )
+
+
+def render_admin_toggle_checkbox(obj_pk: int, checked: bool, *, field_prefix: str):
+    """Render an Unfold toggle switch checkbox that persists on changelist Save."""
+    checked_attr = "checked" if checked else ""
+    initial_input = (
+        format_html(
+            '<input type="hidden" name="{}_initial" value="{}" />',
+            field_prefix,
+            obj_pk,
+        )
+        if checked
+        else ""
+    )
+    return format_html(
+        '<label onclick="event.stopPropagation();" class="inline-flex items-center cursor-pointer">'
+        '<input type="hidden" name="{}_present" value="{}" />'
+        "{}"
+        '<input type="checkbox" name="{}_ids" value="{}" {} '
+        'onclick="event.stopPropagation();" '
+        'class="{}" />'
+        "</label>",
+        field_prefix,
+        obj_pk,
+        initial_input,
+        field_prefix,
+        obj_pk,
+        checked_attr,
+        " ".join(SWITCH_CLASSES),
+    )
+
+
+def apply_admin_related_toggle(
+    request,
+    queryset: QuerySet,
+    *,
+    field_prefix: str,
+    related_attr: str,
+    target_field: str,
+) -> None:
+    """Persist toggled boolean states on a related parent model when changelist Save is clicked."""
+    if request.method != "POST" or "_save" not in request.POST:
+        return
+    present_ids = {
+        int(x) for x in request.POST.getlist(f"{field_prefix}_present") if x.isdigit()
+    }
+    initial_ids = {
+        int(x) for x in request.POST.getlist(f"{field_prefix}_initial") if x.isdigit()
+    }
+    checked_ids = {
+        int(x) for x in request.POST.getlist(f"{field_prefix}_ids") if x.isdigit()
+    }
+    changed_ids = {
+        pk for pk in present_ids if (pk in checked_ids) != (pk in initial_ids)
+    }
+    if not changed_ids:
+        return
+    objs = queryset.filter(id__in=changed_ids).select_related(related_attr)
+    updated_parents: dict[int, object] = {}
+    related_model = None
+    for obj in objs:
+        parent = getattr(obj, related_attr, None)
+        if parent is not None:
+            setattr(parent, target_field, obj.id in checked_ids)
+            updated_parents[parent.id] = parent
+            related_model = parent.__class__
+    if updated_parents and related_model is not None:
+        related_model.objects.bulk_update(list(updated_parents.values()), [target_field])

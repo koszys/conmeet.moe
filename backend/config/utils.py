@@ -7,7 +7,7 @@ from django.http import Http404
 from django.utils.text import slugify
 from rest_framework import serializers
 
-ALLOWED_SOCIAL_KEYS = {"instagram", "twitter", "tiktok", "bluesky", "website"}
+ALLOWED_SOCIAL_KEYS = {"instagram", "twitter", "tiktok", "bluesky", "website", "other"}
 
 
 def generate_unique_scoped_slug(

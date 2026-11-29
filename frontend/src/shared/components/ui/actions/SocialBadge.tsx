@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { Globe } from 'lucide-react';
+import { ExternalLink, Globe } from 'lucide-react';
 import { CONBLOCK } from './Button';
 import { cn } from '@/shared/lib/utils';
 
@@ -139,6 +139,12 @@ export const SOCIAL_PLATFORMS: Record<
   website: {
     name: 'Website',
     icon: Globe,
+    getUrl: (v) => (v.startsWith('http') ? v : `https://${v}`),
+    formatLabel: (v) => v.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+  },
+  other: {
+    name: 'Extra Link',
+    icon: ExternalLink,
     getUrl: (v) => (v.startsWith('http') ? v : `https://${v}`),
     formatLabel: (v) => v.replace(/^https?:\/\//, '').replace(/\/$/, ''),
   },

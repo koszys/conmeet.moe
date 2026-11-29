@@ -1,6 +1,6 @@
 'use client';
 
-import { Globe } from 'lucide-react';
+import { ExternalLink, Globe } from 'lucide-react';
 import { TextInput } from '../primitives/TextInput';
 import {
   BlueskyIcon,
@@ -131,6 +131,25 @@ export function SocialLinksField({
             onChange={(e) => onChange({ ...value, bluesky: e.target.value })}
             onClear={() => onChange({ ...value, bluesky: '' })}
             placeholder="@handle.bsky.social"
+            wrapperClassName="mt-1"
+            inputSize="sm"
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label
+            htmlFor="social-other"
+            className="font-display block text-[11px] tracking-wider text-zinc-600 uppercase dark:text-zinc-200"
+          >
+            Extra Link (Carrd / Linktree / Shop)
+          </label>
+          <TextInput
+            id="social-other"
+            icon={ExternalLink}
+            value={value.other || ''}
+            onChange={(e) => onChange({ ...value, other: e.target.value })}
+            onClear={() => onChange({ ...value, other: '' })}
+            placeholder="https://linktr.ee/artist"
             wrapperClassName="mt-1"
             inputSize="sm"
           />

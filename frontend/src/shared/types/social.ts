@@ -4,5 +4,6 @@ export interface SocialLinks {
   tiktok?: string;
   bluesky?: string;
   website?: string;
+  other?: string;
   [key: string]: string | undefined;
 }

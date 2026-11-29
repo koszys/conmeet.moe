@@ -68,9 +68,11 @@ export function ArtistTemplatesSection() {
                     <p className="font-display truncate text-sm font-bold tracking-wide uppercase">
                       {tpl.template_name}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
-                      {tpl.name}
-                    </p>
+                    {tpl.name.trim().toLowerCase() !== tpl.template_name.trim().toLowerCase() && (
+                      <p className="mt-0.5 truncate text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+                        {tpl.name}
+                      </p>
+                    )}
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
                       <span className="inline-flex items-center gap-1">
                         <ImageIcon className="h-3 w-3" />

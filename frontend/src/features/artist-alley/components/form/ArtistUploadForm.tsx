@@ -606,9 +606,11 @@ export function ArtistUploadForm({
                           </span>
                         )}
                       </div>
-                      <p className="truncate text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
-                        {tpl.name}
-                      </p>
+                      {tpl.name.trim().toLowerCase() !== tpl.template_name.trim().toLowerCase() && (
+                        <p className="truncate text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                          {tpl.name}
+                        </p>
+                      )}
                       <div className="mt-0.5 flex items-center gap-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
                         <span className="inline-flex items-center gap-1">
                           <ImageIcon className="h-3 w-3" />

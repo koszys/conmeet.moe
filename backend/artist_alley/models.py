@@ -119,10 +119,10 @@ class ArtistEntry(models.Model):
         on_delete=models.CASCADE,
         related_name="artist_entries",
     )
-    name = models.CharField(max_length=120)
+    name = models.CharField(max_length=30)
     slug = models.SlugField(max_length=140, blank=True)
-    table_number = models.CharField(max_length=40, blank=True)
-    location = models.CharField(max_length=120, blank=True)
+    table_number = models.CharField(max_length=15, blank=True)
+    location = models.CharField(max_length=15, blank=True)
     description = models.TextField(blank=True)
     tags = models.JSONField(default=list, blank=True)
     social_links = models.JSONField(default=dict, blank=True)
@@ -459,7 +459,7 @@ class ArtistTemplate(models.Model):
         related_name="artist_templates",
     )
     template_name = models.CharField(max_length=80)
-    name = models.CharField(max_length=120)
+    name = models.CharField(max_length=30)
     description = models.TextField(blank=True)
     tags = models.JSONField(default=list, blank=True)
     social_links = models.JSONField(default=dict, blank=True)

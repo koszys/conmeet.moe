@@ -655,12 +655,15 @@ export function ArtistUploadForm({
         {/* Artist Name + Table + Hall */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label
-              htmlFor="artist-name"
-              className="font-display block text-xs tracking-wider uppercase"
-            >
-              Artist / Circle Name <span className="text-red-500">*</span>
-            </label>
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="artist-name"
+                className="font-display block text-xs tracking-wider uppercase"
+              >
+                Artist / Circle Name <span className="text-red-500">*</span>
+              </label>
+              <CharCounter current={name.length} max={30} />
+            </div>
             <TextInput
               id="artist-name"
               value={name}
@@ -669,7 +672,7 @@ export function ArtistUploadForm({
                 if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
               }}
               placeholder="e.g., Miku Studio"
-              maxLength={120}
+              maxLength={30}
               error={errors.name}
               wrapperClassName="mt-1.5"
             />
@@ -678,35 +681,41 @@ export function ArtistUploadForm({
           {!isTemplateMode && (
             <>
               <div>
-                <label
-                  htmlFor="artist-table"
-                  className="font-display block text-xs tracking-wider uppercase"
-                >
-                  Booth Number
-                </label>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="artist-table"
+                    className="font-display block text-xs tracking-wider uppercase"
+                  >
+                    Booth Number
+                  </label>
+                  <CharCounter current={tableNumber.length} max={15} />
+                </div>
                 <TextInput
                   id="artist-table"
                   value={tableNumber}
                   onChange={(e) => setTableNumber(e.target.value)}
                   placeholder="e.g., A-12"
-                  maxLength={40}
+                  maxLength={15}
                   wrapperClassName="mt-1.5"
                 />
               </div>
 
               <div>
-                <label
-                  htmlFor="artist-location"
-                  className="font-display block text-xs tracking-wider uppercase"
-                >
-                  Hall / Row Location
-                </label>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="artist-location"
+                    className="font-display block text-xs tracking-wider uppercase"
+                  >
+                    Hall / Row Location
+                  </label>
+                  <CharCounter current={location.length} max={15} />
+                </div>
                 <TextInput
                   id="artist-location"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="e.g., Hall B, Row 4"
-                  maxLength={120}
+                  maxLength={15}
                   wrapperClassName="mt-1.5"
                 />
               </div>

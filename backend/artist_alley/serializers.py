@@ -240,9 +240,9 @@ class ArtistEntryDetailSerializer(ArtistEntryListSerializer):
 
 
 class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
-    name = serializers.CharField(max_length=120, required=True, allow_blank=False)
-    table_number = serializers.CharField(max_length=40, required=False, allow_blank=True, default="")
-    location = serializers.CharField(max_length=120, required=False, allow_blank=True, default="")
+    name = serializers.CharField(max_length=30, required=True, allow_blank=False)
+    table_number = serializers.CharField(max_length=15, required=False, allow_blank=True, default="")
+    location = serializers.CharField(max_length=15, required=False, allow_blank=True, default="")
     description = serializers.CharField(required=False, allow_blank=True, default="")
     tags = serializers.JSONField(required=False, default=list)
     social_links = serializers.JSONField(required=False, default=dict)
@@ -415,7 +415,7 @@ class ArtistTemplateSerializer(serializers.ModelSerializer):
 
 class ArtistTemplateCreateUpdateSerializer(serializers.ModelSerializer):
     template_name = serializers.CharField(max_length=80, required=True, allow_blank=False)
-    name = serializers.CharField(max_length=120, required=True, allow_blank=False)
+    name = serializers.CharField(max_length=30, required=True, allow_blank=False)
     description = serializers.CharField(required=False, allow_blank=True, default="")
     tags = serializers.JSONField(required=False, default=list)
     social_links = serializers.JSONField(required=False, default=dict)

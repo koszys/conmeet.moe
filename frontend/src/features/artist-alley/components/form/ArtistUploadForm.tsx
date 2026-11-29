@@ -6,6 +6,7 @@ import { BookmarkPlus, Check, Edit3, Palette, X } from 'lucide-react';
 import {
   Alert,
   BackLink,
+  Badge,
   Button,
   CONBLOCK,
   FormActions,
@@ -820,46 +821,55 @@ export function ArtistUploadForm({
         {/* Save as Template option */}
         {!isEditMode && savedTemplates.length < 5 && (
           <div className="border-ink/25 border-t-2 border-dashed pt-6 dark:border-zinc-600">
-            <div className="border-ink/30 space-y-3 border-2 border-dashed bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
-              <label className="flex cursor-pointer items-center gap-2.5">
-                <input
-                  type="checkbox"
-                  checked={saveAsTemplate}
-                  onChange={(e) => {
-                    const checked = e.target.checked;
-                    setSaveAsTemplate(checked);
-                    if (checked && !saveTemplateName.trim() && name.trim()) {
-                      setSaveTemplateName(name.trim());
-                    }
-                  }}
-                  className="accent-accent h-4 w-4 cursor-pointer"
-                />
-                <span className="font-display text-xs tracking-wider uppercase">
-                  Also save as a reusable template ({savedTemplates.length}/5 used)
-                </span>
-              </label>
-              {saveAsTemplate && (
-                <FormField
-                  label="Template Name"
-                  htmlFor="save-template-name"
-                  required
-                  count={saveTemplateName.length}
-                  maxCount={40}
-                >
-                  <TextInput
-                    id="save-template-name"
-                    value={saveTemplateName}
+            <div className="border-ink space-y-3 border-2 bg-zinc-50 p-3.5 shadow-[3px_3px_0_var(--ink)] sm:p-4 dark:bg-zinc-800/50">
+              <label className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    checked={saveAsTemplate}
                     onChange={(e) => {
-                      setSaveTemplateName(e.target.value);
-                      if (errors.save_template_name) {
-                        setErrors((prev) => ({ ...prev, save_template_name: '' }));
+                      const checked = e.target.checked;
+                      setSaveAsTemplate(checked);
+                      if (checked && !saveTemplateName.trim() && name.trim()) {
+                        setSaveTemplateName(name.trim().slice(0, 40));
                       }
                     }}
-                    placeholder="Template name (e.g., Main Merch Setup)"
-                    maxLength={40}
-                    error={errors.save_template_name}
+                    className="accent-accent h-4 w-4 shrink-0 cursor-pointer"
                   />
-                </FormField>
+                  <BookmarkPlus className="text-accent dark:text-accent-soft h-4 w-4 shrink-0" />
+                  <span className="font-display text-xs font-bold tracking-wider uppercase">
+                    Save as Template
+                  </span>
+                </span>
+                <Badge variant="outline" size="sm" className="shrink-0">
+                  {savedTemplates.length}/5
+                </Badge>
+              </label>
+
+              {saveAsTemplate && (
+                <div className="border-ink/20 border-t-2 border-dashed pt-3 dark:border-zinc-600">
+                  <FormField
+                    label="Template Name"
+                    htmlFor="save-template-name"
+                    required
+                    count={saveTemplateName.length}
+                    maxCount={40}
+                  >
+                    <TextInput
+                      id="save-template-name"
+                      value={saveTemplateName}
+                      onChange={(e) => {
+                        setSaveTemplateName(e.target.value);
+                        if (errors.save_template_name) {
+                          setErrors((prev) => ({ ...prev, save_template_name: '' }));
+                        }
+                      }}
+                      placeholder="e.g., Main Merch Setup"
+                      maxLength={40}
+                      error={errors.save_template_name}
+                    />
+                  </FormField>
+                </div>
               )}
             </div>
           </div>

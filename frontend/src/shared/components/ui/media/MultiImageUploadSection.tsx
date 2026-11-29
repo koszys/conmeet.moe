@@ -60,7 +60,7 @@ export function MultiImageUploadSection({
   dropzoneHelperText = 'PNG, JPG, WEBP, HEIC',
   error,
   aspectRatioClass = 'aspect-square',
-  gridClassName = 'grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3',
+  gridClassName = 'grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4',
   isEditMode = false,
   existingImages = [],
   existingImagesLabel = 'Existing Images',
@@ -152,7 +152,7 @@ export function MultiImageUploadSection({
                         )}
                   </div>
                   {enableCaptions && (
-                    <div className="border-ink flex items-center gap-1 border-t bg-white pr-2 dark:bg-zinc-900">
+                    <div className="border-ink flex items-center gap-1 border-t bg-white pr-1.5 dark:bg-zinc-900">
                       <input
                         type="text"
                         value={captionVal}
@@ -160,7 +160,7 @@ export function MultiImageUploadSection({
                         onChange={(e) => onExistingCaptionChange?.(img.id, e.target.value)}
                         placeholder="Caption / price (optional)"
                         maxLength={maxCaptionLength}
-                        className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none disabled:cursor-not-allowed dark:text-zinc-100"
+                        className="min-w-0 flex-1 bg-transparent px-1.5 py-1.5 text-[11px] placeholder:text-[10px] focus:outline-none disabled:cursor-not-allowed dark:text-zinc-100"
                       />
                       <CharCounter
                         current={captionVal.length}
@@ -210,14 +210,14 @@ export function MultiImageUploadSection({
                     </div>
                   </div>
                   {enableCaptions && (
-                    <div className="border-ink flex items-center gap-1 border-t bg-white pr-2 dark:bg-zinc-900">
+                    <div className="border-ink flex items-center gap-1 border-t bg-white pr-1.5 dark:bg-zinc-900">
                       <input
                         type="text"
                         value={captionVal}
                         onChange={(e) => onNewCaptionChange?.(item.id, e.target.value)}
                         placeholder="Caption / price (optional)"
                         maxLength={maxCaptionLength}
-                        className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none dark:text-zinc-100"
+                        className="min-w-0 flex-1 bg-transparent px-1.5 py-1.5 text-[11px] placeholder:text-[10px] focus:outline-none dark:text-zinc-100"
                       />
                       <CharCounter
                         current={captionVal.length}

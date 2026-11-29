@@ -261,7 +261,7 @@ UNFOLD = {
         "show_all_applications": False,
         "navigation": [
             {
-                "title": "Conventions & Schedules",
+                "title": "Conventions",
                 "separator": True,
                 "items": [
                     {
@@ -274,6 +274,12 @@ UNFOLD = {
                         "icon": "pending_actions",
                         "link": reverse_lazy("admin:conventions_conventionrequest_changelist"),
                     },
+                ],
+            },
+            {
+                "title": "Meetups",
+                "separator": True,
+                "items": [
                     {
                         "title": "Meetups",
                         "icon": "groups",

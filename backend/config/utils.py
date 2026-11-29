@@ -4,6 +4,7 @@ import json
 
 from django.db.models import Q, QuerySet
 from django.http import Http404
+from django.utils.html import format_html
 from django.utils.text import slugify
 from rest_framework import serializers
 
@@ -75,3 +76,19 @@ def clean_social_links(value, *, drop_empty: bool = True) -> dict[str, str]:
             if stripped or not drop_empty:
                 cleaned[k] = stripped
     return cleaned
+
+
+def render_admin_image_preview(image_field, thumb_field=None, *, size: int = 80):
+    """Render a consistent thumbnail preview for Django Unfold admin lists and detail pages."""
+    if not image_field:
+        return "—"
+    try:
+        url = thumb_field.url if thumb_field else image_field.url
+    except Exception:
+        url = image_field.url
+    return format_html(
+        '<img src="{}" width="{}" height="{}" style="object-fit:cover; border-radius:6px;" />',
+        url,
+        size,
+        size,
+    )

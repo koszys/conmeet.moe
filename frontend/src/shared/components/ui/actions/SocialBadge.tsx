@@ -216,9 +216,13 @@ export function SocialBadges({
 }: SocialBadgesProps) {
   if (!links) return null;
 
-  const validEntries = Object.entries(links).filter(([, val]) =>
-    Boolean(val && typeof val === 'string' && val.trim().length > 0)
-  ) as [string, string][];
+  const validEntries = (
+    Object.entries(links).filter(([, val]) =>
+      Boolean(val && typeof val === 'string' && val.trim().length > 0)
+    ) as [string, string][]
+  ).sort(([a], [b]) =>
+    a.toLowerCase() === 'website' ? -1 : b.toLowerCase() === 'website' ? 1 : 0
+  );
 
   if (validEntries.length === 0) return null;
 

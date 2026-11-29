@@ -41,6 +41,25 @@ export function SocialLinksField({
       <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">{subtitle}</p>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label
+            htmlFor="social-website"
+            className="font-display block text-[11px] tracking-wider text-zinc-600 uppercase dark:text-zinc-200"
+          >
+            Website / Shop / Portfolio
+          </label>
+          <TextInput
+            id="social-website"
+            icon={Globe}
+            value={value.website || ''}
+            onChange={(e) => onChange({ ...value, website: e.target.value })}
+            onClear={() => onChange({ ...value, website: '' })}
+            placeholder={websitePlaceholder}
+            wrapperClassName="mt-1"
+            inputSize="sm"
+          />
+        </div>
+
         <div>
           <label
             htmlFor="social-instagram"
@@ -112,25 +131,6 @@ export function SocialLinksField({
             onChange={(e) => onChange({ ...value, bluesky: e.target.value })}
             onClear={() => onChange({ ...value, bluesky: '' })}
             placeholder="@handle.bsky.social"
-            wrapperClassName="mt-1"
-            inputSize="sm"
-          />
-        </div>
-
-        <div className="sm:col-span-2">
-          <label
-            htmlFor="social-website"
-            className="font-display block text-[11px] tracking-wider text-zinc-600 uppercase dark:text-zinc-200"
-          >
-            Website / Shop / Portfolio
-          </label>
-          <TextInput
-            id="social-website"
-            icon={Globe}
-            value={value.website || ''}
-            onChange={(e) => onChange({ ...value, website: e.target.value })}
-            onClear={() => onChange({ ...value, website: '' })}
-            placeholder={websitePlaceholder}
             wrapperClassName="mt-1"
             inputSize="sm"
           />

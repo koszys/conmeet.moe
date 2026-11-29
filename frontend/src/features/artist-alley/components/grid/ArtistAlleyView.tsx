@@ -7,10 +7,13 @@ import { Bookmark, Palette, Plus } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
 import {
   BackLink,
+  Button,
+  ClearFiltersButton,
   CONBLOCK_PRIMARY,
   CopyLinkButton,
   EmptyState,
   FilterTab,
+  LinkButton,
   RefreshButton,
   SearchInput,
 } from '@/shared/components/ui';
@@ -203,38 +206,59 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
           ))}
         </div>
       ) : displayedArtists.length === 0 ? (
-        <div className="border-ink border-2 bg-white p-8 shadow-[4px_4px_0_var(--ink)] dark:bg-zinc-900">
-          <EmptyState
-            title={
-              activeTab === 'saved'
-                ? 'No Saved Artists'
-                : hasFilters
-                  ? 'No Matching Artists'
-                  : 'No Artists Listed Yet'
-            }
-            description={
-              activeTab === 'saved'
-                ? 'Bookmark your favorite Artist Alley booths to find them quickly here.'
-                : hasFilters
-                  ? 'Try adjusting your search query or selected tag.'
-                  : 'Be the first artist to share your booth, table number, and merch previews!'
-            }
-            action={
-              !hasFilters && activeTab === 'all' ? (
-                <Link
-                  href={createHref}
-                  className={cn(
-                    CONBLOCK_PRIMARY,
-                    'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase'
-                  )}
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Booth
-                </Link>
-              ) : undefined
-            }
-          />
-        </div>
+        <EmptyState
+          mascot
+          mascotSpeech={
+            hasFilters
+              ? searchQuery.trim()
+                ? 'Try another search!'
+                : 'Try another tag!'
+              : activeTab === 'saved'
+                ? 'Bookmark your favorites!'
+                : 'Share your booth!'
+          }
+          title={
+            hasFilters
+              ? activeTab === 'saved'
+                ? 'No Matching Saved Artists'
+                : 'No Matching Artists Found'
+              : activeTab === 'saved'
+                ? 'No Saved Artists Yet'
+                : 'No Artists Listed Yet'
+          }
+          shadow
+          action={
+            hasFilters ? (
+              <>
+                <ClearFiltersButton
+                  onClear={() => {
+                    setSearchQuery('');
+                    setSelectedTag('');
+                  }}
+                />
+                {activeTab === 'saved' ? (
+                  <Button variant="secondary" onClick={() => setActiveTab('all')}>
+                    Browse All Artists
+                  </Button>
+                ) : (
+                  <LinkButton variant="secondary" href={createHref}>
+                    <Plus className="h-4 w-4" />
+                    <span>Add Booth</span>
+                  </LinkButton>
+                )}
+              </>
+            ) : activeTab === 'saved' ? (
+              <Button variant="secondary" onClick={() => setActiveTab('all')}>
+                Browse All Artists
+              </Button>
+            ) : (
+              <LinkButton variant="primary" href={createHref}>
+                <Plus className="h-4 w-4" />
+                <span>Add Booth</span>
+              </LinkButton>
+            )
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {displayedArtists.map((artist) => (

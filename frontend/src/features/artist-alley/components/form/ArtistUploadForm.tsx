@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { BookmarkPlus, Edit3, Palette } from 'lucide-react';
+import { BookmarkPlus, Check, Edit3, Image as ImageIcon, Palette, X } from 'lucide-react';
 import {
   Alert,
   BackLink,
@@ -90,7 +91,6 @@ export function ArtistUploadForm({
 
   // Form State
   const [templateName, setTemplateName] = useState(initialTemplate?.template_name || '');
-  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [loadedTemplateId, setLoadedTemplateId] = useState<number | null>(null);
   const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState('');
@@ -281,9 +281,7 @@ export function ArtistUploadForm({
     });
   };
 
-  const handleApplyTemplate = (tplIdStr: string) => {
-    const tpl = savedTemplates.find((t) => String(t.id) === tplIdStr);
-    if (!tpl) return;
+  const handleApplyTemplate = (tpl: ArtistTemplate) => {
     setLoadedTemplateId(tpl.id);
     setName(tpl.name);
     setDescription(tpl.description || '');
@@ -307,7 +305,6 @@ export function ArtistUploadForm({
 
   const handleClearTemplate = () => {
     setLoadedTemplateId(null);
-    setSelectedTemplateId('');
     setName('');
     setDescription('');
     setTags([]);
@@ -543,48 +540,88 @@ export function ArtistUploadForm({
 
         {/* Load from Saved Template (Create Entry Mode) */}
         {!isTemplateMode && !isEditMode && savedTemplates.length > 0 && (
-          <div className="border-ink/30 bg-cream/60 space-y-2 border-2 border-dashed p-3.5 dark:border-zinc-700 dark:bg-zinc-800/50">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <BookmarkPlus className="text-accent dark:text-accent-soft h-4 w-4" />
-                <span className="font-display text-xs tracking-wider uppercase">
-                  Load from Template
-                </span>
+          <div className="border-ink space-y-3 border-2 bg-zinc-50 p-4 shadow-[3px_3px_0_var(--ink)] dark:bg-zinc-800/50">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <BookmarkPlus className="text-accent dark:text-accent-soft h-4 w-4" />
+                  <span className="font-display text-xs font-bold tracking-wider uppercase">
+                    Load from Template
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-300">
+                  Click a saved template to prefill your studio details, socials, and merch images.
+                </p>
               </div>
               {loadedTemplateId && (
-                <button
-                  type="button"
-                  onClick={handleClearTemplate}
-                  className="text-xs font-semibold text-zinc-500 underline hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                >
-                  Clear loaded template
-                </button>
+                <Button type="button" variant="secondary" size="sm" onClick={handleClearTemplate}>
+                  <X className="h-3.5 w-3.5" />
+                  <span>Clear</span>
+                </Button>
               )}
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <select
-                aria-label="Select a saved template"
-                value={selectedTemplateId}
-                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                className="border-ink focus:border-accent h-10 flex-1 border-2 bg-white px-3 text-sm font-medium focus:outline-none dark:bg-zinc-900"
-              >
-                <option value="">Choose a saved template...</option>
-                {savedTemplates.map((tpl) => (
-                  <option key={tpl.id} value={tpl.id}>
-                    {tpl.template_name} ({tpl.name})
-                  </option>
-                ))}
-              </select>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                disabled={!selectedTemplateId}
-                onClick={() => handleApplyTemplate(selectedTemplateId)}
-                className="h-10 px-4"
-              >
-                Apply Template
-              </Button>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {savedTemplates.map((tpl) => {
+                const isSelected = loadedTemplateId === tpl.id;
+                const thumb = tpl.cover_image_thumb || tpl.cover_image;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => handleApplyTemplate(tpl)}
+                    className={cn(
+                      CONBLOCK,
+                      'flex items-center gap-3 p-2.5 text-left transition-all',
+                      isSelected
+                        ? 'bg-accent/15 ring-accent ring-2'
+                        : 'bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800'
+                    )}
+                  >
+                    <div className="border-ink relative h-11 w-11 shrink-0 overflow-hidden border-2 bg-zinc-50 dark:bg-zinc-800">
+                      {thumb ? (
+                        <Image
+                          src={thumb}
+                          alt={tpl.template_name}
+                          fill
+                          sizes="44px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center text-zinc-400">
+                          <Palette className="h-4 w-4" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <p className="font-display truncate text-xs font-bold tracking-wide uppercase">
+                          {tpl.template_name}
+                        </p>
+                        {isSelected && (
+                          <span className="bg-accent text-ink inline-flex shrink-0 items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                            <Check className="h-3 w-3 stroke-3" />
+                            Applied
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">
+                        {tpl.name}
+                      </p>
+                      <div className="mt-0.5 flex items-center gap-2 text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                        <span className="inline-flex items-center gap-1">
+                          <ImageIcon className="h-3 w-3" />
+                          {tpl.photos_count} photos
+                        </span>
+                        {tpl.infographics_count > 0 && (
+                          <span>· {tpl.infographics_count} infographics</span>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

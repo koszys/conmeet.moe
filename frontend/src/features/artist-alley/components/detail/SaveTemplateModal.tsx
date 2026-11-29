@@ -97,8 +97,14 @@ export function SaveTemplateModal({ artist, isOpen, onClose }: SaveTemplateModal
             <FormActions
               isSubmitting={saveMutation.isPending}
               submitIcon={<BookmarkPlus className="h-4 w-4" />}
-              submitLabel="Save Template"
+              submitLabel={
+                <>
+                  <span className="hidden sm:inline">Save Template</span>
+                  <span className="sm:hidden">Save</span>
+                </>
+              }
               onCancel={onClose}
+              className="flex-nowrap"
             />
           </form>
         )}

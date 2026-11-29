@@ -313,11 +313,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
         <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
           <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
             <h2 className="font-display text-base tracking-wider uppercase sm:text-lg">
-              Merch Menus / Infographics (
-              {artist.infographics && artist.infographics.length > 0
-                ? artist.infographics.length
-                : 1}
-              )
+              Merch Menus / Infographics
             </h2>
           </div>
 
@@ -364,7 +360,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
       <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
         <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <h2 className="font-display text-base tracking-wider uppercase sm:text-lg">
-            Merch & Portfolio ({artist.photos.length})
+            Merch & Portfolio
           </h2>
         </div>
 

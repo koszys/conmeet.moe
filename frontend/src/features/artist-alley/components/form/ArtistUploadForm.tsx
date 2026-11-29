@@ -317,6 +317,8 @@ export function ArtistUploadForm({
     }
     if (!isEditMode && saveAsTemplate && !saveTemplateName.trim()) {
       nextErrors.save_template_name = 'Please enter a name for the template.';
+    } else if (!isEditMode && saveAsTemplate && saveTemplateName.trim().length > 40) {
+      nextErrors.save_template_name = 'Template name must be 40 characters or fewer.';
     }
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -828,8 +830,15 @@ export function ArtistUploadForm({
               </span>
             </label>
             {saveAsTemplate && (
-              <div>
+              <FormField
+                label="Template Name"
+                htmlFor="save-template-name"
+                required
+                count={saveTemplateName.length}
+                maxCount={40}
+              >
                 <TextInput
+                  id="save-template-name"
                   value={saveTemplateName}
                   onChange={(e) => {
                     setSaveTemplateName(e.target.value);
@@ -838,10 +847,10 @@ export function ArtistUploadForm({
                     }
                   }}
                   placeholder="Template name (e.g., Main Merch Setup)"
-                  maxLength={80}
+                  maxLength={40}
                   error={errors.save_template_name}
                 />
-              </div>
+              </FormField>
             )}
           </div>
         )}

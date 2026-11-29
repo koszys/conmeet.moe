@@ -420,7 +420,7 @@ class ArtistTemplate(models.Model):
         on_delete=models.CASCADE,
         related_name="artist_templates",
     )
-    template_name = models.CharField(max_length=80)
+    template_name = models.CharField(max_length=40)
     name = models.CharField(max_length=30)
     description = models.TextField(blank=True)
     tags = models.JSONField(default=list, blank=True)

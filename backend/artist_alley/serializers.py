@@ -384,7 +384,7 @@ class ArtistTemplateSerializer(serializers.ModelSerializer):
 
 
 class ArtistTemplateCreateUpdateSerializer(_ArtistCommonWriteMixin):
-    template_name = serializers.CharField(max_length=80, required=True, allow_blank=False)
+    template_name = serializers.CharField(max_length=40, required=True, allow_blank=False)
     name = serializers.CharField(max_length=30, required=True, allow_blank=False)
     description = serializers.CharField(required=False, allow_blank=True, default="")
     tags = serializers.JSONField(required=False, default=list)

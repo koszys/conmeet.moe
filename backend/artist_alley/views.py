@@ -645,7 +645,11 @@ class ArtistSaveAsTemplateView(APIView):
             )
 
         raw_name = (request.data.get("template_name") or "").strip()
-        template_name = (raw_name or entry.name)[:80]
+        if len(raw_name) > 40:
+            raise ValidationError(
+                {"template_name": "Template name must be 40 characters or fewer."}
+            )
+        template_name = (raw_name or entry.name)[:40]
 
         template = ArtistTemplate.objects.create(
             created_by=request.user,

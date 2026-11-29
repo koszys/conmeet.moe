@@ -14,13 +14,13 @@ export interface SaveTemplateModalProps {
 
 export function SaveTemplateModal({ artist, isOpen, onClose }: SaveTemplateModalProps) {
   const saveMutation = useSaveEntryAsTemplate(artist.id);
-  const [templateName, setTemplateName] = useState(artist.name);
+  const [templateName, setTemplateName] = useState(artist.name.slice(0, 40));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      setTemplateName(artist.name);
+      setTemplateName(artist.name.slice(0, 40));
       setError(null);
       setSaved(false);
     }
@@ -32,6 +32,10 @@ export function SaveTemplateModal({ artist, isOpen, onClose }: SaveTemplateModal
     const trimmed = templateName.trim();
     if (!trimmed) {
       setError('Please enter a template name.');
+      return;
+    }
+    if (trimmed.length > 40) {
+      setError('Template name must be 40 characters or fewer.');
       return;
     }
     try {
@@ -82,14 +86,14 @@ export function SaveTemplateModal({ artist, isOpen, onClose }: SaveTemplateModal
               htmlFor="save-template-name"
               required
               count={templateName.length}
-              maxCount={80}
+              maxCount={40}
             >
               <TextInput
                 id="save-template-name"
                 value={templateName}
                 onChange={(e) => setTemplateName(e.target.value)}
                 placeholder="e.g., Main Merch Setup"
-                maxLength={80}
+                maxLength={40}
               />
             </FormField>
 

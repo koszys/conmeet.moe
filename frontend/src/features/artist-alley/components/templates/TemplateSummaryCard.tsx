@@ -30,7 +30,7 @@ export function TemplateSummaryCard({
 
   const body = (
     <>
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 items-start gap-3">
         <div
           className={cn(
             'border-ink relative shrink-0 overflow-hidden border-2 bg-zinc-50 shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-800',
@@ -53,10 +53,11 @@ export function TemplateSummaryCard({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-1.5">
+          <div className="flex min-w-0 items-center justify-between gap-1.5">
             <p
+              title={template.template_name}
               className={cn(
-                'font-display truncate font-bold tracking-wide uppercase',
+                'font-display min-w-0 truncate font-bold tracking-wide uppercase',
                 compact ? 'text-xs' : 'text-sm'
               )}
             >
@@ -66,7 +67,10 @@ export function TemplateSummaryCard({
           </div>
 
           {showArtistSubtitle && (
-            <p className="mt-0.5 truncate text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+            <p
+              title={template.name}
+              className="mt-0.5 truncate text-[11px] font-semibold text-zinc-500 dark:text-zinc-400"
+            >
               {template.name}
             </p>
           )}
@@ -98,7 +102,7 @@ export function TemplateSummaryCard({
         onClick={onClick}
         className={cn(
           CONBLOCK,
-          'flex flex-col justify-between p-2.5 text-left transition-all',
+          'flex w-full min-w-0 flex-col justify-between overflow-hidden p-2.5 text-left transition-all',
           isSelected
             ? 'bg-accent/15 ring-accent ring-2'
             : 'bg-white hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800'
@@ -110,7 +114,7 @@ export function TemplateSummaryCard({
   }
 
   return (
-    <div className="border-ink flex flex-col justify-between border-2 bg-white p-4 shadow-[3px_3px_0_var(--ink)] transition-colors dark:bg-zinc-900">
+    <div className="border-ink flex w-full min-w-0 flex-col justify-between overflow-hidden border-2 bg-white p-4 shadow-[3px_3px_0_var(--ink)] transition-colors dark:bg-zinc-900">
       {body}
     </div>
   );

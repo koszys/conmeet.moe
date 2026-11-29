@@ -317,6 +317,11 @@ UNFOLD = {
                         "link": reverse_lazy("admin:freebies_freebie_changelist"),
                     },
                     {
+                        "title": "Freebie Photos",
+                        "icon": "photo",
+                        "link": reverse_lazy("admin:freebies_freebiephoto_changelist"),
+                    },
+                    {
                         "title": "Claimed Freebies",
                         "icon": "assignment_turned_in",
                         "link": reverse_lazy("admin:freebies_userfreebie_changelist"),

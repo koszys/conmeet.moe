@@ -103,6 +103,7 @@ class ArtistPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
     list_filter = ("artist__convention",)
     search_fields = ("caption", "artist__name")
     readonly_fields = ("image_preview", "created_at")
+    ordering = ("-created_at",)
 
     @display(description="Preview")
     def image_preview(self, obj: ArtistPhoto):
@@ -115,6 +116,7 @@ class ArtistInfographicAdmin(R2AdminMediaMixin, ModelAdmin):
     list_filter = ("artist__convention",)
     search_fields = ("artist__name",)
     readonly_fields = ("image_preview", "created_at")
+    ordering = ("-created_at",)
 
     @display(description="Preview")
     def image_preview(self, obj: ArtistInfographic):

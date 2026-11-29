@@ -199,3 +199,11 @@ class FreebieSetting(models.Model):
         obj, _ = cls.objects.get_or_create(id=1)
         return obj
 
+
+class FreebiePhoto(Freebie):
+    class Meta:
+        proxy = True
+        ordering = ["-created_at"]
+        verbose_name = "Freebie Photo"
+        verbose_name_plural = "Freebie Photos"
+

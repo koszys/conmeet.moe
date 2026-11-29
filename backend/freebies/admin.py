@@ -5,7 +5,7 @@ from django.db.models import Count
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
 
-from .models import Freebie, FreebieSetting, UserFreebie, Vendor
+from .models import Freebie, FreebiePhoto, FreebieSetting, UserFreebie, Vendor
 
 
 @admin.register(FreebieSetting)
@@ -66,6 +66,42 @@ class FreebieAdmin(R2AdminMediaMixin, ModelAdmin):
     @display(description="Preview")
     def image_preview(self, obj: Freebie):
         return render_admin_image_preview(obj.image, obj.image_thumb, size=80)
+
+
+@admin.register(FreebiePhoto)
+class FreebiePhotoAdmin(R2AdminMediaMixin, ModelAdmin):
+    list_display = (
+        "id",
+        "image_preview",
+        "name",
+        "vendor",
+        "convention",
+        "unmount_freebie",
+        "created_by",
+        "created_at",
+    )
+    list_display_links = ("id", "name")
+    list_editable = ("unmount_freebie",)
+    list_select_related = ("vendor", "convention", "created_by")
+    list_filter = ("unmount_freebie", "convention", "vendor", "created_at")
+    search_fields = ("name", "vendor__name", "created_by__username")
+    readonly_fields = ("image_preview", "created_at")
+    ordering = ("-created_at",)
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .filter(image__isnull=False)
+            .exclude(image="")
+        )
+
+    def has_add_permission(self, request):
+        return False
+
+    @display(description="Preview")
+    def image_preview(self, obj: FreebiePhoto):
+        return render_admin_image_preview(obj.image, obj.image_thumb, size=100)
 
 
 @admin.register(UserFreebie)

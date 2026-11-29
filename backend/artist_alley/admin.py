@@ -67,7 +67,7 @@ class ArtistAlleySettingAdmin(ModelAdmin):
 
 
 @admin.register(ArtistEntry)
-class ArtistEntryAdmin(ModelAdmin):
+class ArtistEntryAdmin(R2AdminMediaMixin, ModelAdmin):
     list_display = (
         "name",
         "table_number",

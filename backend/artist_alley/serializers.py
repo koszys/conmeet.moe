@@ -1,5 +1,6 @@
 import json
 
+from config.utils import clean_social_links
 from rest_framework import serializers
 
 from .models import (
@@ -299,20 +300,7 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
         return cleaned
 
     def validate_social_links(self, value):
-        if isinstance(value, str):
-            try:
-                value = json.loads(value)
-            except Exception:
-                raise serializers.ValidationError("Invalid JSON for social_links.") from None
-        if not isinstance(value, dict):
-            raise serializers.ValidationError("social_links must be an object.")
-        cleaned: dict[str, str] = {}
-        for k, v in value.items():
-            if k in ALLOWED_SOCIAL_KEYS and isinstance(v, str):
-                stripped = v.strip()
-                if stripped:
-                    cleaned[k] = stripped
-        return cleaned
+        return clean_social_links(value, drop_empty=True)
 
 
 class ArtistAlleySettingSerializer(serializers.ModelSerializer):

@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from config.utils import get_object_by_pk_or_slug, parse_int_id_list
 from conventions.models import Convention
 from django.db import transaction
 from django.db.models import Count, Q
@@ -123,14 +124,7 @@ def get_meetup_by_pk_or_slug(lookup: str | int, queryset=None) -> Meetup:
     """Resolve a Meetup by numeric ID or slug with 404 fallback."""
     if queryset is None:
         queryset = Meetup.objects.all()
-    lookup_str = str(lookup)
-    if lookup_str.isdigit():
-        obj = queryset.filter(Q(id=int(lookup_str)) | Q(slug=lookup_str)).first()
-    else:
-        obj = queryset.filter(slug=lookup_str).first()
-    if not obj:
-        raise Http404(f"No Meetup matches identifier: {lookup}")
-    return obj
+    return get_object_by_pk_or_slug(lookup, queryset, label="Meetup")
 
 
 class MeetupDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -338,19 +332,9 @@ class AlbumDetailView(generics.RetrieveUpdateDestroyAPIView):
         album = serializer.save()
 
         # Handle deletion of photos
-        delete_ids_raw = self.request.data.get("delete_photo_ids")
-        if delete_ids_raw:
-            if isinstance(delete_ids_raw, str):
-                delete_ids = [
-                    int(x.strip()) for x in delete_ids_raw.split(",") if x.strip().isdigit()
-                ]
-            elif isinstance(delete_ids_raw, list):
-                delete_ids = [int(x) for x in delete_ids_raw if str(x).isdigit()]
-            else:
-                delete_ids = []
-
-            if delete_ids:
-                MeetupPhoto.objects.filter(album=album, id__in=delete_ids).delete()
+        delete_ids = parse_int_id_list(self.request.data.get("delete_photo_ids"))
+        if delete_ids:
+            MeetupPhoto.objects.filter(album=album, id__in=delete_ids).delete()
 
         # Handle appending new photos
         new_photos = self.request.FILES.getlist("photos")

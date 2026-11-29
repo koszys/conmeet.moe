@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Palette, Plus } from 'lucide-react';
@@ -13,9 +13,8 @@ import {
   FilterTab,
   RefreshButton,
   SearchInput,
-  type RefreshStatus,
 } from '@/shared/components/ui';
-import { useHorizontalScrollAffordance } from '@/shared/hooks';
+import { useHorizontalScrollAffordance, useRefreshAction } from '@/shared/hooks';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth';
@@ -36,8 +35,6 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
   const [activeTab, setActiveTab] = useState<ArtistTabOption>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string>('');
-  const [refreshStatus, setRefreshStatus] = useState<RefreshStatus>('idle');
-  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data: convention, isLoading: isConLoading } = useConvention(conventionSlug);
   const { data: settings } = useArtistAlleySettings();
@@ -64,32 +61,9 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
     return artists;
   }, [artists, user, activeTab, isGuestSaved]);
 
-  async function handleRefresh() {
-    if (refreshStatus !== 'idle') return;
-    setRefreshStatus('refreshing');
-    try {
-      const minDelay = new Promise((resolve) => setTimeout(resolve, 800));
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: artistKeys.all }),
-        refetchArtists(),
-        minDelay,
-      ]);
-      setRefreshStatus('success');
-      refreshTimeoutRef.current = setTimeout(() => {
-        setRefreshStatus('idle');
-      }, 1200);
-    } catch {
-      setRefreshStatus('idle');
-    }
-  }
-
-  useEffect(() => {
-    return () => {
-      if (refreshTimeoutRef.current) {
-        clearTimeout(refreshTimeoutRef.current);
-      }
-    };
-  }, []);
+  const { refreshStatus, triggerRefresh: handleRefresh } = useRefreshAction(() =>
+    Promise.all([queryClient.invalidateQueries({ queryKey: artistKeys.all }), refetchArtists()])
+  );
 
   const { ref: controlsRef, maskStyle: controlsMaskStyle } = useHorizontalScrollAffordance();
 

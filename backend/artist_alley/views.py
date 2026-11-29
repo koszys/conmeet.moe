@@ -1,5 +1,6 @@
 import json
 
+from config.utils import get_object_by_pk_or_slug, parse_int_id_list
 from conventions.models import Convention
 from django.db import transaction
 from django.db.models import Q
@@ -54,14 +55,7 @@ def get_artist_by_pk_or_slug(
         queryset = ArtistEntry.objects.all()
     if convention_slug:
         queryset = queryset.filter(convention__slug=convention_slug)
-    lookup_str = str(lookup)
-    if lookup_str.isdigit():
-        obj = queryset.filter(Q(id=int(lookup_str)) | Q(slug=lookup_str)).first()
-    else:
-        obj = queryset.filter(slug=lookup_str).first()
-    if not obj:
-        raise Http404(f"No ArtistEntry matches identifier: {lookup}")
-    return obj
+    return get_object_by_pk_or_slug(lookup, queryset, label="ArtistEntry")
 
 
 class ArtistAlleySettingsView(APIView):
@@ -234,19 +228,9 @@ class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
         entry = serializer.save()
 
         # Handle deletion of photos
-        delete_ids_raw = self.request.data.get("delete_photo_ids")
-        if delete_ids_raw:
-            if isinstance(delete_ids_raw, str):
-                delete_ids = [
-                    int(x.strip()) for x in delete_ids_raw.split(",") if x.strip().isdigit()
-                ]
-            elif isinstance(delete_ids_raw, list):
-                delete_ids = [int(x) for x in delete_ids_raw if str(x).isdigit()]
-            else:
-                delete_ids = []
-
-            if delete_ids:
-                ArtistPhoto.objects.filter(artist=entry, id__in=delete_ids).delete()
+        delete_ids = parse_int_id_list(self.request.data.get("delete_photo_ids"))
+        if delete_ids:
+            ArtistPhoto.objects.filter(artist=entry, id__in=delete_ids).delete()
 
         # Handle updating captions on existing photos
         existing_captions_raw = self.request.data.get("existing_captions")
@@ -307,21 +291,9 @@ class ArtistDetailView(generics.RetrieveUpdateDestroyAPIView):
                 pass
 
         # Handle deletion of infographics
-        delete_infographic_ids_raw = self.request.data.get("delete_infographic_ids")
-        if delete_infographic_ids_raw:
-            if isinstance(delete_infographic_ids_raw, str):
-                delete_info_ids = [
-                    int(x.strip())
-                    for x in delete_infographic_ids_raw.split(",")
-                    if x.strip().isdigit()
-                ]
-            elif isinstance(delete_infographic_ids_raw, list):
-                delete_info_ids = [int(x) for x in delete_infographic_ids_raw if str(x).isdigit()]
-            else:
-                delete_info_ids = []
-
-            if delete_info_ids:
-                ArtistInfographic.objects.filter(artist=entry, id__in=delete_info_ids).delete()
+        delete_info_ids = parse_int_id_list(self.request.data.get("delete_infographic_ids"))
+        if delete_info_ids:
+            ArtistInfographic.objects.filter(artist=entry, id__in=delete_info_ids).delete()
 
         # Handle appending new infographics
         new_infographics = self.request.FILES.getlist("infographics")

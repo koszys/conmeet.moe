@@ -7,15 +7,13 @@ import {
   Alert,
   BackLink,
   CharCounter,
-  CloseButton,
   CONBLOCK,
   FormActions,
   ImageUpload,
-  PhotoDropzone,
+  MultiImageUploadSection,
   SocialLinksField,
   TextArea,
   TextInput,
-  UndoButton,
 } from '@/shared/components/ui';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { cn } from '@/shared/lib/utils';
@@ -605,282 +603,70 @@ export function ArtistUploadForm({
         </div>
 
         {/* Merch Infographics / Menus */}
-        <div className="space-y-4">
-          <div className="flex items-end justify-between gap-2">
-            <div>
-              <span className="font-display block text-xs tracking-wider uppercase">
-                Merch Infographics / Menus (Optional)
-              </span>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Upload full price sheets or table menu graphics (up to 10 images).
-              </p>
-            </div>
-            <span
-              className={cn(
-                'shrink-0 font-mono text-xs font-bold',
-                totalInfographicsCount >= 10
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-zinc-500 dark:text-zinc-200'
-              )}
-            >
-              {totalInfographicsCount} / 10 Images
-            </span>
-          </div>
-
-          <PhotoDropzone
-            onFilesAdded={handleInfographicsAdded}
-            currentCount={totalInfographicsCount}
-            maxPhotos={10}
-            label="Drop merch infographics here or click to browse"
-            helperText="PNG, JPG, WEBP, HEIC"
-            error={errors.infographics}
-          />
-
-          {isEditMode &&
-            (existingInfographics.length > 0 || Boolean(initialData?.infographic_image)) && (
-              <div className="space-y-2">
-                <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
-                  Existing Infographics ({activeExistingInfographicsCount})
-                </span>
-                <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
-                  {initialData?.infographic_image && (
-                    <div className="border-ink relative aspect-[3/4] overflow-hidden border-2 bg-zinc-100 dark:bg-zinc-800">
-                      <img
-                        src={initialData.infographic_image_thumb || initialData.infographic_image}
-                        alt="Merch infographic"
-                        className={cn(
-                          'h-full w-full object-cover transition-opacity',
-                          clearLegacyInfographic && 'opacity-40 grayscale'
-                        )}
-                      />
-                      {!clearLegacyInfographic ? (
-                        <div className="absolute top-1.5 right-1.5">
-                          <CloseButton
-                            size="sm"
-                            onClick={() => setClearLegacyInfographic(true)}
-                            ariaLabel="Remove infographic"
-                          />
-                        </div>
-                      ) : (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/50 p-2">
-                          <UndoButton onClick={() => setClearLegacyInfographic(false)} />
-                        </div>
-                      )}
-                    </div>
-                  )}
-                  {existingInfographics.map((info) => {
-                    const isMarkedDelete = deleteInfographicIds.has(info.id);
-                    return (
-                      <div
-                        key={info.id}
-                        className="border-ink relative aspect-[3/4] overflow-hidden border-2 bg-zinc-100 dark:bg-zinc-800"
-                      >
-                        <img
-                          src={info.image_thumb || info.image}
-                          alt="Merch infographic"
-                          className={cn(
-                            'h-full w-full object-cover transition-opacity',
-                            isMarkedDelete && 'opacity-40 grayscale'
-                          )}
-                        />
-                        {!isMarkedDelete ? (
-                          <div className="absolute top-1.5 right-1.5">
-                            <CloseButton
-                              size="sm"
-                              onClick={() => markDeleteExistingInfographic(info.id)}
-                              ariaLabel="Remove infographic"
-                            />
-                          </div>
-                        ) : (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/50 p-2">
-                            <UndoButton onClick={() => undoDeleteExistingInfographic(info.id)} />
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-          {newInfographics.length > 0 && (
-            <div className="space-y-2">
-              <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
-                {isEditMode ? 'New Infographics to Add' : 'Selected Infographics'} (
-                {newInfographics.length})
-              </span>
-              <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
-                {newInfographics.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className="border-ink relative aspect-[3/4] overflow-hidden border-2 bg-zinc-200 dark:bg-zinc-800"
-                  >
-                    <img
-                      src={item.previewUrl}
-                      alt={`Infographic preview ${idx + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                    <div className="absolute top-1.5 right-1.5">
-                      <CloseButton
-                        size="sm"
-                        onClick={() => removeNewInfographic(item.id)}
-                        ariaLabel="Remove infographic"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <MultiImageUploadSection
+          label="Merch Infographics / Menus (Optional)"
+          description="Upload full price sheets or table menu graphics (up to 10 images)."
+          maxImages={10}
+          dropzoneLabel="Drop merch infographics here or click to browse"
+          error={errors.infographics}
+          aspectRatioClass="aspect-[3/4]"
+          isEditMode={isEditMode}
+          existingImages={[
+            ...(initialData?.infographic_image
+              ? [
+                  {
+                    id: -1,
+                    image: initialData.infographic_image,
+                    image_thumb: initialData.infographic_image_thumb,
+                  },
+                ]
+              : []),
+            ...existingInfographics,
+          ]}
+          existingImagesLabel="Existing Infographics"
+          deletedIds={new Set([...deleteInfographicIds, ...(clearLegacyInfographic ? [-1] : [])])}
+          onMarkDeleteExisting={(id) => {
+            if (id === -1) setClearLegacyInfographic(true);
+            else markDeleteExistingInfographic(id);
+          }}
+          onUndoDeleteExisting={(id) => {
+            if (id === -1) setClearLegacyInfographic(false);
+            else undoDeleteExistingInfographic(id);
+          }}
+          newImages={newInfographics}
+          newImagesLabel={isEditMode ? 'New Infographics to Add' : 'Selected Infographics'}
+          onFilesAdded={handleInfographicsAdded}
+          onRemoveNew={removeNewInfographic}
+        />
 
         {/* Merch / Portfolio Photos */}
-        <div className="space-y-4">
-          <div className="flex items-end justify-between gap-2">
-            <div>
-              <span className="font-display block text-xs tracking-wider uppercase">
-                Merch & Portfolio Previews
-              </span>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                Upload your merch menu, prints, charms, or table display (up to 30 images).
-              </p>
-            </div>
-            <span
-              className={cn(
-                'shrink-0 font-mono text-xs font-bold',
-                totalPhotosCount >= 30
-                  ? 'text-amber-600 dark:text-amber-400'
-                  : 'text-zinc-500 dark:text-zinc-200'
-              )}
-            >
-              {totalPhotosCount} / 30 Images
-            </span>
-          </div>
-
-          <PhotoDropzone
-            onFilesAdded={handleFilesAdded}
-            currentCount={totalPhotosCount}
-            maxPhotos={30}
-            label="Drop merch & art previews here or click to browse"
-            helperText="PNG, JPG, WEBP, HEIC"
-            error={errors.photos}
-          />
-
-          {/* Existing Photos (Edit Mode) */}
-          {isEditMode && existingPhotos.length > 0 && (
-            <div className="space-y-2">
-              <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
-                Existing Images ({activeExistingCount})
-              </span>
-              <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
-                {existingPhotos.map((photo) => {
-                  const isMarkedDelete = deletePhotoIds.has(photo.id);
-                  return (
-                    <div
-                      key={photo.id}
-                      className="border-ink flex flex-col overflow-hidden border-2 bg-zinc-50 dark:bg-zinc-950"
-                    >
-                      <div className="relative aspect-square w-full bg-zinc-100 dark:bg-zinc-800">
-                        <img
-                          src={photo.image_thumb || photo.image}
-                          alt={existingCaptions[photo.id] || photo.caption || 'Artist preview'}
-                          className={cn(
-                            'h-full w-full object-cover transition-opacity',
-                            isMarkedDelete && 'opacity-40 grayscale'
-                          )}
-                        />
-                        {!isMarkedDelete ? (
-                          <div className="absolute top-1.5 right-1.5">
-                            <CloseButton
-                              size="sm"
-                              onClick={() => markDeleteExistingPhoto(photo.id)}
-                              ariaLabel="Remove image"
-                            />
-                          </div>
-                        ) : (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/50 p-2">
-                            <UndoButton onClick={() => undoDeleteExistingPhoto(photo.id)} />
-                          </div>
-                        )}
-                      </div>
-                      <div className="border-ink flex items-center gap-1 border-t bg-white pr-2 dark:bg-zinc-900">
-                        <input
-                          type="text"
-                          value={existingCaptions[photo.id] ?? ''}
-                          disabled={isMarkedDelete}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setExistingCaptions((prev) => ({ ...prev, [photo.id]: val }));
-                          }}
-                          placeholder="Caption / price (optional)"
-                          maxLength={CAPTION_MAX_LENGTH}
-                          className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none disabled:cursor-not-allowed dark:text-zinc-100"
-                        />
-                        <CharCounter
-                          current={(existingCaptions[photo.id] ?? '').length}
-                          max={CAPTION_MAX_LENGTH}
-                          className="shrink-0"
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* New Photos */}
-          {newPhotos.length > 0 && (
-            <div className="space-y-2">
-              <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
-                {isEditMode ? 'New Images to Add' : 'Selected Images'} ({newPhotos.length})
-              </span>
-              <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3">
-                {newPhotos.map((item, idx) => (
-                  <div
-                    key={item.id}
-                    className="border-ink flex flex-col border-2 bg-zinc-50 dark:bg-zinc-950"
-                  >
-                    <div className="relative aspect-square w-full overflow-hidden bg-zinc-200 dark:bg-zinc-800">
-                      <img
-                        src={item.previewUrl}
-                        alt={`Upload preview ${idx + 1}`}
-                        className="h-full w-full object-cover"
-                      />
-                      <div className="absolute top-1.5 right-1.5">
-                        <CloseButton
-                          size="sm"
-                          onClick={() => removeNewPhoto(item.id)}
-                          ariaLabel="Remove photo"
-                        />
-                      </div>
-                    </div>
-                    <div className="border-ink flex items-center gap-1 border-t bg-white pr-2 dark:bg-zinc-900">
-                      <input
-                        type="text"
-                        value={item.caption}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setNewPhotos((prev) =>
-                            prev.map((p) => (p.id === item.id ? { ...p, caption: val } : p))
-                          );
-                        }}
-                        placeholder="Caption / price (optional)"
-                        maxLength={CAPTION_MAX_LENGTH}
-                        className="min-w-0 flex-1 bg-transparent px-2 py-1.5 text-xs focus:outline-none dark:text-zinc-100"
-                      />
-                      <CharCounter
-                        current={item.caption.length}
-                        max={CAPTION_MAX_LENGTH}
-                        className="shrink-0"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <MultiImageUploadSection
+          label="Merch & Portfolio Previews"
+          description="Upload your merch menu, prints, charms, or table display (up to 30 images)."
+          maxImages={30}
+          dropzoneLabel="Drop merch & art previews here or click to browse"
+          error={errors.photos}
+          aspectRatioClass="aspect-square"
+          isEditMode={isEditMode}
+          existingImages={existingPhotos}
+          existingImagesLabel="Existing Images"
+          deletedIds={deletePhotoIds}
+          onMarkDeleteExisting={markDeleteExistingPhoto}
+          onUndoDeleteExisting={undoDeleteExistingPhoto}
+          newImages={newPhotos}
+          newImagesLabel={isEditMode ? 'New Images to Add' : 'Selected Images'}
+          onFilesAdded={handleFilesAdded}
+          onRemoveNew={removeNewPhoto}
+          enableCaptions
+          maxCaptionLength={CAPTION_MAX_LENGTH}
+          existingCaptions={existingCaptions}
+          onExistingCaptionChange={(id, val) =>
+            setExistingCaptions((prev) => ({ ...prev, [id]: val }))
+          }
+          onNewCaptionChange={(id, val) =>
+            setNewPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, caption: val } : p)))
+          }
+        />
 
         {/* Actions */}
         <FormActions

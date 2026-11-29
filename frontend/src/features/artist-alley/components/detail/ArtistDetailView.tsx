@@ -25,8 +25,95 @@ import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
 import { formatSlugToTitle } from '@/features/conventions';
 import { useArtistAlleySettings, useArtistDetail, useToggleFavoriteArtist } from '../../api';
+import type { ArtistEntryDetail } from '../../types';
 import { ArtistUploadForm } from '../form/ArtistUploadForm';
 import { DeleteArtistModal } from './DeleteArtistModal';
+
+function ArtistHeaderDetails({
+  artist,
+  isFavorited,
+  onToggleFavorite,
+}: {
+  artist: ArtistEntryDetail;
+  isFavorited: boolean;
+  onToggleFavorite: () => void;
+}) {
+  return (
+    <div className="min-w-0 flex-1 space-y-4">
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          {artist.table_number && (
+            <Badge variant="accent" size="md" className="font-mono font-black">
+              {artist.table_number}
+            </Badge>
+          )}
+          {artist.location && (
+            <Badge variant="outline" size="md" icon={MapPin}>
+              {artist.location}
+            </Badge>
+          )}
+        </div>
+
+        <h1 className="font-display mt-3 text-2xl font-bold tracking-wide break-words uppercase sm:text-3xl @min-[720px]:text-4xl">
+          {artist.name}
+        </h1>
+
+        <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-200">
+          <span className="inline-flex items-center gap-1.5">
+            <UserIcon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
+            <span>@{artist.created_by_name || 'Artist'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
+            <span>
+              {new Date(artist.created_at).toLocaleDateString(undefined, {
+                dateStyle: 'medium',
+              })}
+            </span>
+          </span>
+        </div>
+
+        {artist.tags.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {artist.tags.map((tag) => (
+              <Badge key={tag} variant="outline" size="sm">
+                {tag}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {artist.social_links && Object.keys(artist.social_links).length > 0 && (
+        <div className="border-t border-zinc-200 pt-2 dark:border-zinc-800">
+          <span className="font-display mb-2 block text-[11px] tracking-wider text-zinc-500 uppercase dark:text-zinc-300">
+            Socials
+          </span>
+          <SocialBadges links={artist.social_links} />
+        </div>
+      )}
+
+      {artist.description && (
+        <div className="border-t border-zinc-200 pt-2 text-sm leading-relaxed text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
+          <p className="whitespace-pre-line">{artist.description}</p>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2.5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+        <BookmarkButton
+          variant="responsive"
+          isSaved={isFavorited}
+          onClick={onToggleFavorite}
+          savedLabel="Saved"
+          unsavedLabel="Save"
+          className="h-9 sm:h-10"
+        />
+
+        <CopyLinkButton variant="responsive" className="h-9 sm:h-10" />
+      </div>
+    </div>
+  );
+}
 
 export interface ArtistDetailViewProps {
   conventionSlug: string;
@@ -172,79 +259,11 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
             </div>
 
             {/* Details Column */}
-            <div className="min-w-0 flex-1 space-y-4">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {artist.table_number && (
-                    <Badge variant="accent" size="md" className="font-mono font-black">
-                      {artist.table_number}
-                    </Badge>
-                  )}
-                  {artist.location && (
-                    <Badge variant="outline" size="md" icon={MapPin}>
-                      {artist.location}
-                    </Badge>
-                  )}
-                </div>
-
-                <h1 className="font-display mt-3 text-2xl font-bold tracking-wide break-words uppercase sm:text-3xl @min-[720px]:text-4xl">
-                  {artist.name}
-                </h1>
-
-                <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-200">
-                  <span className="inline-flex items-center gap-1.5">
-                    <UserIcon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
-                    <span>@{artist.created_by_name || 'Artist'}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
-                    <span>
-                      {new Date(artist.created_at).toLocaleDateString(undefined, {
-                        dateStyle: 'medium',
-                      })}
-                    </span>
-                  </span>
-                </div>
-
-                {artist.tags.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {artist.tags.map((tag) => (
-                      <Badge key={tag} variant="outline" size="sm">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {artist.social_links && Object.keys(artist.social_links).length > 0 && (
-                <div className="border-t border-zinc-200 pt-2 dark:border-zinc-800">
-                  <span className="font-display mb-2 block text-[11px] tracking-wider text-zinc-500 uppercase dark:text-zinc-300">
-                    Socials
-                  </span>
-                  <SocialBadges links={artist.social_links} />
-                </div>
-              )}
-
-              {artist.description && (
-                <div className="border-t border-zinc-200 pt-2 text-sm leading-relaxed text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
-                  <p className="whitespace-pre-line">{artist.description}</p>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2.5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-                <BookmarkButton
-                  variant="responsive"
-                  isSaved={isFavorited}
-                  onClick={handleToggleFavorite}
-                  savedLabel="Saved"
-                  unsavedLabel="Save"
-                  className="h-9 sm:h-10"
-                />
-
-                <CopyLinkButton variant="responsive" className="h-9 sm:h-10" />
-              </div>
-            </div>
+            <ArtistHeaderDetails
+              artist={artist}
+              isFavorited={isFavorited}
+              onToggleFavorite={handleToggleFavorite}
+            />
           </div>
         ) : (
           <div className="space-y-4">
@@ -262,77 +281,11 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                 />
               </div>
             )}
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                {artist.table_number && (
-                  <Badge variant="accent" size="md" className="font-mono font-black">
-                    {artist.table_number}
-                  </Badge>
-                )}
-                {artist.location && (
-                  <Badge variant="outline" size="md" icon={MapPin}>
-                    {artist.location}
-                  </Badge>
-                )}
-              </div>
-
-              <h1 className="font-display mt-3 text-2xl font-bold tracking-wide break-words uppercase sm:text-3xl @min-[720px]:text-4xl">
-                {artist.name}
-              </h1>
-
-              <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-200">
-                <span className="inline-flex items-center gap-1.5">
-                  <UserIcon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
-                  <span>@{artist.created_by_name || 'Artist'}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
-                  <span>
-                    {new Date(artist.created_at).toLocaleDateString(undefined, {
-                      dateStyle: 'medium',
-                    })}
-                  </span>
-                </span>
-              </div>
-
-              {artist.tags.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {artist.tags.map((tag) => (
-                    <Badge key={tag} variant="outline" size="sm">
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {artist.social_links && Object.keys(artist.social_links).length > 0 && (
-              <div className="border-t border-zinc-200 pt-2 dark:border-zinc-800">
-                <span className="font-display mb-2 block text-[11px] tracking-wider text-zinc-500 uppercase dark:text-zinc-300">
-                  Socials
-                </span>
-                <SocialBadges links={artist.social_links} />
-              </div>
-            )}
-
-            {artist.description && (
-              <div className="border-t border-zinc-200 pt-2 text-sm leading-relaxed text-zinc-700 dark:border-zinc-800 dark:text-zinc-300">
-                <p className="whitespace-pre-line">{artist.description}</p>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center gap-2.5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-              <BookmarkButton
-                variant="responsive"
-                isSaved={isFavorited}
-                onClick={handleToggleFavorite}
-                savedLabel="Saved"
-                unsavedLabel="Save"
-                className="h-9 sm:h-10"
-              />
-
-              <CopyLinkButton variant="responsive" className="h-9 sm:h-10" />
-            </div>
+            <ArtistHeaderDetails
+              artist={artist}
+              isFavorited={isFavorited}
+              onToggleFavorite={handleToggleFavorite}
+            />
           </div>
         )}
       </section>

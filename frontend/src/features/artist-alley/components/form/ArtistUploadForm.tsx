@@ -455,7 +455,7 @@ export function ArtistUploadForm({
 
       <form
         onSubmit={handleSubmit}
-        className="border-ink space-y-6 border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900"
+        className="border-ink space-y-8 border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-8 dark:bg-zinc-900"
       >
         {/* Header */}
         <div className="border-b border-zinc-200 pb-4 dark:border-zinc-800">
@@ -631,17 +631,19 @@ export function ArtistUploadForm({
         </FormField>
 
         {/* Social Links */}
-        <SocialLinksField
-          value={socialLinks}
-          onChange={setSocialLinks}
-          title="Artist Socials & Shop (Optional)"
-          subtitle="Link your socials or online store so fans can follow you!"
-          handlePlaceholder="@artist"
-          websitePlaceholder="https://yourshop.com"
-        />
+        <div className="border-ink/25 border-t-2 border-dashed pt-6 dark:border-zinc-600">
+          <SocialLinksField
+            value={socialLinks}
+            onChange={setSocialLinks}
+            title="Artist Socials & Shop (Optional)"
+            subtitle="Link your socials or online store so fans can follow you!"
+            handlePlaceholder="@artist"
+            websitePlaceholder="https://yourshop.com"
+          />
+        </div>
 
         {/* Cover Photo */}
-        <div>
+        <div className="border-ink/25 border-t-2 border-dashed pt-6 dark:border-zinc-600">
           <ImageUpload
             id="artist-cover-image"
             label="Cover Photo (Optional)"
@@ -744,119 +746,128 @@ export function ArtistUploadForm({
         </div>
 
         {/* Merch Infographics / Menus */}
-        <MultiImageUploadSection
-          label="Merch Infographics / Menus (Optional)"
-          description="Upload full price sheets or table menu graphics (up to 10 images)."
-          maxImages={10}
-          dropzoneLabel="Drop merch infographics here or click to browse"
-          error={errors.infographics}
-          aspectRatioClass="aspect-[3/4]"
-          isEditMode={showExistingMedia}
-          existingImages={[
-            ...(initialData?.infographic_image
-              ? [
-                  {
-                    id: -1,
-                    image: initialData.infographic_image,
-                    image_thumb: initialData.infographic_image_thumb,
-                  },
-                ]
-              : []),
-            ...existingInfographics,
-          ]}
-          existingImagesLabel={loadedTemplateId ? 'Template Infographics' : 'Existing Infographics'}
-          deletedIds={new Set([...deleteInfographicIds, ...(clearLegacyInfographic ? [-1] : [])])}
-          onMarkDeleteExisting={(id) => {
-            if (id === -1) setClearLegacyInfographic(true);
-            else markDeleteExistingInfographic(id);
-          }}
-          onUndoDeleteExisting={(id) => {
-            if (id === -1) setClearLegacyInfographic(false);
-            else undoDeleteExistingInfographic(id);
-          }}
-          newImages={newInfographics}
-          newImagesLabel={showExistingMedia ? 'New Infographics to Add' : 'Selected Infographics'}
-          onFilesAdded={handleInfographicsAdded}
-          onRemoveNew={removeNewInfographic}
-        />
+        <div className="border-ink/25 border-t-2 border-dashed pt-6 dark:border-zinc-600">
+          <MultiImageUploadSection
+            label="Merch Infographics / Menus (Optional)"
+            description="Upload full price sheets or table menu graphics (up to 10 images)."
+            maxImages={10}
+            dropzoneLabel="Drop merch infographics here or click to browse"
+            error={errors.infographics}
+            aspectRatioClass="aspect-[3/4]"
+            isEditMode={showExistingMedia}
+            existingImages={[
+              ...(initialData?.infographic_image
+                ? [
+                    {
+                      id: -1,
+                      image: initialData.infographic_image,
+                      image_thumb: initialData.infographic_image_thumb,
+                    },
+                  ]
+                : []),
+              ...existingInfographics,
+            ]}
+            existingImagesLabel={
+              loadedTemplateId ? 'Template Infographics' : 'Existing Infographics'
+            }
+            deletedIds={new Set([...deleteInfographicIds, ...(clearLegacyInfographic ? [-1] : [])])}
+            onMarkDeleteExisting={(id) => {
+              if (id === -1) setClearLegacyInfographic(true);
+              else markDeleteExistingInfographic(id);
+            }}
+            onUndoDeleteExisting={(id) => {
+              if (id === -1) setClearLegacyInfographic(false);
+              else undoDeleteExistingInfographic(id);
+            }}
+            newImages={newInfographics}
+            newImagesLabel={showExistingMedia ? 'New Infographics to Add' : 'Selected Infographics'}
+            onFilesAdded={handleInfographicsAdded}
+            onRemoveNew={removeNewInfographic}
+          />
+        </div>
 
         {/* Merch / Portfolio Photos */}
-        <MultiImageUploadSection
-          label="Merch & Portfolio Previews"
-          description="Upload your merch menu, prints, charms, or table display (up to 30 images)."
-          maxImages={30}
-          dropzoneLabel="Drop merch & art previews here or click to browse"
-          error={errors.photos}
-          aspectRatioClass="aspect-square"
-          isEditMode={showExistingMedia}
-          existingImages={existingPhotos}
-          existingImagesLabel={loadedTemplateId ? 'Template Images' : 'Existing Images'}
-          deletedIds={deletePhotoIds}
-          onMarkDeleteExisting={markDeleteExistingPhoto}
-          onUndoDeleteExisting={undoDeleteExistingPhoto}
-          newImages={newPhotos}
-          newImagesLabel={showExistingMedia ? 'New Images to Add' : 'Selected Images'}
-          onFilesAdded={handleFilesAdded}
-          onRemoveNew={removeNewPhoto}
-          enableCaptions
-          maxCaptionLength={CAPTION_MAX_LENGTH}
-          existingCaptions={existingCaptions}
-          onExistingCaptionChange={(id, val) =>
-            setExistingCaptions((prev) => ({ ...prev, [id]: val }))
-          }
-          onNewCaptionChange={(id, val) =>
-            setNewPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, caption: val } : p)))
-          }
-        />
+        <div className="border-ink/25 border-t-2 border-dashed pt-6 dark:border-zinc-600">
+          <MultiImageUploadSection
+            label="Merch & Portfolio Previews"
+            description="Upload your merch menu, prints, charms, or table display (up to 30 images)."
+            maxImages={30}
+            dropzoneLabel="Drop merch & art previews here or click to browse"
+            error={errors.photos}
+            aspectRatioClass="aspect-square"
+            isEditMode={showExistingMedia}
+            existingImages={existingPhotos}
+            existingImagesLabel={loadedTemplateId ? 'Template Images' : 'Existing Images'}
+            deletedIds={deletePhotoIds}
+            onMarkDeleteExisting={markDeleteExistingPhoto}
+            onUndoDeleteExisting={undoDeleteExistingPhoto}
+            newImages={newPhotos}
+            newImagesLabel={showExistingMedia ? 'New Images to Add' : 'Selected Images'}
+            onFilesAdded={handleFilesAdded}
+            onRemoveNew={removeNewPhoto}
+            enableCaptions
+            maxCaptionLength={CAPTION_MAX_LENGTH}
+            existingCaptions={existingCaptions}
+            onExistingCaptionChange={(id, val) =>
+              setExistingCaptions((prev) => ({ ...prev, [id]: val }))
+            }
+            onNewCaptionChange={(id, val) =>
+              setNewPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, caption: val } : p)))
+            }
+          />
+        </div>
 
         {/* Save as Template option */}
         {!isEditMode && savedTemplates.length < 5 && (
-          <div className="border-ink/30 space-y-2.5 border-2 border-dashed bg-zinc-50 p-3.5 dark:border-zinc-700 dark:bg-zinc-800/40">
-            <label className="flex cursor-pointer items-center gap-2.5">
-              <input
-                type="checkbox"
-                checked={saveAsTemplate}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  setSaveAsTemplate(checked);
-                  if (checked && !saveTemplateName.trim() && name.trim()) {
-                    setSaveTemplateName(name.trim());
-                  }
-                }}
-                className="accent-accent h-4 w-4 cursor-pointer"
-              />
-              <span className="font-display text-xs tracking-wider uppercase">
-                Also save as a reusable template ({savedTemplates.length}/5 used)
-              </span>
-            </label>
-            {saveAsTemplate && (
-              <FormField
-                label="Template Name"
-                htmlFor="save-template-name"
-                required
-                count={saveTemplateName.length}
-                maxCount={40}
-              >
-                <TextInput
-                  id="save-template-name"
-                  value={saveTemplateName}
+          <div className="border-ink/25 border-t-2 border-dashed pt-6 dark:border-zinc-600">
+            <div className="border-ink/30 space-y-3 border-2 border-dashed bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/40">
+              <label className="flex cursor-pointer items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={saveAsTemplate}
                   onChange={(e) => {
-                    setSaveTemplateName(e.target.value);
-                    if (errors.save_template_name) {
-                      setErrors((prev) => ({ ...prev, save_template_name: '' }));
+                    const checked = e.target.checked;
+                    setSaveAsTemplate(checked);
+                    if (checked && !saveTemplateName.trim() && name.trim()) {
+                      setSaveTemplateName(name.trim());
                     }
                   }}
-                  placeholder="Template name (e.g., Main Merch Setup)"
-                  maxLength={40}
-                  error={errors.save_template_name}
+                  className="accent-accent h-4 w-4 cursor-pointer"
                 />
-              </FormField>
-            )}
+                <span className="font-display text-xs tracking-wider uppercase">
+                  Also save as a reusable template ({savedTemplates.length}/5 used)
+                </span>
+              </label>
+              {saveAsTemplate && (
+                <FormField
+                  label="Template Name"
+                  htmlFor="save-template-name"
+                  required
+                  count={saveTemplateName.length}
+                  maxCount={40}
+                >
+                  <TextInput
+                    id="save-template-name"
+                    value={saveTemplateName}
+                    onChange={(e) => {
+                      setSaveTemplateName(e.target.value);
+                      if (errors.save_template_name) {
+                        setErrors((prev) => ({ ...prev, save_template_name: '' }));
+                      }
+                    }}
+                    placeholder="Template name (e.g., Main Merch Setup)"
+                    maxLength={40}
+                    error={errors.save_template_name}
+                  />
+                </FormField>
+              )}
+            </div>
           </div>
         )}
 
         {/* Actions */}
         <FormActions
+          borderTop
           isSubmitting={isPending}
           submitLabel={
             isEditMode ? (

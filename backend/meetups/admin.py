@@ -156,11 +156,27 @@ class MeetupAlbumAdmin(ModelAdmin):
 
 @admin.register(MeetupPhoto)
 class MeetupPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
-    list_display = ("id", "image_preview", "album", "caption", "order", "likes_count", "created_at")
+    list_display = (
+        "id",
+        "image_preview",
+        "album",
+        "album_created_by",
+        "caption",
+        "order",
+        "likes_count",
+        "created_at",
+    )
     list_filter = ("album__meetup__convention", "album__meetup")
     search_fields = ("caption", "album__title", "album__created_by__username")
-    readonly_fields = ("image_preview", "likes_count", "created_at")
+    readonly_fields = ("image_preview", "album_created_by", "likes_count", "created_at")
     ordering = ("-created_at",)
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("album", "album__created_by")
+
+    @display(description="Created By", ordering="album__created_by__username")
+    def album_created_by(self, obj: MeetupPhoto):
+        return obj.album.created_by if obj.album_id else "—"
 
     @display(description="Preview")
     def image_preview(self, obj: MeetupPhoto):

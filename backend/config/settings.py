@@ -286,16 +286,6 @@ UNFOLD = {
                         "link": reverse_lazy("admin:meetups_meetup_changelist"),
                     },
                     {
-                        "title": "Meetup Albums",
-                        "icon": "photo_library",
-                        "link": reverse_lazy("admin:meetups_meetupalbum_changelist"),
-                    },
-                    {
-                        "title": "Meetup Photos",
-                        "icon": "photo",
-                        "link": reverse_lazy("admin:meetups_meetupphoto_changelist"),
-                    },
-                    {
                         "title": "Meetup Cover Photos",
                         "icon": "image",
                         "link": reverse_lazy("admin:meetups_meetupcoverphoto_changelist"),
@@ -304,6 +294,22 @@ UNFOLD = {
                         "title": "Meetup Settings",
                         "icon": "tune",
                         "link": reverse_lazy("admin:meetups_meetupsetting_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Albums",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Albums",
+                        "icon": "photo_library",
+                        "link": reverse_lazy("admin:meetups_meetupalbum_changelist"),
+                    },
+                    {
+                        "title": "Album Photos",
+                        "icon": "photo",
+                        "link": reverse_lazy("admin:meetups_meetupphoto_changelist"),
                     },
                 ],
             },

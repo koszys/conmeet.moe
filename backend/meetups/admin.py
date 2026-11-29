@@ -2,9 +2,11 @@ from config.admin_widgets import R2AdminMediaMixin
 from config.utils import render_admin_image_preview
 from django.contrib import admin
 from django.db.models import Count
+from django.http import HttpRequest
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import display
+from unfold.widgets import SWITCH_CLASSES
 
 from .models import (
     AlbumFavorite,
@@ -161,14 +163,16 @@ class MeetupPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
         "image_preview",
         "album",
         "album_created_by",
-        "caption",
+        "album_unmounted",
         "order",
         "likes_count",
         "created_at",
     )
-    list_filter = ("album__meetup__convention", "album__meetup")
+    list_display_links = ("id",)
+    list_editable = ("order",)
+    list_filter = ("album__unmount_album", "album__meetup__convention", "album__meetup")
     search_fields = ("caption", "album__title", "album__created_by__username")
-    readonly_fields = ("image_preview", "album_created_by", "likes_count", "created_at")
+    readonly_fields = ("image_preview", "album_created_by", "album_unmounted", "likes_count", "created_at")
     ordering = ("-created_at",)
 
     def get_queryset(self, request):
@@ -177,6 +181,63 @@ class MeetupPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
     @display(description="Created By", ordering="album__created_by__username")
     def album_created_by(self, obj: MeetupPhoto):
         return obj.album.created_by if obj.album_id else "—"
+
+    @display(description="Album Unmounted", ordering="album__unmount_album")
+    def album_unmounted(self, obj: MeetupPhoto):
+        if not obj.album_id:
+            return "—"
+        is_unmounted = bool(obj.album.unmount_album)
+        checked_attr = "checked" if is_unmounted else ""
+        initial_input = (
+            format_html(
+                '<input type="hidden" name="album_unmounted_initial" value="{}" />',
+                obj.pk,
+            )
+            if is_unmounted
+            else ""
+        )
+        return format_html(
+            '<label onclick="event.stopPropagation();" class="inline-flex items-center cursor-pointer">'
+            '<input type="hidden" name="album_unmounted_present" value="{}" />'
+            "{}"
+            '<input type="checkbox" name="album_unmounted_ids" value="{}" {} '
+            'onclick="event.stopPropagation();" '
+            'class="{}" />'
+            "</label>",
+            obj.pk,
+            initial_input,
+            obj.pk,
+            checked_attr,
+            " ".join(SWITCH_CLASSES),
+        )
+
+    def changelist_view(self, request: HttpRequest, extra_context=None):
+        if request.method == "POST" and "_save" in request.POST:
+            present_ids = {
+                int(x) for x in request.POST.getlist("album_unmounted_present") if x.isdigit()
+            }
+            initial_ids = {
+                int(x) for x in request.POST.getlist("album_unmounted_initial") if x.isdigit()
+            }
+            checked_ids = {
+                int(x) for x in request.POST.getlist("album_unmounted_ids") if x.isdigit()
+            }
+            changed_ids = {
+                pk for pk in present_ids if (pk in checked_ids) != (pk in initial_ids)
+            }
+            if changed_ids:
+                photos = MeetupPhoto.objects.filter(id__in=changed_ids).select_related("album")
+                updated_albums: dict[int, MeetupAlbum] = {}
+                for photo in photos:
+                    if photo.album_id:
+                        album = photo.album
+                        album.unmount_album = photo.id in checked_ids
+                        updated_albums[album.id] = album
+                if updated_albums:
+                    MeetupAlbum.objects.bulk_update(
+                        list(updated_albums.values()), ["unmount_album"]
+                    )
+        return super().changelist_view(request, extra_context=extra_context)
 
     @display(description="Preview")
     def image_preview(self, obj: MeetupPhoto):
@@ -191,12 +252,15 @@ class MeetupCoverPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
         "name",
         "convention",
         "is_official",
+        "unmount_comments",
+        "unmount_albums",
         "created_by",
         "created_at",
     )
     list_display_links = ("id", "name")
+    list_editable = ("unmount_comments", "unmount_albums")
     list_select_related = ("convention", "created_by")
-    list_filter = ("is_official", "convention", "created_at")
+    list_filter = ("unmount_albums", "unmount_comments", "is_official", "convention", "created_at")
     search_fields = ("name", "convention__name", "created_by__username")
     readonly_fields = ("image_preview", "created_at")
     ordering = ("-created_at",)

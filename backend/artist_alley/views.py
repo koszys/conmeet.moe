@@ -588,10 +588,17 @@ class ArtistSaveAsTemplateView(APIView):
     def post(self, request, pk: str):
         entry = get_artist_by_pk_or_slug(
             pk,
-            queryset=ArtistEntry.objects.prefetch_related("photos", "infographics"),
+            queryset=ArtistEntry.objects.select_related("convention").prefetch_related(
+                "photos", "infographics"
+            ),
         )
-        if entry.created_by_id != request.user.id:
-            raise PermissionDenied("You can only save your own artist entries as templates.")
+        if not request.user.is_staff:
+            if (
+                entry.unmount_entry
+                or entry.convention.unmount_artist_alley
+                or ArtistAlleySetting.get_settings().unmount_all_artist_alley
+            ):
+                raise Http404
 
         if ArtistTemplate.objects.filter(created_by=request.user).count() >= MAX_TEMPLATES_PER_USER:
             raise ValidationError(

@@ -342,16 +342,25 @@ def test_artist_save_entry_as_template() -> None:
     assert entry_resp.status_code == status.HTTP_201_CREATED
     entry_id = entry_resp.data["id"]
 
-    other_client = APIClient()
-    other_client.force_authenticate(user=other)
+    anon_client = APIClient()
     assert (
-        other_client.post(
+        anon_client.post(
             f"/api/v1/artist-alley/{entry_id}/save-template/",
-            data={"template_name": "Steal"},
+            data={"template_name": "Anon"},
             format="json",
         ).status_code
-        == status.HTTP_403_FORBIDDEN
+        == status.HTTP_401_UNAUTHORIZED
     )
+
+    other_client = APIClient()
+    other_client.force_authenticate(user=other)
+    other_clone = other_client.post(
+        f"/api/v1/artist-alley/{entry_id}/save-template/",
+        data={"template_name": "Inspo Setup"},
+        format="json",
+    )
+    assert other_clone.status_code == status.HTTP_201_CREATED
+    assert ArtistTemplate.objects.filter(created_by=other).count() == 1
 
     clone_resp = client.post(
         f"/api/v1/artist-alley/{entry_id}/save-template/",

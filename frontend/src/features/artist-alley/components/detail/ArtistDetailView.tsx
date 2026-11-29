@@ -213,32 +213,38 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
           Back to {artist.convention_name || formatSlugToTitle(conventionSlug)} Artist Alley
         </BackLink>
 
-        {artist.is_owner && (
+        {(user || artist.is_owner) && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsSaveTemplateOpen(true)}
-              title="Save this booth as a reusable template"
-            >
-              <BookmarkPlus className="h-4 w-4" />
-              <span className="hidden sm:inline">Save as Template</span>
-              <span className="sm:hidden">Template</span>
-            </Button>
-            <EditButton
-              variant="button"
-              onClick={() => setIsEditing(true)}
-              title="Edit Artist Booth"
-              ariaLabel="Edit Artist Booth"
-            />
-            <DeleteButton
-              variant="button"
-              colorStyle="danger-solid"
-              onClick={() => setIsDeleteOpen(true)}
-              title="Delete Artist Booth"
-              ariaLabel="Delete Artist Booth"
-            />
+            {user && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setIsSaveTemplateOpen(true)}
+                title="Save this booth as a reusable template"
+              >
+                <BookmarkPlus className="h-4 w-4" />
+                <span className="hidden sm:inline">Save as Template</span>
+                <span className="sm:hidden">Template</span>
+              </Button>
+            )}
+            {artist.is_owner && (
+              <>
+                <EditButton
+                  variant="button"
+                  onClick={() => setIsEditing(true)}
+                  title="Edit Artist Booth"
+                  ariaLabel="Edit Artist Booth"
+                />
+                <DeleteButton
+                  variant="button"
+                  colorStyle="danger-solid"
+                  onClick={() => setIsDeleteOpen(true)}
+                  title="Delete Artist Booth"
+                  ariaLabel="Delete Artist Booth"
+                />
+              </>
+            )}
           </div>
         )}
       </div>

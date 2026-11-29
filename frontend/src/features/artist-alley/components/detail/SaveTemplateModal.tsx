@@ -71,8 +71,8 @@ export function SaveTemplateModal({ artist, isOpen, onClose }: SaveTemplateModal
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <p className="text-xs text-zinc-600 dark:text-zinc-300">
-              Saves your booth name, bio, tags, social links, cover image, infographics, and merch
-              photos as a reusable template (up to 5 templates).
+              Saves this booth&apos;s name, bio, tags, social links, cover image, infographics, and
+              merch photos as a reusable template (up to 5 templates).
             </p>
 
             {error && <Alert variant="error">{error}</Alert>}

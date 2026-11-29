@@ -2,11 +2,18 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
-import type { ArtistAlleySettings, ArtistEntry, ArtistEntryDetail, ArtistFilters } from '../types';
+import type {
+  ArtistAlleySettings,
+  ArtistEntry,
+  ArtistEntryDetail,
+  ArtistFilters,
+  ArtistTemplate,
+} from '../types';
 
 export const artistKeys = {
   all: ['artist-alley'] as const,
   settings: () => [...artistKeys.all, 'settings'] as const,
+  templates: () => [...artistKeys.all, 'templates'] as const,
   lists: () => [...artistKeys.all, 'list'] as const,
   list: (conventionSlug: string, filters: ArtistFilters = {}) =>
     [...artistKeys.lists(), conventionSlug, filters] as const,
@@ -53,5 +60,15 @@ export function useArtistDetail(artistId: number | string, conventionSlug?: stri
       return api.get(`api/v1/artist-alley/${artistId}/${qs}`).json<ArtistEntryDetail>();
     },
     enabled: Boolean(artistId),
+  });
+}
+
+export function useArtistTemplates(enabled = true) {
+  return useQuery({
+    queryKey: artistKeys.templates(),
+    queryFn: async () => {
+      return api.get('api/v1/artist-alley/templates/').json<ArtistTemplate[]>();
+    },
+    enabled,
   });
 }

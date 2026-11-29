@@ -10,10 +10,32 @@ from .models import (
     ArtistFavorite,
     ArtistInfographic,
     ArtistPhoto,
+    ArtistTemplate,
+    ArtistTemplateInfographic,
+    ArtistTemplatePhoto,
 )
 
 ALLOWED_SOCIAL_KEYS = {"instagram", "twitter", "tiktok", "bluesky", "website"}
 ALLOWED_TAG_SET = set(ARTIST_TAG_CHOICES)
+
+
+def _validate_artist_tags(value) -> list[str]:
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except Exception:
+            value = [t.strip() for t in value.split(",") if t.strip()]
+    if not isinstance(value, list):
+        raise serializers.ValidationError("tags must be a list.")
+    cleaned: list[str] = []
+    seen: set[str] = set()
+    for item in value:
+        if isinstance(item, str):
+            tag = item.strip()
+            if tag in ALLOWED_TAG_SET and tag not in seen:
+                seen.add(tag)
+                cleaned.append(tag)
+    return cleaned
 
 
 class ArtistPhotoSerializer(serializers.ModelSerializer):
@@ -282,22 +304,7 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
         return super().update(instance, validated_data)
 
     def validate_tags(self, value):
-        if isinstance(value, str):
-            try:
-                value = json.loads(value)
-            except Exception:
-                value = [t.strip() for t in value.split(",") if t.strip()]
-        if not isinstance(value, list):
-            raise serializers.ValidationError("tags must be a list.")
-        cleaned: list[str] = []
-        seen: set[str] = set()
-        for item in value:
-            if isinstance(item, str):
-                tag = item.strip()
-                if tag in ALLOWED_TAG_SET and tag not in seen:
-                    seen.add(tag)
-                    cleaned.append(tag)
-        return cleaned
+        return _validate_artist_tags(value)
 
     def validate_social_links(self, value):
         return clean_social_links(value, drop_empty=True)
@@ -307,3 +314,147 @@ class ArtistAlleySettingSerializer(serializers.ModelSerializer):
     class Meta:
         model = ArtistAlleySetting
         fields = ["unmount_all_artist_alley", "updated_at"]
+
+
+class ArtistTemplatePhotoSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+    image_thumb = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ArtistTemplatePhoto
+        fields = ["id", "template", "image", "image_thumb", "caption", "order", "created_at"]
+        read_only_fields = fields
+
+    def get_image(self, obj: ArtistTemplatePhoto) -> str:
+        return obj.image.url if obj.image else ""
+
+    def get_image_thumb(self, obj: ArtistTemplatePhoto) -> str:
+        if obj.image:
+            try:
+                return obj.image_thumb.url
+            except Exception:
+                return obj.image.url
+        return ""
+
+
+class ArtistTemplateInfographicSerializer(serializers.ModelSerializer):
+    image = serializers.SerializerMethodField()
+    image_thumb = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ArtistTemplateInfographic
+        fields = ["id", "template", "image", "image_thumb", "order", "created_at"]
+        read_only_fields = fields
+
+    def get_image(self, obj: ArtistTemplateInfographic) -> str:
+        return obj.image.url if obj.image else ""
+
+    def get_image_thumb(self, obj: ArtistTemplateInfographic) -> str:
+        if obj.image:
+            try:
+                return obj.image_thumb.url
+            except Exception:
+                return obj.image.url
+        return ""
+
+
+class ArtistTemplateSerializer(serializers.ModelSerializer):
+    cover_image = serializers.SerializerMethodField()
+    cover_image_thumb = serializers.SerializerMethodField()
+    photos = serializers.SerializerMethodField()
+    infographics = serializers.SerializerMethodField()
+    photos_count = serializers.SerializerMethodField()
+    infographics_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ArtistTemplate
+        fields = [
+            "id",
+            "template_name",
+            "name",
+            "description",
+            "tags",
+            "social_links",
+            "cover_image",
+            "cover_image_thumb",
+            "cover_layout",
+            "photos",
+            "infographics",
+            "photos_count",
+            "infographics_count",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = fields
+
+    def get_cover_image(self, obj: ArtistTemplate) -> str | None:
+        return obj.cover_image.url if obj.cover_image else None
+
+    def get_cover_image_thumb(self, obj: ArtistTemplate) -> str | None:
+        if obj.cover_image:
+            try:
+                return obj.cover_image_thumb.url
+            except Exception:
+                return obj.cover_image.url
+        return None
+
+    def get_photos(self, obj: ArtistTemplate):
+        qs = obj.photos.all().order_by("order", "id")
+        return ArtistTemplatePhotoSerializer(qs, many=True, context=self.context).data
+
+    def get_infographics(self, obj: ArtistTemplate):
+        qs = obj.infographics.all().order_by("order", "id")
+        return ArtistTemplateInfographicSerializer(qs, many=True, context=self.context).data
+
+    def get_photos_count(self, obj: ArtistTemplate) -> int:
+        return obj.photos.count()
+
+    def get_infographics_count(self, obj: ArtistTemplate) -> int:
+        return obj.infographics.count()
+
+
+class ArtistTemplateCreateUpdateSerializer(serializers.ModelSerializer):
+    template_name = serializers.CharField(max_length=80, required=True, allow_blank=False)
+    name = serializers.CharField(max_length=120, required=True, allow_blank=False)
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+    tags = serializers.JSONField(required=False, default=list)
+    social_links = serializers.JSONField(required=False, default=dict)
+    cover_image = serializers.ImageField(required=False, allow_null=True)
+    clear_cover_image = serializers.BooleanField(write_only=True, required=False, default=False)
+
+    class Meta:
+        model = ArtistTemplate
+        fields = [
+            "id",
+            "template_name",
+            "name",
+            "description",
+            "tags",
+            "social_links",
+            "cover_image",
+            "cover_layout",
+            "clear_cover_image",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = ["id", "created_at", "updated_at"]
+
+    def create(self, validated_data):
+        validated_data.pop("clear_cover_image", None)
+        cover_image = validated_data.pop("cover_image", None)
+        instance = super().create(validated_data)
+        if cover_image is not None:
+            instance.cover_image = cover_image
+            instance.save(update_fields=["cover_image"])
+        return instance
+
+    def update(self, instance: ArtistTemplate, validated_data):
+        if validated_data.pop("clear_cover_image", False):
+            instance.cover_image = None
+        return super().update(instance, validated_data)
+
+    def validate_tags(self, value):
+        return _validate_artist_tags(value)
+
+    def validate_social_links(self, value):
+        return clean_social_links(value, drop_empty=True)

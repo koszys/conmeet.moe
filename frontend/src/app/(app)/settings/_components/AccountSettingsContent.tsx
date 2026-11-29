@@ -9,6 +9,7 @@ import {
   useUnlinkProvider,
   useUpdateProfile,
 } from '@/features/auth';
+import { ArtistTemplatesSection } from '@/features/artist-alley';
 import { OAUTH_PROVIDERS } from '@/shared/components/brand/OAuthProviders';
 import { SpinBackdrop } from '@/shared/components/miku';
 import {
@@ -585,6 +586,8 @@ export function AccountSettingsContent() {
           email addresses here.
         </p>
       </section>
+
+      <ArtistTemplatesSection />
     </main>
   );
 }

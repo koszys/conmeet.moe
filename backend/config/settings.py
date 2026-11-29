@@ -364,6 +364,11 @@ UNFOLD = {
                         "link": reverse_lazy("admin:artist_alley_artistinfographic_changelist"),
                     },
                     {
+                        "title": "Artist Templates",
+                        "icon": "bookmark_added",
+                        "link": reverse_lazy("admin:artist_alley_artisttemplate_changelist"),
+                    },
+                    {
                         "title": "Artist Alley Settings",
                         "icon": "tune",
                         "link": reverse_lazy("admin:artist_alley_artistalleysetting_changelist"),

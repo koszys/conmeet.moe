@@ -1,9 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { Camera, User } from 'lucide-react';
+import { Camera } from 'lucide-react';
 import { useAuth } from '@/features/auth';
-import { Badge, BookmarkButton, LikeButton, PhotoCollagePreview } from '@/shared/components/ui';
+import {
+  Badge,
+  BookmarkButton,
+  CreatorCredit,
+  LikeButton,
+  PhotoCollagePreview,
+} from '@/shared/components/ui';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { useToggleFavoriteAlbum, useToggleLikeAlbum } from '../../../api';
 import type { MeetupAlbum } from '../../../types';
@@ -89,15 +95,13 @@ export function AlbumCard({ album, conventionSlug, meetupId }: AlbumCardProps) {
         )}
 
         {/* Creator */}
-        <div className="mt-2 mb-2.5 flex items-center gap-1.5 text-[11px] text-zinc-500 sm:mt-2.5 sm:mb-3 dark:text-zinc-300">
-          <User className="h-3 w-3 shrink-0 text-zinc-500 dark:text-zinc-300" />
-          <span className="truncate">
-            Photos by{' '}
-            <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
-              @{album.created_by_name || 'Attendee'}
-            </strong>
-          </span>
-        </div>
+        <CreatorCredit
+          show={true}
+          name={album.created_by_name}
+          fallback="Attendee"
+          prefix="Photos by"
+          className="mt-2 mb-2.5 sm:mt-2.5 sm:mb-3"
+        />
 
         {/* Actions */}
         <div className="pointer-events-auto relative z-10 mt-auto flex items-center justify-between border-t border-zinc-200 pt-2.5 sm:pt-3 dark:border-zinc-800">

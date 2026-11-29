@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Clock, MapPin, User as UserIcon } from 'lucide-react';
+import { Clock, MapPin } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
 import {
   BackLink,
@@ -12,6 +12,7 @@ import {
   BookmarkButton,
   CONBLOCK_PRIMARY,
   CopyLinkButton,
+  CreatorCredit,
   DeleteButton,
   EditButton,
   EmptyState,
@@ -59,10 +60,13 @@ function ArtistHeaderDetails({
         </h1>
 
         <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-200">
-          <span className="inline-flex items-center gap-1.5">
-            <UserIcon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
-            <span>@{artist.created_by_name || 'Artist'}</span>
-          </span>
+          <CreatorCredit
+            show={false}
+            name={artist.created_by_name}
+            fallback="Artist"
+            prefix=""
+            size="sm"
+          />
           <span className="inline-flex items-center gap-1.5">
             <Clock className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
             <span>

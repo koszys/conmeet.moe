@@ -178,6 +178,7 @@ export function SocialBadge({
   const Icon = config.icon;
   const href = config.getUrl(value);
   const displayLabel = label || config.formatLabel(value);
+  const truncatedLabel = displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}…` : displayLabel;
 
   return (
     <a
@@ -201,7 +202,9 @@ export function SocialBadge({
       )}
     >
       <Icon className={cn(size === 'xs' ? 'h-3 w-3' : 'h-3.5 w-3.5', 'shrink-0')} />
-      <span className={iconOnlyOnMobile ? 'hidden sm:inline' : undefined}>{displayLabel}</span>
+      <span className={cn('truncate', iconOnlyOnMobile && 'hidden sm:inline')}>
+        {truncatedLabel}
+      </span>
     </a>
   );
 }

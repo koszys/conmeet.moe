@@ -399,3 +399,11 @@ class MeetupSetting(models.Model):
         obj, _ = cls.objects.get_or_create(id=1)
         return obj
 
+
+class MeetupCoverPhoto(Meetup):
+    class Meta:
+        proxy = True
+        ordering = ["-created_at"]
+        verbose_name = "Meetup Cover Photo"
+        verbose_name_plural = "Meetup Cover Photos"
+

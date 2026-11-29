@@ -12,6 +12,7 @@ from .models import (
     Going,
     Meetup,
     MeetupAlbum,
+    MeetupCoverPhoto,
     MeetupPhoto,
     MeetupSetting,
     PhotoLike,
@@ -49,6 +50,7 @@ class MeetupSettingAdmin(ModelAdmin):
 @admin.register(Meetup)
 class MeetupAdmin(R2AdminMediaMixin, ModelAdmin):
     list_display = (
+        "image_preview",
         "name",
         "slug",
         "convention",
@@ -58,6 +60,7 @@ class MeetupAdmin(R2AdminMediaMixin, ModelAdmin):
         "unmount_albums",
         "going_count",
     )
+    list_display_links = ("name",)
     list_filter = ("is_official", "unmount_comments", "unmount_albums", "convention")
     search_fields = ("name", "slug", "location", "convention__name")
     list_editable = ("is_official", "unmount_comments", "unmount_albums")
@@ -99,9 +102,7 @@ class MeetupAdmin(R2AdminMediaMixin, ModelAdmin):
 
     @display(description="Image")
     def image_preview(self, obj: Meetup):
-        if obj.image:
-            return format_html('<img src="{}" width="200" class="rounded" />', obj.image_thumb.url)
-        return "-"
+        return render_admin_image_preview(obj.image, obj.image_thumb, size=80)
 
 
 @admin.register(Going)
@@ -159,9 +160,44 @@ class MeetupPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
     list_filter = ("album__meetup__convention", "album__meetup")
     search_fields = ("caption", "album__title", "album__created_by__username")
     readonly_fields = ("image_preview", "likes_count", "created_at")
+    ordering = ("-created_at",)
 
     @display(description="Preview")
     def image_preview(self, obj: MeetupPhoto):
+        return render_admin_image_preview(obj.image, obj.image_thumb, size=100)
+
+
+@admin.register(MeetupCoverPhoto)
+class MeetupCoverPhotoAdmin(R2AdminMediaMixin, ModelAdmin):
+    list_display = (
+        "id",
+        "image_preview",
+        "name",
+        "convention",
+        "is_official",
+        "created_by",
+        "created_at",
+    )
+    list_display_links = ("id", "name")
+    list_select_related = ("convention", "created_by")
+    list_filter = ("is_official", "convention", "created_at")
+    search_fields = ("name", "convention__name", "created_by__username")
+    readonly_fields = ("image_preview", "created_at")
+    ordering = ("-created_at",)
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .filter(image__isnull=False)
+            .exclude(image="")
+        )
+
+    def has_add_permission(self, request):
+        return False
+
+    @display(description="Preview")
+    def image_preview(self, obj: MeetupCoverPhoto):
         return render_admin_image_preview(obj.image, obj.image_thumb, size=100)
 
 

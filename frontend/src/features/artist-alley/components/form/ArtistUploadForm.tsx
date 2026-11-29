@@ -2,31 +2,44 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Edit3, Palette } from 'lucide-react';
+import { BookmarkPlus, Check, Edit3, Palette, X } from 'lucide-react';
 import {
   Alert,
   BackLink,
-  CharCounter,
+  Button,
   CONBLOCK,
   FormActions,
+  FormField,
   ImageUpload,
   MultiImageUploadSection,
   SocialLinksField,
   TextArea,
   TextInput,
 } from '@/shared/components/ui';
+import { api } from '@/shared/lib/api';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { cn } from '@/shared/lib/utils';
 import { formatSlugToTitle } from '@/features/conventions';
 import { useConvention } from '@/features/conventions/data/api';
-import { useArtistAlleySettings, useCreateArtist, useUpdateArtist } from '../../api';
+import {
+  artistKeys,
+  useArtistAlleySettings,
+  useArtistTemplates,
+  useCreateArtist,
+  useUpdateArtist,
+} from '../../api';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ARTIST_TAGS,
   type ArtistEntryDetail,
   type ArtistInfographic,
   type ArtistPhoto,
+  type ArtistTemplate,
+  type ArtistTemplateInfographic,
+  type ArtistTemplatePhoto,
   type SocialLinks,
 } from '../../types';
+import { TemplateSummaryCard } from '../templates';
 
 export interface ArtistUploadFormProps {
   conventionSlug: string;
@@ -51,9 +64,12 @@ export function ArtistUploadForm({
   onCancel,
 }: ArtistUploadFormProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { data: convention } = useConvention(conventionSlug);
   const { data: settings } = useArtistAlleySettings();
   const isEditMode = Boolean(initialData);
+  const { data: savedTemplates = [] } = useArtistTemplates(!isEditMode);
+
   const isUnmounted =
     !isEditMode &&
     (Boolean(convention?.unmount_artist_alley) || Boolean(settings?.unmount_all_artist_alley));
@@ -62,6 +78,10 @@ export function ArtistUploadForm({
   const updateMutation = useUpdateArtist(initialData?.id ?? 0);
 
   // Form State
+  const [loadedTemplateId, setLoadedTemplateId] = useState<number | null>(null);
+  const [saveAsTemplate, setSaveAsTemplate] = useState(false);
+  const [saveTemplateName, setSaveTemplateName] = useState('');
+
   const [name, setName] = useState(initialData?.name || '');
   const [tableNumber, setTableNumber] = useState(initialData?.table_number || '');
   const [location, setLocation] = useState(initialData?.location || '');
@@ -74,11 +94,15 @@ export function ArtistUploadForm({
     initialData?.cover_layout || 'banner'
   );
   const [clearCoverImage, setClearCoverImage] = useState(false);
-  const [existingInfographics] = useState<ArtistInfographic[]>(initialData?.infographics || []);
+  const [existingInfographics, setExistingInfographics] = useState<
+    Array<ArtistInfographic | ArtistTemplateInfographic>
+  >(initialData?.infographics || []);
   const [clearLegacyInfographic, setClearLegacyInfographic] = useState(false);
   const [deleteInfographicIds, setDeleteInfographicIds] = useState<Set<number>>(new Set());
   const [newInfographics, setNewInfographics] = useState<NewPhotoItem[]>([]);
-  const [existingPhotos] = useState<ArtistPhoto[]>(initialData?.photos || []);
+  const [existingPhotos, setExistingPhotos] = useState<Array<ArtistPhoto | ArtistTemplatePhoto>>(
+    initialData?.photos || []
+  );
   const [existingCaptions, setExistingCaptions] = useState<Record<number, string>>(() => {
     const map: Record<number, string> = {};
     for (const p of initialData?.photos || []) {
@@ -244,6 +268,45 @@ export function ArtistUploadForm({
     });
   };
 
+  const handleApplyTemplate = (tpl: ArtistTemplate) => {
+    setLoadedTemplateId(tpl.id);
+    setName(tpl.name);
+    setDescription(tpl.description || '');
+    setTags(tpl.tags || []);
+    setSocialLinks(tpl.social_links || {});
+    setCoverLayout(tpl.cover_layout || 'banner');
+    setCoverFile(null);
+    setCoverPreview(tpl.cover_image || null);
+    setClearCoverImage(false);
+    setExistingInfographics(tpl.infographics || []);
+    setDeleteInfographicIds(new Set());
+    setExistingPhotos(tpl.photos || []);
+    const caps: Record<number, string> = {};
+    for (const p of tpl.photos || []) {
+      caps[p.id] = p.caption || '';
+    }
+    setExistingCaptions(caps);
+    setDeletePhotoIds(new Set());
+    setErrors({});
+  };
+
+  const handleClearTemplate = () => {
+    setLoadedTemplateId(null);
+    setName('');
+    setDescription('');
+    setTags([]);
+    setSocialLinks({});
+    setCoverLayout('banner');
+    setCoverFile(null);
+    setCoverPreview(null);
+    setClearCoverImage(false);
+    setExistingInfographics([]);
+    setDeleteInfographicIds(new Set());
+    setExistingPhotos([]);
+    setExistingCaptions({});
+    setDeletePhotoIds(new Set());
+  };
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setServerError(null);
@@ -251,6 +314,11 @@ export function ArtistUploadForm({
     const nextErrors: Record<string, string> = {};
     if (!name.trim()) {
       nextErrors.name = 'Artist or circle name is required.';
+    }
+    if (!isEditMode && saveAsTemplate && !saveTemplateName.trim()) {
+      nextErrors.save_template_name = 'Please enter a name for the template.';
+    } else if (!isEditMode && saveAsTemplate && saveTemplateName.trim().length > 40) {
+      nextErrors.save_template_name = 'Template name must be 40 characters or fewer.';
     }
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
@@ -284,17 +352,31 @@ export function ArtistUploadForm({
       });
     }
 
+    const trimmedCaptions: Record<string, string> = {};
+    for (const p of existingPhotos) {
+      if (!deletePhotoIds.has(p.id)) {
+        trimmedCaptions[String(p.id)] = (existingCaptions[p.id] ?? '').trim();
+      }
+    }
+
     if (isEditMode) {
       if (deletePhotoIds.size > 0) {
         formData.append('delete_photo_ids', Array.from(deletePhotoIds).join(','));
       }
-      const trimmedCaptions: Record<string, string> = {};
-      for (const p of existingPhotos) {
-        if (!deletePhotoIds.has(p.id)) {
-          trimmedCaptions[String(p.id)] = (existingCaptions[p.id] ?? '').trim();
-        }
-      }
       formData.append('existing_captions', JSON.stringify(trimmedCaptions));
+    } else if (loadedTemplateId) {
+      formData.append('template_id', String(loadedTemplateId));
+      formData.append(
+        'template_keep_cover',
+        String(!clearCoverImage && !coverFile && Boolean(coverPreview))
+      );
+      const keptInfoIds = existingInfographics
+        .filter((i) => !deleteInfographicIds.has(i.id))
+        .map((i) => i.id);
+      formData.append('template_infographic_ids', keptInfoIds.join(','));
+      const keptPhotoIds = existingPhotos.filter((p) => !deletePhotoIds.has(p.id)).map((p) => p.id);
+      formData.append('template_photo_ids', keptPhotoIds.join(','));
+      formData.append('template_photo_captions', JSON.stringify(trimmedCaptions));
     }
 
     if (newPhotos.length > 0) {
@@ -305,20 +387,26 @@ export function ArtistUploadForm({
     }
 
     try {
+      let savedEntry: ArtistEntryDetail | { id: number; slug?: string };
       if (isEditMode && initialData) {
-        const updated = await updateMutation.mutateAsync(formData);
-        if (onSuccess) {
-          onSuccess();
-        } else {
-          router.push(`${alleyHref}/${updated.slug || initialData.slug || initialData.id}`);
-        }
+        savedEntry = await updateMutation.mutateAsync(formData);
       } else {
-        const created = await createMutation.mutateAsync(formData);
-        if (onSuccess) {
-          onSuccess();
-        } else {
-          router.push(`${alleyHref}/${created.slug || created.id}`);
-        }
+        savedEntry = await createMutation.mutateAsync(formData);
+      }
+
+      if (!isEditMode && saveAsTemplate && savedEntry.id) {
+        await api.post(`api/v1/artist-alley/${savedEntry.id}/save-template/`, {
+          json: { template_name: saveTemplateName.trim() || name.trim() },
+        });
+        queryClient.invalidateQueries({ queryKey: artistKeys.templates() });
+      }
+
+      if (onSuccess) {
+        onSuccess();
+      } else {
+        const targetSlug =
+          savedEntry.slug || (isEditMode ? initialData?.slug || initialData?.id : savedEntry.id);
+        router.push(`${alleyHref}/${targetSlug}`);
       }
     } catch (err) {
       const parsed = await parseApiFieldErrors(err, 'Failed to save artist booth.');
@@ -341,6 +429,7 @@ export function ArtistUploadForm({
   }
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+  const showExistingMedia = isEditMode || Boolean(loadedTemplateId);
 
   return (
     <div className={cn('space-y-6', !isEditMode && 'mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8')}>
@@ -389,17 +478,66 @@ export function ArtistUploadForm({
           </p>
         </div>
 
+        {/* Load from Saved Template (Create Entry Mode) */}
+        {!isEditMode && savedTemplates.length > 0 && (
+          <div className="border-ink space-y-3 border-2 bg-zinc-50 p-4 shadow-[3px_3px_0_var(--ink)] dark:bg-zinc-800/50">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <BookmarkPlus className="text-accent dark:text-accent-soft h-4 w-4" />
+                  <span className="font-display text-xs font-bold tracking-wider uppercase">
+                    Load from Template
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-300">
+                  Click a saved template to prefill your studio details, socials, and merch images.
+                </p>
+              </div>
+              {loadedTemplateId && (
+                <Button type="button" variant="secondary" size="sm" onClick={handleClearTemplate}>
+                  <X className="h-3.5 w-3.5" />
+                  <span>Clear</span>
+                </Button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {savedTemplates.map((tpl) => {
+                const isSelected = loadedTemplateId === tpl.id;
+                return (
+                  <TemplateSummaryCard
+                    key={tpl.id}
+                    template={tpl}
+                    compact
+                    isSelected={isSelected}
+                    onClick={() => handleApplyTemplate(tpl)}
+                    badge={
+                      isSelected ? (
+                        <span className="bg-accent text-ink inline-flex shrink-0 items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-bold uppercase">
+                          <Check className="h-3 w-3 stroke-3" />
+                          Applied
+                        </span>
+                      ) : undefined
+                    }
+                  />
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {serverError && <Alert variant="error">{serverError}</Alert>}
 
         {/* Artist Name + Table + Hall */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="artist-name"
-              className="font-display block text-xs tracking-wider uppercase"
-            >
-              Artist / Circle Name <span className="text-red-500">*</span>
-            </label>
+          <FormField
+            label="Artist / Circle Name"
+            htmlFor="artist-name"
+            required
+            count={name.length}
+            maxCount={30}
+            className="sm:col-span-2"
+          >
             <TextInput
               id="artist-name"
               value={name}
@@ -408,45 +546,40 @@ export function ArtistUploadForm({
                 if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
               }}
               placeholder="e.g., Miku Studio"
-              maxLength={120}
+              maxLength={30}
               error={errors.name}
-              wrapperClassName="mt-1.5"
             />
-          </div>
+          </FormField>
 
-          <div>
-            <label
-              htmlFor="artist-table"
-              className="font-display block text-xs tracking-wider uppercase"
-            >
-              Booth Number
-            </label>
+          <FormField
+            label="Booth Number"
+            htmlFor="artist-table"
+            count={tableNumber.length}
+            maxCount={15}
+          >
             <TextInput
               id="artist-table"
               value={tableNumber}
               onChange={(e) => setTableNumber(e.target.value)}
               placeholder="e.g., A-12"
-              maxLength={40}
-              wrapperClassName="mt-1.5"
+              maxLength={15}
             />
-          </div>
+          </FormField>
 
-          <div>
-            <label
-              htmlFor="artist-location"
-              className="font-display block text-xs tracking-wider uppercase"
-            >
-              Hall / Row Location
-            </label>
+          <FormField
+            label="Hall / Row Location"
+            htmlFor="artist-location"
+            count={location.length}
+            maxCount={15}
+          >
             <TextInput
               id="artist-location"
               value={location}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g., Hall B, Row 4"
-              maxLength={120}
-              wrapperClassName="mt-1.5"
+              maxLength={15}
             />
-          </div>
+          </FormField>
         </div>
 
         {/* Tags */}
@@ -481,16 +614,12 @@ export function ArtistUploadForm({
         </div>
 
         {/* Description */}
-        <div>
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="artist-description"
-              className="font-display block text-xs tracking-wider uppercase"
-            >
-              Description / Merch Menu Notes
-            </label>
-            <CharCounter current={description.length} max={1000} />
-          </div>
+        <FormField
+          label="Description / Merch Menu Notes"
+          htmlFor="artist-description"
+          count={description.length}
+          maxCount={1000}
+        >
           <TextArea
             id="artist-description"
             value={description}
@@ -498,9 +627,8 @@ export function ArtistUploadForm({
             placeholder="Tell attendees what you're selling, commission info, or booth specials..."
             rows={4}
             maxLength={1000}
-            className="mt-1.5"
           />
-        </div>
+        </FormField>
 
         {/* Social Links */}
         <SocialLinksField
@@ -522,10 +650,19 @@ export function ArtistUploadForm({
             aspectRatioClass={
               coverLayout === 'poster' ? 'aspect-[3/4] max-w-xs' : 'aspect-[16/10] max-w-md'
             }
-            canUndoRemove={Boolean(isEditMode && initialData?.cover_image && clearCoverImage)}
+            canUndoRemove={Boolean(
+              showExistingMedia &&
+              (initialData?.cover_image ||
+                savedTemplates.find((t) => t.id === loadedTemplateId)?.cover_image) &&
+              clearCoverImage
+            )}
             onUndoRemove={() => {
               setClearCoverImage(false);
-              setCoverPreview(initialData?.cover_image || null);
+              const origCover =
+                initialData?.cover_image ||
+                savedTemplates.find((t) => t.id === loadedTemplateId)?.cover_image ||
+                null;
+              setCoverPreview(origCover);
               setCoverLayout(initialData?.cover_layout || 'banner');
             }}
             onFileSelect={(file) => {
@@ -541,7 +678,11 @@ export function ArtistUploadForm({
                 URL.revokeObjectURL(coverPreview);
               }
               setCoverFile(null);
-              if (isEditMode && initialData?.cover_image) {
+              if (
+                showExistingMedia &&
+                (initialData?.cover_image ||
+                  savedTemplates.find((t) => t.id === loadedTemplateId)?.cover_image)
+              ) {
                 setClearCoverImage(true);
               } else {
                 setCoverPreview(null);
@@ -610,7 +751,7 @@ export function ArtistUploadForm({
           dropzoneLabel="Drop merch infographics here or click to browse"
           error={errors.infographics}
           aspectRatioClass="aspect-[3/4]"
-          isEditMode={isEditMode}
+          isEditMode={showExistingMedia}
           existingImages={[
             ...(initialData?.infographic_image
               ? [
@@ -623,7 +764,7 @@ export function ArtistUploadForm({
               : []),
             ...existingInfographics,
           ]}
-          existingImagesLabel="Existing Infographics"
+          existingImagesLabel={loadedTemplateId ? 'Template Infographics' : 'Existing Infographics'}
           deletedIds={new Set([...deleteInfographicIds, ...(clearLegacyInfographic ? [-1] : [])])}
           onMarkDeleteExisting={(id) => {
             if (id === -1) setClearLegacyInfographic(true);
@@ -634,7 +775,7 @@ export function ArtistUploadForm({
             else undoDeleteExistingInfographic(id);
           }}
           newImages={newInfographics}
-          newImagesLabel={isEditMode ? 'New Infographics to Add' : 'Selected Infographics'}
+          newImagesLabel={showExistingMedia ? 'New Infographics to Add' : 'Selected Infographics'}
           onFilesAdded={handleInfographicsAdded}
           onRemoveNew={removeNewInfographic}
         />
@@ -647,14 +788,14 @@ export function ArtistUploadForm({
           dropzoneLabel="Drop merch & art previews here or click to browse"
           error={errors.photos}
           aspectRatioClass="aspect-square"
-          isEditMode={isEditMode}
+          isEditMode={showExistingMedia}
           existingImages={existingPhotos}
-          existingImagesLabel="Existing Images"
+          existingImagesLabel={loadedTemplateId ? 'Template Images' : 'Existing Images'}
           deletedIds={deletePhotoIds}
           onMarkDeleteExisting={markDeleteExistingPhoto}
           onUndoDeleteExisting={undoDeleteExistingPhoto}
           newImages={newPhotos}
-          newImagesLabel={isEditMode ? 'New Images to Add' : 'Selected Images'}
+          newImagesLabel={showExistingMedia ? 'New Images to Add' : 'Selected Images'}
           onFilesAdded={handleFilesAdded}
           onRemoveNew={removeNewPhoto}
           enableCaptions
@@ -667,6 +808,52 @@ export function ArtistUploadForm({
             setNewPhotos((prev) => prev.map((p) => (p.id === id ? { ...p, caption: val } : p)))
           }
         />
+
+        {/* Save as Template option */}
+        {!isEditMode && savedTemplates.length < 5 && (
+          <div className="border-ink/30 space-y-2.5 border-2 border-dashed bg-zinc-50 p-3.5 dark:border-zinc-700 dark:bg-zinc-800/40">
+            <label className="flex cursor-pointer items-center gap-2.5">
+              <input
+                type="checkbox"
+                checked={saveAsTemplate}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setSaveAsTemplate(checked);
+                  if (checked && !saveTemplateName.trim() && name.trim()) {
+                    setSaveTemplateName(name.trim());
+                  }
+                }}
+                className="accent-accent h-4 w-4 cursor-pointer"
+              />
+              <span className="font-display text-xs tracking-wider uppercase">
+                Also save as a reusable template ({savedTemplates.length}/5 used)
+              </span>
+            </label>
+            {saveAsTemplate && (
+              <FormField
+                label="Template Name"
+                htmlFor="save-template-name"
+                required
+                count={saveTemplateName.length}
+                maxCount={40}
+              >
+                <TextInput
+                  id="save-template-name"
+                  value={saveTemplateName}
+                  onChange={(e) => {
+                    setSaveTemplateName(e.target.value);
+                    if (errors.save_template_name) {
+                      setErrors((prev) => ({ ...prev, save_template_name: '' }));
+                    }
+                  }}
+                  placeholder="Template name (e.g., Main Merch Setup)"
+                  maxLength={40}
+                  error={errors.save_template_name}
+                />
+              </FormField>
+            )}
+          </div>
+        )}
 
         {/* Actions */}
         <FormActions

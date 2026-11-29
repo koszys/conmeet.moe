@@ -93,3 +93,40 @@ export interface ArtistAlleySettings {
   unmount_all_artist_alley: boolean;
   updated_at?: string;
 }
+
+export interface ArtistTemplatePhoto {
+  id: number;
+  template: number;
+  image: string;
+  image_thumb: string;
+  caption: string;
+  order: number;
+  created_at: string;
+}
+
+export interface ArtistTemplateInfographic {
+  id: number;
+  template: number;
+  image: string;
+  image_thumb: string;
+  order: number;
+  created_at: string;
+}
+
+export interface ArtistTemplate {
+  id: number;
+  template_name: string;
+  name: string;
+  description: string;
+  tags: string[];
+  social_links: SocialLinks;
+  cover_image: string | null;
+  cover_image_thumb: string | null;
+  cover_layout: ArtistCoverLayout;
+  photos: ArtistTemplatePhoto[];
+  infographics: ArtistTemplateInfographic[];
+  photos_count: number;
+  infographics_count: number;
+  created_at: string;
+  updated_at: string;
+}

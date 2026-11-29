@@ -3,7 +3,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
 import { artistKeys } from './queries';
-import type { ArtistEntry, ArtistEntryDetail, ArtistFavoriteToggleResponse } from '../types';
+import type {
+  ArtistEntry,
+  ArtistEntryDetail,
+  ArtistFavoriteToggleResponse,
+  ArtistTemplate,
+} from '../types';
 
 export function useCreateArtist(conventionSlug: string) {
   const queryClient = useQueryClient();
@@ -89,6 +94,64 @@ export function useToggleFavoriteArtist() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: artistKeys.all });
+    },
+  });
+}
+
+export function useCreateArtistTemplate() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      return api.post('api/v1/artist-alley/templates/', { body: formData }).json<ArtistTemplate>();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: artistKeys.templates() });
+    },
+  });
+}
+
+export function useUpdateArtistTemplate(templateId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (formData: FormData) => {
+      return api
+        .patch(`api/v1/artist-alley/templates/${templateId}/`, { body: formData })
+        .json<ArtistTemplate>();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: artistKeys.templates() });
+    },
+  });
+}
+
+export function useDeleteArtistTemplate() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (templateId: number) => {
+      await api.delete(`api/v1/artist-alley/templates/${templateId}/`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: artistKeys.templates() });
+    },
+  });
+}
+
+export function useSaveEntryAsTemplate(artistId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (templateName: string) => {
+      return api
+        .post(`api/v1/artist-alley/${artistId}/save-template/`, {
+          json: { template_name: templateName },
+        })
+        .json<ArtistTemplate>();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: artistKeys.templates() });
     },
   });
 }

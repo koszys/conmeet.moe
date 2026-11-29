@@ -8,6 +8,7 @@ from artist_alley.models import (
     ArtistEntry,
     ArtistFavorite,
     ArtistPhoto,
+    ArtistTemplate,
 )
 from comments.models import Comment, CommentSetting
 from conventions.models import Convention
@@ -228,3 +229,147 @@ def test_artist_comments_and_guest_sync() -> None:
     assert sync_resp.status_code == status.HTTP_200_OK
     assert sync_resp.data["added_artists"] == 1
     assert ArtistFavorite.objects.filter(user=commenter, artist=entry).exists()
+
+
+def test_artist_templates_crud_limit_and_apply() -> None:
+    owner = _make_user("tpl_owner")
+    other = _make_user("tpl_other")
+    con = _make_convention("con-tpl")
+
+    client = APIClient()
+    client.force_authenticate(user=owner)
+
+    # Create template with cover, infographic, and 2 photos
+    create_resp = client.post(
+        "/api/v1/artist-alley/templates/",
+        data={
+            "template_name": "Main Setup",
+            "name": "Miku Studio",
+            "description": "Prints and charms",
+            "tags": '["Prints", "Charms"]',
+            "social_links": '{"website": "https://miku.example.com"}',
+            "cover_layout": "poster",
+            "cover_image": _make_test_image("cover.png"),
+            "infographics": [_make_test_image("info1.png")],
+            "photos": [_make_test_image("p1.png"), _make_test_image("p2.png")],
+            "captions": '["Keychain", "Print"]',
+        },
+        format="multipart",
+    )
+    assert create_resp.status_code == status.HTTP_201_CREATED
+    tpl_id = create_resp.data["id"]
+    assert create_resp.data["template_name"] == "Main Setup"
+    assert create_resp.data["photos_count"] == 2
+    assert create_resp.data["infographics_count"] == 1
+    assert create_resp.data["cover_image"] is not None
+
+    photo_ids = [p["id"] for p in create_resp.data["photos"]]
+    info_ids = [i["id"] for i in create_resp.data["infographics"]]
+
+    # Other user cannot read/modify/delete
+    other_client = APIClient()
+    other_client.force_authenticate(user=other)
+    assert other_client.get(f"/api/v1/artist-alley/templates/{tpl_id}/").status_code == 404
+
+    # Apply template when creating a new convention entry (keeping only photo[0] with updated caption)
+    entry_resp = client.post(
+        f"/api/v1/conventions/{con.slug}/artist-alley/",
+        data={
+            "name": "Miku Studio",
+            "table_number": "A-12",
+            "location": "Hall B",
+            "description": "Prints and charms",
+            "tags": '["Prints", "Charms"]',
+            "cover_layout": "poster",
+            "template_id": str(tpl_id),
+            "template_keep_cover": "true",
+            "template_infographic_ids": str(info_ids[0]),
+            "template_photo_ids": str(photo_ids[0]),
+            "template_photo_captions": f'{{"{photo_ids[0]}": "Updated Keychain"}}',
+        },
+        format="multipart",
+    )
+    assert entry_resp.status_code == status.HTTP_201_CREATED
+    new_entry = ArtistEntry.objects.get(id=entry_resp.data["id"])
+    assert bool(new_entry.cover_image)
+    assert new_entry.infographics.count() == 1
+    assert new_entry.photos.count() == 1
+    assert new_entry.photos.first().caption == "Updated Keychain"
+
+    # Enforce max 5 templates per user
+    for i in range(2, 6):
+        r = client.post(
+            "/api/v1/artist-alley/templates/",
+            data={"template_name": f"Tpl {i}", "name": f"Studio {i}"},
+            format="multipart",
+        )
+        assert r.status_code == status.HTTP_201_CREATED
+
+    sixth = client.post(
+        "/api/v1/artist-alley/templates/",
+        data={"template_name": "Tpl 6", "name": "Studio 6"},
+        format="multipart",
+    )
+    assert sixth.status_code == status.HTTP_400_BAD_REQUEST
+
+    # Delete one template
+    del_resp = client.delete(f"/api/v1/artist-alley/templates/{tpl_id}/")
+    assert del_resp.status_code == status.HTTP_204_NO_CONTENT
+    assert ArtistTemplate.objects.filter(created_by=owner).count() == 4
+
+
+def test_artist_save_entry_as_template() -> None:
+    owner = _make_user("entry_owner")
+    other = _make_user("entry_other")
+    con = _make_convention("con-clone")
+
+    client = APIClient()
+    client.force_authenticate(user=owner)
+
+    entry_resp = client.post(
+        f"/api/v1/conventions/{con.slug}/artist-alley/",
+        data={
+            "name": "Clone Studio",
+            "table_number": "B-04",
+            "description": "Original booth",
+            "tags": '["Stickers"]',
+            "cover_image": _make_test_image("cover.png"),
+            "photos": [_make_test_image("m1.png")],
+            "captions": '["Sticker sheet"]',
+        },
+        format="multipart",
+    )
+    assert entry_resp.status_code == status.HTTP_201_CREATED
+    entry_id = entry_resp.data["id"]
+
+    anon_client = APIClient()
+    assert (
+        anon_client.post(
+            f"/api/v1/artist-alley/{entry_id}/save-template/",
+            data={"template_name": "Anon"},
+            format="json",
+        ).status_code
+        == status.HTTP_401_UNAUTHORIZED
+    )
+
+    other_client = APIClient()
+    other_client.force_authenticate(user=other)
+    other_clone = other_client.post(
+        f"/api/v1/artist-alley/{entry_id}/save-template/",
+        data={"template_name": "Inspo Setup"},
+        format="json",
+    )
+    assert other_clone.status_code == status.HTTP_201_CREATED
+    assert ArtistTemplate.objects.filter(created_by=other).count() == 1
+
+    clone_resp = client.post(
+        f"/api/v1/artist-alley/{entry_id}/save-template/",
+        data={"template_name": "Cloned Setup"},
+        format="json",
+    )
+    assert clone_resp.status_code == status.HTTP_201_CREATED
+    assert clone_resp.data["template_name"] == "Cloned Setup"
+    assert clone_resp.data["name"] == "Clone Studio"
+    assert clone_resp.data["cover_image"] is not None
+    assert clone_resp.data["photos_count"] == 1
+    assert clone_resp.data["photos"][0]["caption"] == "Sticker sheet"

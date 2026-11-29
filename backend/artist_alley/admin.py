@@ -16,6 +16,9 @@ from .models import (
     ArtistFavorite,
     ArtistInfographic,
     ArtistPhoto,
+    ArtistTemplate,
+    ArtistTemplateInfographic,
+    ArtistTemplatePhoto,
 )
 
 
@@ -183,3 +186,47 @@ class ArtistFavoriteAdmin(ModelAdmin):
     list_display = ("user", "artist", "created_at")
     search_fields = ("user__username", "artist__name")
     readonly_fields = ("created_at",)
+
+
+class ArtistTemplatePhotoInline(R2AdminMediaMixin, TabularInline):
+    model = ArtistTemplatePhoto
+    extra = 0
+    fields = ("image", "image_preview", "caption", "order", "created_at")
+    readonly_fields = ("image_preview", "created_at")
+
+    @display(description="Preview")
+    def image_preview(self, obj: ArtistTemplatePhoto):
+        return render_admin_image_preview(obj.image, obj.image_thumb, size=60)
+
+
+class ArtistTemplateInfographicInline(R2AdminMediaMixin, TabularInline):
+    model = ArtistTemplateInfographic
+    extra = 0
+    fields = ("image", "image_preview", "order", "created_at")
+    readonly_fields = ("image_preview", "created_at")
+
+    @display(description="Preview")
+    def image_preview(self, obj: ArtistTemplateInfographic):
+        return render_admin_image_preview(obj.image, obj.image_thumb, size=60)
+
+
+@admin.register(ArtistTemplate)
+class ArtistTemplateAdmin(R2AdminMediaMixin, ModelAdmin):
+    list_display = (
+        "cover_preview",
+        "template_name",
+        "name",
+        "created_by",
+        "cover_layout",
+        "created_at",
+        "updated_at",
+    )
+    list_display_links = ("template_name",)
+    list_select_related = ("created_by",)
+    search_fields = ("template_name", "name", "created_by__username")
+    readonly_fields = ("cover_preview", "created_at", "updated_at")
+    inlines = (ArtistTemplateInfographicInline, ArtistTemplatePhotoInline)
+
+    @display(description="Cover")
+    def cover_preview(self, obj: ArtistTemplate):
+        return render_admin_image_preview(obj.cover_image, obj.cover_image_thumb, size=80)

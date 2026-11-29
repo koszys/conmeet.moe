@@ -4,12 +4,13 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Clock, MapPin } from 'lucide-react';
+import { BookmarkPlus, Clock, MapPin } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
 import {
   BackLink,
   Badge,
   BookmarkButton,
+  Button,
   CONBLOCK_PRIMARY,
   CopyLinkButton,
   CreatorCredit,
@@ -29,6 +30,7 @@ import { useArtistAlleySettings, useArtistDetail, useToggleFavoriteArtist } from
 import type { ArtistEntryDetail } from '../../types';
 import { ArtistUploadForm } from '../form/ArtistUploadForm';
 import { DeleteArtistModal } from './DeleteArtistModal';
+import { SaveTemplateModal } from './SaveTemplateModal';
 
 function ArtistHeaderDetails({
   artist,
@@ -135,6 +137,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
 
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isSaveTemplateOpen, setIsSaveTemplateOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [infographicLightboxIndex, setInfographicLightboxIndex] = useState<number | null>(null);
 
@@ -210,21 +213,38 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
           Back to {artist.convention_name || formatSlugToTitle(conventionSlug)} Artist Alley
         </BackLink>
 
-        {artist.is_owner && (
-          <div className="flex items-center gap-2">
-            <EditButton
-              variant="button"
-              onClick={() => setIsEditing(true)}
-              title="Edit Artist Booth"
-              ariaLabel="Edit Artist Booth"
-            />
-            <DeleteButton
-              variant="button"
-              colorStyle="danger-solid"
-              onClick={() => setIsDeleteOpen(true)}
-              title="Delete Artist Booth"
-              ariaLabel="Delete Artist Booth"
-            />
+        {(user || artist.is_owner) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {user && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setIsSaveTemplateOpen(true)}
+                title="Save this booth as a reusable template"
+              >
+                <BookmarkPlus className="h-4 w-4" />
+                <span className="hidden sm:inline">Save as Template</span>
+                <span className="sm:hidden">Template</span>
+              </Button>
+            )}
+            {artist.is_owner && (
+              <>
+                <EditButton
+                  variant="button"
+                  onClick={() => setIsEditing(true)}
+                  title="Edit Artist Booth"
+                  ariaLabel="Edit Artist Booth"
+                />
+                <DeleteButton
+                  variant="button"
+                  colorStyle="danger-solid"
+                  onClick={() => setIsDeleteOpen(true)}
+                  title="Delete Artist Booth"
+                  ariaLabel="Delete Artist Booth"
+                />
+              </>
+            )}
           </div>
         )}
       </div>
@@ -299,11 +319,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
         <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
           <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
             <h2 className="font-display text-base tracking-wider uppercase sm:text-lg">
-              Merch Menus / Infographics (
-              {artist.infographics && artist.infographics.length > 0
-                ? artist.infographics.length
-                : 1}
-              )
+              Merch Menus / Infographics
             </h2>
           </div>
 
@@ -350,7 +366,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
       <div className="border-ink border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
         <div className="mb-4 flex items-center justify-between border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <h2 className="font-display text-base tracking-wider uppercase sm:text-lg">
-            Merch & Portfolio ({artist.photos.length})
+            Merch & Portfolio
           </h2>
         </div>
 
@@ -421,6 +437,13 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         onSuccess={() => router.push(alleyHref)}
+      />
+
+      {/* Save as Template Modal */}
+      <SaveTemplateModal
+        artist={{ id: artist.id, name: artist.name }}
+        isOpen={isSaveTemplateOpen}
+        onClose={() => setIsSaveTemplateOpen(false)}
       />
     </div>
   );

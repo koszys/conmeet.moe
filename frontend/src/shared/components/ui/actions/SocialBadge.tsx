@@ -155,6 +155,7 @@ export interface SocialBadgeProps {
   value: string;
   label?: string;
   size?: 'xs' | 'sm';
+  iconOnly?: boolean;
   iconOnlyOnMobile?: boolean;
   className?: string;
 }
@@ -164,6 +165,7 @@ export function SocialBadge({
   value,
   label,
   size = 'sm',
+  iconOnly = false,
   iconOnlyOnMobile = false,
   className,
 }: SocialBadgeProps) {
@@ -192,19 +194,25 @@ export function SocialBadge({
         'hover:border-accent-pop hover:text-accent-pop dark:hover:border-accent-pop dark:hover:text-accent-pop',
         'inline-flex items-center gap-1.5 bg-white text-zinc-800 transition-all dark:bg-zinc-800 dark:text-zinc-200',
         size === 'xs'
-          ? iconOnlyOnMobile
-            ? 'p-1.5 text-[11px] sm:px-2 sm:py-0.5'
-            : 'px-2 py-0.5 text-[11px]'
-          : iconOnlyOnMobile
-            ? 'p-2 text-xs font-bold sm:px-2.5 sm:py-1'
-            : 'px-2.5 py-1 text-xs font-bold',
+          ? iconOnly
+            ? 'p-1.5 text-[11px]'
+            : iconOnlyOnMobile
+              ? 'p-1.5 text-[11px] sm:px-2 sm:py-0.5'
+              : 'px-2 py-0.5 text-[11px]'
+          : iconOnly
+            ? 'p-2 text-xs font-bold'
+            : iconOnlyOnMobile
+              ? 'p-2 text-xs font-bold sm:px-2.5 sm:py-1'
+              : 'px-2.5 py-1 text-xs font-bold',
         className
       )}
     >
       <Icon className={cn(size === 'xs' ? 'h-3 w-3' : 'h-3.5 w-3.5', 'shrink-0')} />
-      <span className={cn('truncate', iconOnlyOnMobile && 'hidden sm:inline')}>
-        {truncatedLabel}
-      </span>
+      {!iconOnly && (
+        <span className={cn('truncate', iconOnlyOnMobile && 'hidden sm:inline')}>
+          {truncatedLabel}
+        </span>
+      )}
     </a>
   );
 }
@@ -213,6 +221,7 @@ export interface SocialBadgesProps {
   links?:
     Record<string, string | undefined | null> | { [key: string]: string | undefined | null } | null;
   size?: 'xs' | 'sm';
+  iconOnly?: boolean;
   iconOnlyOnMobile?: boolean;
   className?: string;
 }
@@ -220,6 +229,7 @@ export interface SocialBadgesProps {
 export function SocialBadges({
   links,
   size = 'sm',
+  iconOnly = false,
   iconOnlyOnMobile = false,
   className,
 }: SocialBadgesProps) {
@@ -235,14 +245,28 @@ export function SocialBadges({
 
   if (validEntries.length === 0) return null;
 
+  const balancedWrapClass =
+    iconOnly && validEntries.length === 4
+      ? 'max-w-[300px] @max-[150px]:max-w-[72px]'
+      : iconOnly && validEntries.length >= 5
+        ? 'max-w-[300px] @max-[210px]:max-w-[108px]'
+        : '';
+
   return (
-    <div className={cn('flex flex-wrap items-center gap-1.5 sm:gap-2', className)}>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-1.5 transition-[max-width] duration-300 ease-in-out sm:gap-2',
+        balancedWrapClass,
+        className
+      )}
+    >
       {validEntries.map(([platform, val]) => (
         <SocialBadge
           key={platform}
           platform={platform}
           value={val}
           size={size}
+          iconOnly={iconOnly}
           iconOnlyOnMobile={iconOnlyOnMobile}
         />
       ))}

@@ -36,7 +36,7 @@ export function ArtistCard({ artist, conventionSlug }: ArtistCardProps) {
   const extraTagCount = Math.max(0, artist.tags.length - visibleTags.length);
 
   return (
-    <article className="border-ink group relative flex flex-col border-2 bg-white shadow-[4px_4px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900">
+    <article className="border-ink group relative flex flex-col border-2 bg-white shadow-[4px_4px_0_var(--ink)] transition-all duration-300 ease-in-out hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900">
       {/* Navigation Link */}
       <Link
         href={artistHref}
@@ -101,8 +101,8 @@ export function ArtistCard({ artist, conventionSlug }: ArtistCardProps) {
 
         {/* Bottom Action Bar */}
         <div className="pointer-events-auto relative z-10 mt-auto flex items-center justify-between gap-2 border-t border-zinc-200 pt-2.5 sm:pt-3 dark:border-zinc-800">
-          <div className="min-w-0 flex-1">
-            <SocialBadges links={artist.social_links} size="xs" iconOnlyOnMobile />
+          <div className="@container min-w-0 flex-1">
+            <SocialBadges links={artist.social_links} size="xs" iconOnly />
           </div>
 
           <BookmarkButton

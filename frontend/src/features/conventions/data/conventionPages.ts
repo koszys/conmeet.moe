@@ -113,7 +113,7 @@ export const CONVENTION_PAGES: ConventionPageConfig[] = [
         href: `/conventions/${convention.slug}/artist-alley/new`,
         icon: Plus,
       },
-      colSpan: 2,
+      colSpan: 1,
     }),
   },
   {
@@ -144,7 +144,7 @@ export const CONVENTION_PAGES: ConventionPageConfig[] = [
         href: `/conventions/${convention.slug}/schedule`,
         icon: CalendarDays,
       },
-      colSpan: 2,
+      colSpan: 1,
     }),
   },
 ];

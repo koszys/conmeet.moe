@@ -98,7 +98,7 @@ export function ConventionSections({
             Convention Activity Hub
           </h2>
           <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
-            Meetups, freebies, and schedules for {convention.name}
+            Meetups, freebies, artist alley, and schedules for {convention.name}
           </p>
         </div>
       </div>

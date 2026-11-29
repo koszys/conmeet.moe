@@ -956,7 +956,7 @@ export function ArtistUploadForm({
         />
 
         {/* Save as Template option */}
-        {!isTemplateMode && savedTemplates.length < 5 && (
+        {!isTemplateMode && !isEditMode && savedTemplates.length < 5 && (
           <div className="border-ink/30 space-y-2.5 border-2 border-dashed bg-zinc-50 p-3.5 dark:border-zinc-700 dark:bg-zinc-800/40">
             <label className="flex cursor-pointer items-center gap-2.5">
               <input

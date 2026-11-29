@@ -428,7 +428,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
         isOpen={infographicLightboxIndex !== null}
         onClose={() => setInfographicLightboxIndex(null)}
         title={`${artist.name} — Merch Menu`}
-        showDownload={false}
+        showDownload
       />
 
       {/* Delete Modal */}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { BookmarkPlus, Check } from 'lucide-react';
-import { Alert, Button, FormActions, Modal, TextInput } from '@/shared/components/ui';
+import { Alert, Button, FormActions, FormField, Modal, TextInput } from '@/shared/components/ui';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { useSaveEntryAsTemplate } from '../../api';
 
@@ -77,22 +77,21 @@ export function SaveTemplateModal({ artist, isOpen, onClose }: SaveTemplateModal
 
             {error && <Alert variant="error">{error}</Alert>}
 
-            <div>
-              <label
-                htmlFor="save-template-name"
-                className="font-display block text-xs tracking-wider uppercase"
-              >
-                Template Name <span className="text-red-500">*</span>
-              </label>
+            <FormField
+              label="Template Name"
+              htmlFor="save-template-name"
+              required
+              count={templateName.length}
+              maxCount={80}
+            >
               <TextInput
                 id="save-template-name"
                 value={templateName}
                 onChange={(e) => setTemplateName(e.target.value)}
                 placeholder="e.g., Main Merch Setup"
                 maxLength={80}
-                wrapperClassName="mt-1.5"
               />
-            </div>
+            </FormField>
 
             <FormActions
               isSubmitting={saveMutation.isPending}

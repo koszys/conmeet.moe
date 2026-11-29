@@ -88,6 +88,54 @@ def _copy_image_to_content(source_field, fallback_name: str = "image.webp") -> C
         return None
 
 
+def _clone_cover_and_media(
+    source_cover,
+    source_infographics,
+    source_photos,
+    target_parent,
+    *,
+    parent_kwarg: str,
+    infographic_model,
+    photo_model,
+    keep_cover: bool = True,
+    caption_overrides: dict[str, str] | None = None,
+) -> tuple[int, list]:
+    """Clone cover, infographics, and photos from an ArtistEntry or ArtistTemplate."""
+    if keep_cover and source_cover:
+        cloned_cover = _copy_image_to_content(source_cover, "cover.webp")
+        if cloned_cover is not None:
+            target_parent.cover_image = cloned_cover
+            target_parent.save(update_fields=["cover_image"])
+
+    info_order = 0
+    for item in source_infographics:
+        cloned_info = _copy_image_to_content(item.image, "infographic.webp")
+        if cloned_info is not None:
+            infographic_model.objects.create(
+                **{parent_kwarg: target_parent},
+                image=cloned_info,
+                order=info_order,
+            )
+            info_order += 1
+
+    created_photos: list = []
+    overrides = caption_overrides or {}
+    for item in source_photos:
+        cloned_photo = _copy_image_to_content(item.image, "photo.webp")
+        if cloned_photo is not None:
+            cap = overrides.get(str(item.id), item.caption)
+            created_photos.append(
+                photo_model.objects.create(
+                    **{parent_kwarg: target_parent},
+                    image=cloned_photo,
+                    caption=str(cap)[:255],
+                    order=len(created_photos),
+                )
+            )
+
+    return info_order, created_photos
+
+
 def _apply_media_updates(
     request,
     parent,
@@ -334,39 +382,26 @@ class ConventionArtistListCreateView(generics.ListCreateAPIView):
 
         entry = serializer.save(convention=convention, created_by=self.request.user)
 
-        if template and keep_template_cover and template.cover_image:
-            cloned_cover = _copy_image_to_content(template.cover_image, "cover.webp")
-            if cloned_cover is not None:
-                entry.cover_image = cloned_cover
-                entry.save(update_fields=["cover_image"])
-
         info_order = 0
-        for tpl_info in kept_template_infographics:
-            cloned_info = _copy_image_to_content(tpl_info.image, "infographic.webp")
-            if cloned_info is not None:
-                ArtistInfographic.objects.create(
-                    artist=entry, image=cloned_info, order=info_order
-                )
-                info_order += 1
+        created_photos: list[ArtistPhoto] = []
+        if template:
+            info_order, created_photos = _clone_cover_and_media(
+                template.cover_image,
+                kept_template_infographics,
+                kept_template_photos,
+                entry,
+                parent_kwarg="artist",
+                infographic_model=ArtistInfographic,
+                photo_model=ArtistPhoto,
+                keep_cover=keep_template_cover,
+                caption_overrides=template_captions_map,
+            )
+
         for file in infographics:
             ArtistInfographic.objects.create(artist=entry, image=file, order=info_order)
             info_order += 1
 
-        created_photos: list[ArtistPhoto] = []
-        photo_order = 0
-        for tpl_photo in kept_template_photos:
-            cloned_photo = _copy_image_to_content(tpl_photo.image, "photo.webp")
-            if cloned_photo is not None:
-                cap = template_captions_map.get(str(tpl_photo.id), tpl_photo.caption)
-                created_photos.append(
-                    ArtistPhoto.objects.create(
-                        artist=entry,
-                        image=cloned_photo,
-                        caption=str(cap)[:255],
-                        order=photo_order,
-                    )
-                )
-                photo_order += 1
+        photo_order = len(created_photos)
         for idx, file in enumerate(photos):
             caption = captions[idx] if idx < len(captions) else ""
             photo = ArtistPhoto.objects.create(
@@ -622,30 +657,15 @@ class ArtistSaveAsTemplateView(APIView):
             cover_layout=entry.cover_layout,
         )
 
-        if entry.cover_image:
-            cloned_cover = _copy_image_to_content(entry.cover_image, "cover.webp")
-            if cloned_cover is not None:
-                template.cover_image = cloned_cover
-                template.save(update_fields=["cover_image"])
-
-        for idx, info in enumerate(entry.infographics.all().order_by("order", "id")):
-            cloned_info = _copy_image_to_content(info.image, "infographic.webp")
-            if cloned_info is not None:
-                ArtistTemplateInfographic.objects.create(
-                    template=template,
-                    image=cloned_info,
-                    order=idx,
-                )
-
-        for idx, photo in enumerate(entry.photos.all().order_by("order", "id")):
-            cloned_photo = _copy_image_to_content(photo.image, "photo.webp")
-            if cloned_photo is not None:
-                ArtistTemplatePhoto.objects.create(
-                    template=template,
-                    image=cloned_photo,
-                    caption=photo.caption[:255],
-                    order=idx,
-                )
+        _clone_cover_and_media(
+            entry.cover_image,
+            entry.infographics.all().order_by("order", "id"),
+            entry.photos.all().order_by("order", "id"),
+            template,
+            parent_kwarg="template",
+            infographic_model=ArtistTemplateInfographic,
+            photo_model=ArtistTemplatePhoto,
+        )
 
         output = ArtistTemplateSerializer(template, context={"request": request}).data
         return Response(output, status=status.HTTP_201_CREATED)

@@ -296,20 +296,7 @@ class ArtistFavorite(models.Model):
 @receiver(pre_save, sender=ArtistPhoto)
 def cleanup_artist_photo_replaced_image(sender, instance: ArtistPhoto, **kwargs):
     """When an ArtistPhoto's image is replaced, delete the old file and cache from R2."""
-    if not instance.pk:
-        return
-    try:
-        old_instance = sender.objects.get(pk=instance.pk)
-    except sender.DoesNotExist:
-        return
-
-    old_image = old_instance.image
-    new_image = instance.image
-    old_name = old_image.name if old_image else None
-    new_name = new_image.name if new_image else None
-
-    if old_name and old_name != new_name:
-        delete_image_and_cache(old_image)
+    _cleanup_replaced_image_field(sender, instance, "image")
 
 
 @receiver(post_delete, sender=ArtistPhoto)
@@ -322,20 +309,7 @@ def cleanup_artist_photo_r2_storage(sender, instance: ArtistPhoto, **kwargs):
 @receiver(pre_save, sender=ArtistInfographic)
 def cleanup_artist_infographic_replaced_image(sender, instance: ArtistInfographic, **kwargs):
     """When an ArtistInfographic's image is replaced, delete the old file and cache from R2."""
-    if not instance.pk:
-        return
-    try:
-        old_instance = sender.objects.get(pk=instance.pk)
-    except sender.DoesNotExist:
-        return
-
-    old_image = old_instance.image
-    new_image = instance.image
-    old_name = old_image.name if old_image else None
-    new_name = new_image.name if new_image else None
-
-    if old_name and old_name != new_name:
-        delete_image_and_cache(old_image)
+    _cleanup_replaced_image_field(sender, instance, "image")
 
 
 @receiver(post_delete, sender=ArtistInfographic)
@@ -348,20 +322,8 @@ def cleanup_artist_infographic_r2_storage(sender, instance: ArtistInfographic, *
 @receiver(pre_save, sender=ArtistEntry)
 def cleanup_artist_replaced_cover(sender, instance: ArtistEntry, **kwargs):
     """When an ArtistEntry's cover_image or infographic_image is replaced or cleared, delete the old file from R2."""
-    if not instance.pk:
-        return
-    try:
-        old_instance = sender.objects.get(pk=instance.pk)
-    except sender.DoesNotExist:
-        return
-
     for field_name in ("cover_image", "infographic_image"):
-        old_image = getattr(old_instance, field_name)
-        new_image = getattr(instance, field_name)
-        old_name = old_image.name if old_image else None
-        new_name = new_image.name if new_image else None
-        if old_name and old_name != new_name:
-            delete_image_and_cache(old_image)
+        _cleanup_replaced_image_field(sender, instance, field_name)
 
 
 @receiver(post_delete, sender=ArtistEntry)

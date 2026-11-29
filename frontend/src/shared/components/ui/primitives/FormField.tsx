@@ -7,6 +7,7 @@ import { CharCounter } from './CharCounter';
 export interface FormFieldProps {
   label: string;
   htmlFor?: string;
+  required?: boolean;
   count?: number;
   maxCount?: number;
   error?: string;
@@ -18,6 +19,7 @@ export interface FormFieldProps {
 export function FormField({
   label,
   htmlFor,
+  required = false,
   count,
   maxCount,
   error,
@@ -30,6 +32,7 @@ export function FormField({
       <div className="flex items-center justify-between">
         <label htmlFor={htmlFor} className="font-display block text-xs tracking-wider uppercase">
           {label}
+          {required && <span className="text-red-500"> *</span>}
         </label>
         {count !== undefined && maxCount !== undefined && (
           <CharCounter current={count} max={maxCount} />

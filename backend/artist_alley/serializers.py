@@ -38,10 +38,36 @@ def _validate_artist_tags(value) -> list[str]:
     return cleaned
 
 
-class ArtistPhotoSerializer(serializers.ModelSerializer):
+def _safe_image_url(obj, field_name: str = "image", *, default=None):
+    field = getattr(obj, field_name, None)
+    return field.url if field else default
+
+
+def _safe_thumb_url(obj, field_name: str = "image", thumb_name: str = "image_thumb", *, default=None):
+    field = getattr(obj, field_name, None)
+    if not field:
+        return default
+    thumb = getattr(obj, thumb_name, None)
+    if thumb:
+        try:
+            return thumb.url
+        except Exception:
+            return field.url
+    return field.url
+
+
+class _MediaItemImageMixin(serializers.ModelSerializer):
     image = serializers.SerializerMethodField()
     image_thumb = serializers.SerializerMethodField()
 
+    def get_image(self, obj) -> str:
+        return _safe_image_url(obj, "image", default="")
+
+    def get_image_thumb(self, obj) -> str:
+        return _safe_thumb_url(obj, "image", "image_thumb", default="")
+
+
+class ArtistPhotoSerializer(_MediaItemImageMixin):
     class Meta:
         model = ArtistPhoto
         fields = [
@@ -54,17 +80,6 @@ class ArtistPhotoSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = fields
-
-    def get_image(self, obj: ArtistPhoto) -> str:
-        return obj.image.url if obj.image else ""
-
-    def get_image_thumb(self, obj: ArtistPhoto) -> str:
-        if obj.image:
-            try:
-                return obj.image_thumb.url
-            except Exception:
-                return obj.image.url
-        return ""
 
 
 class ArtistEntryListSerializer(serializers.ModelSerializer):
@@ -202,25 +217,11 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
         return bool(obj.created_by_id == user.id)
 
 
-class ArtistInfographicSerializer(serializers.ModelSerializer):
-    image = serializers.SerializerMethodField()
-    image_thumb = serializers.SerializerMethodField()
-
+class ArtistInfographicSerializer(_MediaItemImageMixin):
     class Meta:
         model = ArtistInfographic
         fields = ["id", "artist", "image", "image_thumb", "order", "created_at"]
         read_only_fields = fields
-
-    def get_image(self, obj: ArtistInfographic) -> str:
-        return obj.image.url if obj.image else ""
-
-    def get_image_thumb(self, obj: ArtistInfographic) -> str:
-        if obj.image:
-            try:
-                return obj.image_thumb.url
-            except Exception:
-                return obj.image.url
-        return ""
 
 
 class ArtistEntryDetailSerializer(ArtistEntryListSerializer):
@@ -239,7 +240,15 @@ class ArtistEntryDetailSerializer(ArtistEntryListSerializer):
         return ArtistInfographicSerializer(qs, many=True, context=self.context).data
 
 
-class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
+class _ArtistCommonWriteMixin(serializers.ModelSerializer):
+    def validate_tags(self, value):
+        return _validate_artist_tags(value)
+
+    def validate_social_links(self, value):
+        return clean_social_links(value, drop_empty=True)
+
+
+class ArtistEntryCreateUpdateSerializer(_ArtistCommonWriteMixin):
     name = serializers.CharField(max_length=30, required=True, allow_blank=False)
     table_number = serializers.CharField(max_length=15, required=False, allow_blank=True, default="")
     location = serializers.CharField(max_length=15, required=False, allow_blank=True, default="")
@@ -303,12 +312,6 @@ class ArtistEntryCreateUpdateSerializer(serializers.ModelSerializer):
             instance.infographic_image = None
         return super().update(instance, validated_data)
 
-    def validate_tags(self, value):
-        return _validate_artist_tags(value)
-
-    def validate_social_links(self, value):
-        return clean_social_links(value, drop_empty=True)
-
 
 class ArtistAlleySettingSerializer(serializers.ModelSerializer):
     class Meta:
@@ -316,46 +319,18 @@ class ArtistAlleySettingSerializer(serializers.ModelSerializer):
         fields = ["unmount_all_artist_alley", "updated_at"]
 
 
-class ArtistTemplatePhotoSerializer(serializers.ModelSerializer):
-    image = serializers.SerializerMethodField()
-    image_thumb = serializers.SerializerMethodField()
-
+class ArtistTemplatePhotoSerializer(_MediaItemImageMixin):
     class Meta:
         model = ArtistTemplatePhoto
         fields = ["id", "template", "image", "image_thumb", "caption", "order", "created_at"]
         read_only_fields = fields
 
-    def get_image(self, obj: ArtistTemplatePhoto) -> str:
-        return obj.image.url if obj.image else ""
 
-    def get_image_thumb(self, obj: ArtistTemplatePhoto) -> str:
-        if obj.image:
-            try:
-                return obj.image_thumb.url
-            except Exception:
-                return obj.image.url
-        return ""
-
-
-class ArtistTemplateInfographicSerializer(serializers.ModelSerializer):
-    image = serializers.SerializerMethodField()
-    image_thumb = serializers.SerializerMethodField()
-
+class ArtistTemplateInfographicSerializer(_MediaItemImageMixin):
     class Meta:
         model = ArtistTemplateInfographic
         fields = ["id", "template", "image", "image_thumb", "order", "created_at"]
         read_only_fields = fields
-
-    def get_image(self, obj: ArtistTemplateInfographic) -> str:
-        return obj.image.url if obj.image else ""
-
-    def get_image_thumb(self, obj: ArtistTemplateInfographic) -> str:
-        if obj.image:
-            try:
-                return obj.image_thumb.url
-            except Exception:
-                return obj.image.url
-        return ""
 
 
 class ArtistTemplateSerializer(serializers.ModelSerializer):
@@ -388,15 +363,10 @@ class ArtistTemplateSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_cover_image(self, obj: ArtistTemplate) -> str | None:
-        return obj.cover_image.url if obj.cover_image else None
+        return _safe_image_url(obj, "cover_image")
 
     def get_cover_image_thumb(self, obj: ArtistTemplate) -> str | None:
-        if obj.cover_image:
-            try:
-                return obj.cover_image_thumb.url
-            except Exception:
-                return obj.cover_image.url
-        return None
+        return _safe_thumb_url(obj, "cover_image", "cover_image_thumb")
 
     def get_photos(self, obj: ArtistTemplate):
         qs = obj.photos.all().order_by("order", "id")
@@ -413,7 +383,7 @@ class ArtistTemplateSerializer(serializers.ModelSerializer):
         return obj.infographics.count()
 
 
-class ArtistTemplateCreateUpdateSerializer(serializers.ModelSerializer):
+class ArtistTemplateCreateUpdateSerializer(_ArtistCommonWriteMixin):
     template_name = serializers.CharField(max_length=80, required=True, allow_blank=False)
     name = serializers.CharField(max_length=30, required=True, allow_blank=False)
     description = serializers.CharField(required=False, allow_blank=True, default="")
@@ -452,9 +422,3 @@ class ArtistTemplateCreateUpdateSerializer(serializers.ModelSerializer):
         if validated_data.pop("clear_cover_image", False):
             instance.cover_image = None
         return super().update(instance, validated_data)
-
-    def validate_tags(self, value):
-        return _validate_artist_tags(value)
-
-    def validate_social_links(self, value):
-        return clean_social_links(value, drop_empty=True)

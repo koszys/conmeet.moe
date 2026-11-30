@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowRight, ChevronRight, MapPin } from 'lucide-react';
 import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
@@ -21,6 +22,7 @@ export function ConventionSections({
   extraSections = [],
   className,
 }: ConventionSectionsProps) {
+  const router = useRouter();
   const { data: freebies } = useFreebies({ convention: convention.slug });
   const { data: freebieSettings } = useFreebieSettings();
   const { data: meetups } = useMeetups({ conventionSlug: convention.slug });
@@ -68,7 +70,18 @@ export function ConventionSections({
               >
                 <div className="mt-5 grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
                   {activeFreebies.map((freebie) => (
-                    <FreebieCard key={freebie.id} freebie={freebie} defaultCondensed />
+                    <FreebieCard
+                      key={freebie.id}
+                      freebie={freebie}
+                      defaultCondensed
+                      showExpandToggle={false}
+                      showFooterActions={false}
+                      onOpenDetail={() =>
+                        router.push(
+                          `/conventions/${convention.slug}/freebies?freebie=${freebie.id}`
+                        )
+                      }
+                    />
                   ))}
                 </div>
               </OverviewShowcaseSection>

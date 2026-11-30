@@ -755,6 +755,7 @@ export function ArtistUploadForm({
             dropzoneLabel="Drop merch infographics here or click to browse"
             error={errors.infographics}
             aspectRatioClass="aspect-[3/4]"
+            sliderRows={1}
             isEditMode={showExistingMedia}
             existingImages={[
               ...(initialData?.infographic_image

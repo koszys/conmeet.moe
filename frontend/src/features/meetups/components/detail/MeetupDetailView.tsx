@@ -19,6 +19,7 @@ import {
   EditButton,
   EmptyState,
   ExpandableImage,
+  ScrollableCardGrid,
 } from '@/shared/components/ui';
 import { formatMeetupTimeRange } from '@/shared/lib/dates';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
@@ -359,7 +360,7 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
               <Link href={galleryHref} className="group inline-flex items-center gap-2">
                 <Camera className="text-accent-pop h-5 w-5 transition-transform group-hover:scale-105" />
                 <h2 className="font-display group-hover:text-accent-pop text-base font-bold tracking-wider uppercase transition-colors sm:text-lg">
-                  Photo Gallery
+                  Photo Gallery{albums && albums.length > 0 ? ` (${albums.length})` : ''}
                 </h2>
               </Link>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
@@ -391,8 +392,8 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
             </div>
           ) : albums && albums.length > 0 ? (
             <div className="mt-6 space-y-4">
-              <div className="grid grid-cols-1 gap-3.5 min-[380px]:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-                {albums.slice(0, 3).map((album) => (
+              <ScrollableCardGrid count={Math.min(albums.length, 6)}>
+                {albums.slice(0, 6).map((album) => (
                   <AlbumCard
                     key={album.id}
                     album={album}
@@ -400,19 +401,7 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
                     meetupId={meetupSlugOrId}
                   />
                 ))}
-              </div>
-
-              {albums.length > 3 && (
-                <div className="pt-2 text-center sm:text-right">
-                  <Link
-                    href={galleryHref}
-                    className="font-display text-accent hover:text-accent-pop inline-flex items-center gap-1 text-xs font-bold tracking-wider uppercase transition-colors"
-                  >
-                    <span>See all albums in the photo gallery</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              )}
+              </ScrollableCardGrid>
             </div>
           ) : (
             <EmptyState

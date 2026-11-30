@@ -53,7 +53,7 @@ export function AlbumCard({ album, conventionSlug, meetupId }: AlbumCardProps) {
   const previewPhotos = album.preview_photos || [];
 
   return (
-    <article className="border-ink group relative flex flex-col border-2 bg-white shadow-[4px_4px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900">
+    <article className="border-ink group relative flex h-full flex-col border-2 bg-white shadow-[4px_4px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900">
       {/* Navigation Link */}
       <Link
         href={albumHref}
@@ -81,7 +81,7 @@ export function AlbumCard({ album, conventionSlug, meetupId }: AlbumCardProps) {
       </PhotoCollagePreview>
 
       {/* Content */}
-      <div className="pointer-events-none flex flex-1 flex-col p-3 sm:p-4">
+      <div className="pointer-events-none flex min-w-0 flex-1 flex-col p-3 sm:p-4">
         {/* Title */}
         <h3 className="font-display group-hover:text-accent-pop line-clamp-1 text-sm leading-snug tracking-wide uppercase transition-colors sm:text-base">
           {album.title}

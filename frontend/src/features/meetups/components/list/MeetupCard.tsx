@@ -84,33 +84,35 @@ export function MeetupCard({ meetup, conventionSlug }: MeetupCardProps) {
 
       {/* Card Content */}
       <div className="pointer-events-none flex min-w-0 flex-1 flex-col p-4 sm:p-5">
-        {/* Date & Time pill */}
-        <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400">
-          <Clock className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate">
-            {formatMeetupTimeRange(meetup.starts_at, meetup.ends_at)}
-          </span>
-        </div>
-
-        {/* Title */}
-        <h3 className="font-display group-hover:text-accent-pop line-clamp-2 text-base leading-snug tracking-wide break-words uppercase transition-colors sm:text-lg">
-          {meetup.name}
-        </h3>
-
-        {/* Location */}
-        {meetup.location && (
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
-            <span className="truncate">{meetup.location}</span>
+        <div className="flex-1">
+          {/* Date & Time pill */}
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400">
+            <Clock className="h-3.5 w-3.5 shrink-0" />
+            <span className="truncate">
+              {formatMeetupTimeRange(meetup.starts_at, meetup.ends_at)}
+            </span>
           </div>
-        )}
 
-        <CreatorCredit
-          show={false}
-          name={meetup.created_by_name}
-          fallback="Attendee"
-          className="mt-3"
-        />
+          {/* Title */}
+          <h3 className="font-display group-hover:text-accent-pop line-clamp-2 text-base leading-snug tracking-wide break-words uppercase transition-colors sm:text-lg">
+            {meetup.name}
+          </h3>
+
+          {/* Location */}
+          {meetup.location && (
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-300">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
+              <span className="truncate">{meetup.location}</span>
+            </div>
+          )}
+
+          <CreatorCredit
+            show={false}
+            name={meetup.created_by_name}
+            fallback="Attendee"
+            className="mt-3"
+          />
+        </div>
 
         {/* Action footer */}
         <div className="pointer-events-auto relative z-10 mt-4 flex items-center justify-between border-t border-zinc-200 pt-3 dark:border-zinc-800">

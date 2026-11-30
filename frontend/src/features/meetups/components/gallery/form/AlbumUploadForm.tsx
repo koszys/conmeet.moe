@@ -10,6 +10,7 @@ import {
   CloseButton,
   CONBLOCK,
   FormActions,
+  ScrollableCardGrid,
   TextArea,
   TextInput,
   UndoButton,
@@ -459,7 +460,13 @@ export function AlbumUploadForm({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                <ScrollableCardGrid
+                  count={existingPhotos.length + newPhotos.length}
+                  minCountForSlider={7}
+                  alwaysSlider
+                  desktopSliderColsClass="sm:auto-cols-[minmax(120px,calc(25%-0.75rem))] md:auto-cols-[minmax(100px,calc(16.666%-0.85rem))]"
+                  fallbackGridClasses="grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6"
+                >
                   {/* Existing Photos */}
                   {existingPhotos.map((photo) => {
                     const isMarkedDelete = deletePhotoIds.has(photo.id);
@@ -516,7 +523,7 @@ export function AlbumUploadForm({
                       />
                     </div>
                   ))}
-                </div>
+                </ScrollableCardGrid>
               </div>
             )}
           </div>

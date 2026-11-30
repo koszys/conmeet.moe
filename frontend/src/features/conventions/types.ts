@@ -27,6 +27,7 @@ export interface SectionActivityItem {
   id: string;
   title: string;
   subtitle?: string;
+  subtitleIcon?: ComponentType<{ className?: string }>;
   meta?: string;
   badge?: {
     text: string;

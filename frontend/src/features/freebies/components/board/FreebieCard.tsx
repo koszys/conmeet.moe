@@ -30,6 +30,8 @@ export interface FreebieCardProps {
   onOpenDetail?: () => void;
   onEdit?: (freebie: Freebie) => void;
   onDelete?: (freebie: Freebie) => void;
+  showExpandToggle?: boolean;
+  showFooterActions?: boolean;
 }
 
 export function FreebieCard({
@@ -42,6 +44,8 @@ export function FreebieCard({
   onOpenDetail,
   onEdit,
   onDelete,
+  showExpandToggle = true,
+  showFooterActions = true,
 }: FreebieCardProps) {
   const { user } = useAuth();
 
@@ -129,24 +133,26 @@ export function FreebieCard({
             </div>
 
             {/* Expand / Condense Button */}
-            <div className="flex shrink-0 items-center">
-              <button
-                type="button"
-                onClick={handleToggleCondensed}
-                aria-label={isCondensed ? 'Expand card' : 'Condense card'}
-                title={isCondensed ? 'Expand card' : 'Condense card'}
-                className={cn(
-                  CONBLOCK,
-                  'flex h-7 w-7 shrink-0 items-center justify-center bg-white text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
-                )}
-              >
-                {isCondensed ? (
-                  <ChevronDown className="h-4 w-4 stroke-[2.5]" />
-                ) : (
-                  <ChevronUp className="h-4 w-4 stroke-[2.5]" />
-                )}
-              </button>
-            </div>
+            {showExpandToggle && (
+              <div className="flex shrink-0 items-center">
+                <button
+                  type="button"
+                  onClick={handleToggleCondensed}
+                  aria-label={isCondensed ? 'Expand card' : 'Condense card'}
+                  title={isCondensed ? 'Expand card' : 'Condense card'}
+                  className={cn(
+                    CONBLOCK,
+                    'flex h-7 w-7 shrink-0 items-center justify-center bg-white text-zinc-800 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700'
+                  )}
+                >
+                  {isCondensed ? (
+                    <ChevronDown className="h-4 w-4 stroke-[2.5]" />
+                  ) : (
+                    <ChevronUp className="h-4 w-4 stroke-[2.5]" />
+                  )}
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Title, Upload Timestamp, and Image Thumbnail */}
@@ -253,74 +259,76 @@ export function FreebieCard({
       </div>
 
       {/* Action Footer */}
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="border-ink mt-auto shrink-0 border-t-2 bg-zinc-50 p-2.5 sm:px-3.5 dark:bg-zinc-800/40"
-      >
-        <div className="flex items-center justify-between gap-2">
-          {/* Check off / Claim button */}
-          <ClaimButton freebie={freebie} isClaimed={isClaimed} variant="button" />
+      {showFooterActions && (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className="border-ink mt-auto shrink-0 border-t-2 bg-zinc-50 p-2.5 sm:px-3.5 dark:bg-zinc-800/40"
+        >
+          <div className="flex items-center justify-between gap-2">
+            {/* Check off / Claim button */}
+            <ClaimButton freebie={freebie} isClaimed={isClaimed} variant="button" />
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            {/* Save / Bookmark button */}
-            <BookmarkButton
-              isSaved={isSaved}
-              onClick={handleSave}
-              disabled={user ? toggleSave.isPending : false}
-              ariaLabel={isSaved ? 'Remove from saved' : 'Save freebie'}
-              title={isSaved ? 'Saved' : 'Save'}
-            />
+            <div className="flex shrink-0 items-center gap-1.5">
+              {/* Save / Bookmark button */}
+              <BookmarkButton
+                isSaved={isSaved}
+                onClick={handleSave}
+                disabled={user ? toggleSave.isPending : false}
+                ariaLabel={isSaved ? 'Remove from saved' : 'Save freebie'}
+                title={isSaved ? 'Saved' : 'Save'}
+              />
 
-            {/* Owner Actions */}
-            {canManage && isOwner ? (
-              <>
-                <EditButton
-                  variant="icon"
-                  disabled={isLocked}
-                  title={
-                    isLocked
-                      ? 'Freebies cannot be edited after the convention has ended'
-                      : 'Edit freebie'
-                  }
-                  ariaLabel={`Edit ${freebie.name}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (isLocked) return;
-                    if (onEdit) {
-                      onEdit(freebie);
-                    } else {
-                      setIsEditOpen(true);
+              {/* Owner Actions */}
+              {canManage && isOwner ? (
+                <>
+                  <EditButton
+                    variant="icon"
+                    disabled={isLocked}
+                    title={
+                      isLocked
+                        ? 'Freebies cannot be edited after the convention has ended'
+                        : 'Edit freebie'
                     }
-                  }}
-                />
+                    ariaLabel={`Edit ${freebie.name}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (isLocked) return;
+                      if (onEdit) {
+                        onEdit(freebie);
+                      } else {
+                        setIsEditOpen(true);
+                      }
+                    }}
+                  />
 
-                <DeleteButton
-                  variant="icon"
-                  colorStyle="danger-subtle"
-                  disabled={isLocked}
-                  title={
-                    isLocked
-                      ? 'Freebies cannot be deleted after the convention has ended'
-                      : 'Delete freebie'
-                  }
-                  ariaLabel={`Delete ${freebie.name}`}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (isLocked) return;
-                    if (onDelete) {
-                      onDelete(freebie);
-                    } else {
-                      setIsDeleteOpen(true);
+                  <DeleteButton
+                    variant="icon"
+                    colorStyle="danger-subtle"
+                    disabled={isLocked}
+                    title={
+                      isLocked
+                        ? 'Freebies cannot be deleted after the convention has ended'
+                        : 'Delete freebie'
                     }
-                  }}
-                />
-              </>
-            ) : null}
+                    ariaLabel={`Delete ${freebie.name}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (isLocked) return;
+                      if (onDelete) {
+                        onDelete(freebie);
+                      } else {
+                        setIsDeleteOpen(true);
+                      }
+                    }}
+                  />
+                </>
+              ) : null}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {!onOpenDetail && (
         <FreebieDetailModal

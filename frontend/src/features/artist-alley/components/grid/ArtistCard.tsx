@@ -36,7 +36,7 @@ export function ArtistCard({ artist, conventionSlug }: ArtistCardProps) {
   const extraTagCount = Math.max(0, artist.tags.length - visibleTags.length);
 
   return (
-    <article className="border-ink group relative flex flex-col border-2 bg-white shadow-[4px_4px_0_var(--ink)] transition-all duration-300 ease-in-out hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900">
+    <article className="border-ink group relative flex h-full flex-col border-2 bg-white shadow-[4px_4px_0_var(--ink)] transition-all duration-300 ease-in-out hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900">
       {/* Navigation Link */}
       <Link
         href={artistHref}

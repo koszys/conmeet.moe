@@ -83,7 +83,7 @@ export function MeetupCard({ meetup, conventionSlug }: MeetupCardProps) {
       </div>
 
       {/* Card Content */}
-      <div className="pointer-events-none flex flex-1 flex-col p-4 sm:p-5">
+      <div className="pointer-events-none flex min-w-0 flex-1 flex-col p-4 sm:p-5">
         {/* Date & Time pill */}
         <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-400">
           <Clock className="h-3.5 w-3.5 shrink-0" />
@@ -93,7 +93,7 @@ export function MeetupCard({ meetup, conventionSlug }: MeetupCardProps) {
         </div>
 
         {/* Title */}
-        <h3 className="font-display group-hover:text-accent-pop text-base leading-snug tracking-wide uppercase transition-colors sm:text-lg">
+        <h3 className="font-display group-hover:text-accent-pop line-clamp-2 text-base leading-snug tracking-wide break-words uppercase transition-colors sm:text-lg">
           {meetup.name}
         </h3>
 

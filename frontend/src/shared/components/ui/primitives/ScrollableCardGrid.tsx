@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { useHorizontalScrollAffordance } from '@/shared/hooks';
 import { cn } from '@/shared/lib/utils';
 
 export interface ScrollableCardGridProps {
@@ -21,6 +22,7 @@ export function ScrollableCardGrid({
   children,
 }: ScrollableCardGridProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { maskStyle } = useHorizontalScrollAffordance({ ref: scrollRef });
   const [scrollState, setScrollState] = useState({
     canScroll: false,
     progress: 0,
@@ -60,7 +62,12 @@ export function ScrollableCardGrid({
 
   return (
     <div className={className}>
-      <div ref={scrollRef} onScroll={updateScroll} className={containerClass}>
+      <div
+        ref={scrollRef}
+        onScroll={updateScroll}
+        style={isSliderEnabled && scrollState.canScroll ? maskStyle : undefined}
+        className={containerClass}
+      >
         {children}
       </div>
       {isSliderEnabled && scrollState.canScroll && (

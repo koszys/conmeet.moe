@@ -40,16 +40,9 @@ export function ConventionSections({
       !(isArtistAlleyUnmounted && sec.id === 'artist-alley')
   );
 
-  const activeFreebies = (freebies ?? []).filter((f) => !f.is_claimed).slice(0, 6);
+  const activeFreebies = (freebies ?? []).filter((f) => !f.is_claimed).slice(0, 9);
   const featuredMeetups = (meetups ?? []).slice(0, 6);
   const featuredArtists = (artists ?? []).slice(0, 6);
-
-  const mobileScrollItemClass = (count: number, breakpoint: '440' | '550') =>
-    count >= 3
-      ? breakpoint === '440'
-        ? 'w-[min(260px,100%)] shrink-0 min-[440px]:w-auto'
-        : 'w-[min(260px,100%)] shrink-0 min-[550px]:w-auto'
-      : undefined;
 
   return (
     <div className={cn('space-y-6', className)}>
@@ -77,27 +70,22 @@ export function ConventionSections({
               >
                 <OverviewScrollRow
                   count={activeFreebies.length}
-                  breakpoint="550"
-                  desktopGridClasses="gap-4 min-[550px]:grid min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
+                  desktopGridClasses="gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
                 >
                   {activeFreebies.map((freebie) => (
-                    <div
+                    <FreebieCard
                       key={freebie.id}
-                      className={mobileScrollItemClass(activeFreebies.length, '550')}
-                    >
-                      <FreebieCard
-                        freebie={freebie}
-                        className="h-full"
-                        defaultCondensed
-                        showExpandToggle={false}
-                        showFooterActions={false}
-                        onOpenDetail={() =>
-                          router.push(
-                            `/conventions/${convention.slug}/freebies?freebie=${freebie.id}`
-                          )
-                        }
-                      />
-                    </div>
+                      freebie={freebie}
+                      className="h-full"
+                      defaultCondensed
+                      showExpandToggle={false}
+                      showFooterActions={false}
+                      onOpenDetail={() =>
+                        router.push(
+                          `/conventions/${convention.slug}/freebies?freebie=${freebie.id}`
+                        )
+                      }
+                    />
                   ))}
                 </OverviewScrollRow>
               </OverviewShowcaseSection>
@@ -113,16 +101,10 @@ export function ConventionSections({
               >
                 <OverviewScrollRow
                   count={featuredMeetups.length}
-                  breakpoint="550"
-                  desktopGridClasses="gap-4 min-[550px]:grid min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+                  desktopGridClasses="gap-4 min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3"
                 >
                   {featuredMeetups.map((meetup) => (
-                    <div
-                      key={meetup.id}
-                      className={mobileScrollItemClass(featuredMeetups.length, '550')}
-                    >
-                      <MeetupCard meetup={meetup} conventionSlug={convention.slug} />
-                    </div>
+                    <MeetupCard key={meetup.id} meetup={meetup} conventionSlug={convention.slug} />
                   ))}
                 </OverviewScrollRow>
               </OverviewShowcaseSection>
@@ -138,16 +120,10 @@ export function ConventionSections({
               >
                 <OverviewScrollRow
                   count={featuredArtists.length}
-                  breakpoint="440"
-                  desktopGridClasses="gap-4 min-[440px]:grid min-[440px]:grid-cols-2 lg:grid-cols-3"
+                  desktopGridClasses="gap-4 min-[440px]:grid-cols-2 lg:grid-cols-3"
                 >
                   {featuredArtists.map((artist) => (
-                    <div
-                      key={artist.id}
-                      className={mobileScrollItemClass(featuredArtists.length, '440')}
-                    >
-                      <ArtistCard artist={artist} conventionSlug={convention.slug} />
-                    </div>
+                    <ArtistCard key={artist.id} artist={artist} conventionSlug={convention.slug} />
                   ))}
                 </OverviewScrollRow>
               </OverviewShowcaseSection>
@@ -441,12 +417,10 @@ function ActivityRow({ item }: { item: SectionActivityItem }) {
 
 function OverviewScrollRow({
   count,
-  breakpoint,
   desktopGridClasses,
   children,
 }: {
   count: number;
-  breakpoint: '440' | '550';
   desktopGridClasses: string;
   children: ReactNode;
 }) {
@@ -481,13 +455,7 @@ function OverviewScrollRow({
 
   const containerClass =
     count >= 3
-      ? cn(
-          'mt-5 flex gap-4 overflow-x-auto scrollbar-none pr-1.5 pb-2',
-          breakpoint === '440'
-            ? 'min-[440px]:overflow-visible min-[440px]:pr-0 min-[440px]:pb-0'
-            : 'min-[550px]:overflow-visible min-[550px]:pr-0 min-[550px]:pb-0',
-          desktopGridClasses
-        )
+      ? 'mt-5 grid grid-flow-col grid-rows-2 auto-cols-[min(260px,100%)] min-[550px]:auto-cols-[minmax(240px,calc(50%-0.5rem))] gap-4 overflow-x-auto scrollbar-none pr-1.5 pb-2 sm:gap-5 lg:grid-flow-row lg:grid-rows-none lg:auto-cols-auto lg:grid-cols-3 lg:overflow-visible lg:pr-0 lg:pb-0'
       : cn('mt-5 grid grid-cols-1', desktopGridClasses);
 
   return (
@@ -498,10 +466,7 @@ function OverviewScrollRow({
       {count >= 3 && scrollState.canScroll && (
         <div
           aria-hidden="true"
-          className={cn(
-            'border-ink mt-2 h-2 w-full overflow-hidden border bg-zinc-100 dark:bg-zinc-800',
-            breakpoint === '440' ? 'min-[440px]:hidden' : 'min-[550px]:hidden'
-          )}
+          className="border-ink mt-2 h-2 w-full overflow-hidden border bg-zinc-100 lg:hidden dark:bg-zinc-800"
         >
           <div
             className="bg-accent h-full"

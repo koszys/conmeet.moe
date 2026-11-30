@@ -140,61 +140,61 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
             </Link>
           </div>
         </div>
+      </div>
 
-        {/* Filter Bar (Freebies layout) */}
-        <div className="mt-5 flex flex-col gap-3 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-          {/* Row 1: Filter Tabs */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <FilterTab
-              isActive={activeTab === 'all'}
-              onClick={() => setActiveTab('all')}
-              label="All"
-              icon={<Palette className="h-4 w-4 shrink-0" />}
-            />
-            <FilterTab
-              isActive={activeTab === 'saved'}
-              onClick={() => setActiveTab('saved')}
-              label="Saved"
-              icon={<Bookmark className="h-4 w-4 shrink-0" />}
+      {/* Filter Bar */}
+      <div className="border-ink flex flex-col gap-3 border-b-2 pb-5">
+        {/* Row 1: Filter Tabs */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <FilterTab
+            isActive={activeTab === 'all'}
+            onClick={() => setActiveTab('all')}
+            label="All"
+            icon={<Palette className="h-4 w-4 shrink-0" />}
+          />
+          <FilterTab
+            isActive={activeTab === 'saved'}
+            onClick={() => setActiveTab('saved')}
+            label="Saved"
+            icon={<Bookmark className="h-4 w-4 shrink-0" />}
+          />
+        </div>
+
+        {/* Row 2: Search & Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="relative w-full max-w-full shrink-0 sm:w-80">
+            <SearchInput
+              value={searchQuery}
+              onChange={setSearchQuery}
+              onClear={() => setSearchQuery('')}
+              placeholder="Search artist, booth, hall..."
             />
           </div>
 
-          {/* Row 2: Search & Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-            <div className="relative w-full max-w-full shrink-0 sm:w-80">
-              <SearchInput
-                value={searchQuery}
-                onChange={setSearchQuery}
-                onClear={() => setSearchQuery('')}
-                placeholder="Search artist, booth, hall..."
-              />
-            </div>
-
-            <div
-              ref={controlsRef}
-              style={controlsMaskStyle}
-              className="flex w-full max-w-full min-w-0 scrollbar-none items-center gap-1.5 overflow-x-auto pr-3 pb-1 sm:w-auto sm:gap-2"
+          <div
+            ref={controlsRef}
+            style={controlsMaskStyle}
+            className="flex w-full max-w-full min-w-0 scrollbar-none items-center gap-1.5 overflow-x-auto pr-3 pb-1 sm:w-auto sm:gap-2"
+          >
+            <select
+              value={selectedTag}
+              onChange={(e) => setSelectedTag(e.target.value)}
+              aria-label="Filter by tag"
+              className="border-ink hover:border-accent-pop hover:text-accent-pop dark:hover:border-accent-pop dark:hover:text-accent-pop h-10 max-w-[160px] shrink-0 cursor-pointer border-2 bg-white px-3 text-xs font-bold uppercase shadow-[2px_2px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none focus:outline-none sm:max-w-[190px] dark:bg-zinc-900 dark:text-zinc-100"
             >
-              <select
-                value={selectedTag}
-                onChange={(e) => setSelectedTag(e.target.value)}
-                aria-label="Filter by tag"
-                className="border-ink hover:border-accent-pop hover:text-accent-pop dark:hover:border-accent-pop dark:hover:text-accent-pop h-10 max-w-[160px] shrink-0 cursor-pointer border-2 bg-white px-3 text-xs font-bold uppercase shadow-[2px_2px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none focus:outline-none sm:max-w-[190px] dark:bg-zinc-900 dark:text-zinc-100"
-              >
-                <option value="">All Tags ({ARTIST_TAGS.length})</option>
-                {ARTIST_TAGS.map((tag) => (
-                  <option key={tag} value={tag}>
-                    {tag}
-                  </option>
-                ))}
-              </select>
+              <option value="">All Tags ({ARTIST_TAGS.length})</option>
+              {ARTIST_TAGS.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
 
-              <RefreshButton
-                onRefresh={handleRefresh}
-                status={refreshStatus}
-                entityName="artist alley"
-              />
-            </div>
+            <RefreshButton
+              onRefresh={handleRefresh}
+              status={refreshStatus}
+              entityName="artist alley"
+            />
           </div>
         </div>
       </div>

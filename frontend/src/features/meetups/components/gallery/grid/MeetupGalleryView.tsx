@@ -111,26 +111,28 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-      {/* Header */}
-      <div className="border-ink @container border-b-2 pb-5">
-        <BackLink href={meetupHref}>
-          {meetup?.name ? `Back to ${meetup.name}` : 'Back to Meetup'}
-        </BackLink>
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+      <BackLink href={meetupHref}>
+        {meetup?.name ? `Back to ${meetup.name}` : 'Back to Meetup'}
+      </BackLink>
 
-        <div className="mt-3 flex flex-col justify-between gap-4 @min-[720px]:flex-row @min-[720px]:items-end">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <div className="border-ink bg-accent-soft/25 mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center border-2 shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-800">
-              <Camera className="text-ink h-5 w-5 dark:text-zinc-100" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-xl tracking-wide uppercase min-[380px]:text-2xl sm:text-3xl">
+      {/* Header Card */}
+      <div className="border-ink @container border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <Camera className="text-accent dark:text-accent-soft h-6 w-6 shrink-0" />
+              <h1 className="font-display text-2xl tracking-wider uppercase sm:text-3xl">
                 Photo Gallery
               </h1>
-              <p className="mt-0.5 text-xs text-zinc-600 sm:text-sm dark:text-zinc-300">
-                Attendee photo albums and memories from this meetup.
-              </p>
             </div>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+              Attendee photo albums and memories from{' '}
+              <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                {meetup?.name || 'this meetup'}
+              </span>
+              .
+            </p>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">

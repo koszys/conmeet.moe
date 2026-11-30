@@ -200,7 +200,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
 
       {/* Grid */}
       {isArtistsLoading ? (
-        <div className="grid grid-cols-1 gap-4 min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {Array.from({ length: 6 }).map((_, i) => (
             <ArtistCardSkeleton key={i} />
           ))}
@@ -260,7 +260,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 sm:gap-5 lg:grid-cols-3">
           {displayedArtists.map((artist) => (
             <ArtistCard key={artist.id} artist={artist} conventionSlug={conventionSlug} />
           ))}

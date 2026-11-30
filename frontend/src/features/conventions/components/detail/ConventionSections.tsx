@@ -40,7 +40,8 @@ export function ConventionSections({
       !(isArtistAlleyUnmounted && sec.id === 'artist-alley')
   );
 
-  const activeFreebies = (freebies ?? []).filter((f) => !f.is_claimed).slice(0, 9);
+  const allActiveFreebies = (freebies ?? []).filter((f) => !f.is_claimed);
+  const activeFreebies = allActiveFreebies.slice(0, 9);
   const featuredMeetups = (meetups ?? []).slice(0, 6);
   const featuredArtists = (artists ?? []).slice(0, 6);
 
@@ -66,6 +67,7 @@ export function ConventionSections({
               <OverviewShowcaseSection
                 key={section.id}
                 section={section}
+                count={freebies ? allActiveFreebies.length : undefined}
                 isEmpty={activeFreebies.length === 0}
               >
                 <ScrollableCardGrid
@@ -98,6 +100,7 @@ export function ConventionSections({
               <OverviewShowcaseSection
                 key={section.id}
                 section={section}
+                count={meetups ? meetups.length : undefined}
                 isEmpty={featuredMeetups.length === 0}
               >
                 <ScrollableCardGrid count={featuredMeetups.length} className="mt-5">
@@ -114,6 +117,7 @@ export function ConventionSections({
               <OverviewShowcaseSection
                 key={section.id}
                 section={section}
+                count={artists ? artists.length : undefined}
                 isEmpty={featuredArtists.length === 0}
               >
                 <ScrollableCardGrid count={featuredArtists.length} className="mt-5">
@@ -216,10 +220,12 @@ function SectionCardFooter({ section }: { section: ConventionSectionConfig }) {
 
 function OverviewShowcaseSection({
   section,
+  count,
   isEmpty,
   children,
 }: {
   section: ConventionSectionConfig;
+  count?: number;
   isEmpty: boolean;
   children: ReactNode;
 }) {
@@ -241,6 +247,7 @@ function OverviewShowcaseSection({
           </div>
           <h3 className="font-display group-hover/header:text-accent-pop truncate text-base tracking-wide whitespace-nowrap uppercase transition-colors sm:text-lg dark:group-hover/header:text-[#ff5ea9]">
             {section.title}
+            {typeof count === 'number' ? ` (${count})` : ''}
           </h3>
         </Link>
       </div>

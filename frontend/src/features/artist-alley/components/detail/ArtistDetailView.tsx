@@ -19,6 +19,7 @@ import {
   EmptyState,
   ExpandableImage,
   GalleryLightbox,
+  ScrollableCardGrid,
   SocialBadges,
 } from '@/shared/components/ui';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
@@ -324,13 +325,19 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
           </div>
 
           {artist.infographics && artist.infographics.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 min-[600px]:grid-cols-3 sm:gap-4">
+            <ScrollableCardGrid
+              count={artist.infographics.length}
+              rows={1}
+              alwaysSlider
+              mobileSliderColsClass="auto-cols-[minmax(130px,calc(50%-0.375rem))] sm:auto-cols-[minmax(160px,calc(33.333%-0.67rem))]"
+              fallbackGridClasses="grid-cols-2 gap-3 min-[600px]:grid-cols-3 sm:gap-4"
+            >
               {artist.infographics.map((info, index) => (
                 <button
                   key={info.id}
                   type="button"
                   onClick={() => setInfographicLightboxIndex(index)}
-                  className="border-ink group relative aspect-[3/4] cursor-zoom-in overflow-hidden border-2 bg-zinc-100 shadow-[3px_3px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_var(--ink)] dark:bg-zinc-800"
+                  className="border-ink group relative aspect-[3/4] w-full cursor-zoom-in overflow-hidden border-2 bg-zinc-100 shadow-[3px_3px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_var(--ink)] dark:bg-zinc-800"
                 >
                   <Image
                     src={info.image_thumb || info.image}
@@ -341,7 +348,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                   />
                 </button>
               ))}
-            </div>
+            </ScrollableCardGrid>
           ) : artist.infographic_image ? (
             <div className="flex justify-center">
               <ExpandableImage
@@ -376,13 +383,20 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
             description="This artist hasn't uploaded merch or portfolio images yet."
           />
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+          <ScrollableCardGrid
+            count={artist.photos.length}
+            minCountForSlider={5}
+            alwaysSlider
+            mobileSliderColsClass="auto-cols-[minmax(130px,calc(50%-0.375rem))] sm:auto-cols-[minmax(145px,calc(33.333%-0.5rem))]"
+            desktopSliderColsClass="md:auto-cols-[minmax(160px,calc(25%-0.95rem))]"
+            fallbackGridClasses="grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4"
+          >
             {artist.photos.map((photo, index) => (
               <button
                 key={photo.id}
                 type="button"
                 onClick={() => setLightboxIndex(index)}
-                className="border-ink group relative aspect-square cursor-zoom-in overflow-hidden border-2 bg-zinc-100 text-left shadow-[3px_3px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_var(--ink)] dark:bg-zinc-800"
+                className="border-ink group relative aspect-square w-full cursor-zoom-in overflow-hidden border-2 bg-zinc-100 text-left shadow-[3px_3px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-[1px_1px_0_var(--ink)] dark:bg-zinc-800"
               >
                 <Image
                   src={photo.image_thumb || photo.image}
@@ -400,7 +414,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
                 )}
               </button>
             ))}
-          </div>
+          </ScrollableCardGrid>
         )}
       </div>
 

@@ -3,6 +3,7 @@
 import { CloseButton } from '../actions/CloseButton';
 import { UndoButton } from '../actions/UndoButton';
 import { CharCounter } from '../primitives/CharCounter';
+import { ScrollableCardGrid } from '../primitives/ScrollableCardGrid';
 import { PhotoDropzone } from './PhotoDropzone';
 import { cn } from '@/shared/lib/utils';
 
@@ -30,6 +31,7 @@ export interface MultiImageUploadSectionProps {
   error?: string;
   aspectRatioClass?: string;
   gridClassName?: string;
+  sliderRows?: 1 | 2;
   isEditMode?: boolean;
   existingImages?: ExistingGalleryImage[];
   existingImagesLabel?: string;
@@ -61,6 +63,7 @@ export function MultiImageUploadSection({
   error,
   aspectRatioClass = 'aspect-square',
   gridClassName = 'grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 sm:grid-cols-3 md:grid-cols-4',
+  sliderRows = 2,
   isEditMode = false,
   existingImages = [],
   existingImagesLabel = 'Existing Images',
@@ -115,7 +118,15 @@ export function MultiImageUploadSection({
           <span className="font-display text-xs tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
             {existingImagesLabel} ({activeExistingCount})
           </span>
-          <div className={gridClassName}>
+          <ScrollableCardGrid
+            count={existingImages.length}
+            minCountForSlider={sliderRows === 1 ? 3 : 5}
+            rows={sliderRows}
+            alwaysSlider
+            mobileSliderColsClass="auto-cols-[minmax(130px,calc(50%-0.375rem))] sm:auto-cols-[minmax(145px,calc(33.333%-0.5rem))]"
+            desktopSliderColsClass="md:auto-cols-[minmax(160px,calc(25%-0.95rem))]"
+            fallbackGridClasses={gridClassName.replace(/^grid\s+grid-cols-1\s+/, '')}
+          >
             {existingImages.map((img) => {
               const isMarkedDelete = deletedIds.has(img.id);
               const captionVal = existingCaptions[img.id] ?? img.caption ?? '';
@@ -172,7 +183,7 @@ export function MultiImageUploadSection({
                 </div>
               );
             })}
-          </div>
+          </ScrollableCardGrid>
         </div>
       )}
 
@@ -182,7 +193,15 @@ export function MultiImageUploadSection({
             {newImagesLabel || (isEditMode ? 'New Images to Add' : 'Selected Images')} (
             {newImages.length})
           </span>
-          <div className={gridClassName}>
+          <ScrollableCardGrid
+            count={newImages.length}
+            minCountForSlider={sliderRows === 1 ? 3 : 5}
+            rows={sliderRows}
+            alwaysSlider
+            mobileSliderColsClass="auto-cols-[minmax(130px,calc(50%-0.375rem))] sm:auto-cols-[minmax(145px,calc(33.333%-0.5rem))]"
+            desktopSliderColsClass="md:auto-cols-[minmax(160px,calc(25%-0.95rem))]"
+            fallbackGridClasses={gridClassName.replace(/^grid\s+grid-cols-1\s+/, '')}
+          >
             {newImages.map((item, idx) => {
               const captionVal = item.caption ?? '';
               return (
@@ -229,7 +248,7 @@ export function MultiImageUploadSection({
                 </div>
               );
             })}
-          </div>
+          </ScrollableCardGrid>
         </div>
       )}
     </div>

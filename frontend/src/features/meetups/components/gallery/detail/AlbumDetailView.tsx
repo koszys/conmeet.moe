@@ -393,7 +393,11 @@ export function AlbumDetailView({ conventionSlug, meetupId, albumId }: AlbumDeta
       {photos.length === 0 ? (
         <EmptyState title="No Photos in Album" />
       ) : (
-        <ScrollableCardGrid count={photos.length}>
+        <ScrollableCardGrid
+          count={photos.length}
+          alwaysSlider
+          mobileSliderColsClass="auto-cols-[minmax(130px,calc(50%-0.375rem))] sm:auto-cols-[minmax(160px,calc(33.333%-0.67rem))]"
+        >
           {photos.map((photo, idx) => (
             <AlbumPhotoCard
               key={photo.id}

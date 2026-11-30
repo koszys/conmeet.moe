@@ -357,12 +357,19 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
         <section className="border-ink border-2 bg-white p-6 shadow-[4px_4px_0_var(--ink)] sm:p-8 dark:bg-zinc-900">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <Link href={galleryHref} className="group inline-flex items-center gap-2">
-                <Camera className="text-accent-pop h-5 w-5 transition-transform group-hover:scale-105" />
-                <h2 className="font-display group-hover:text-accent-pop text-base font-bold tracking-wider uppercase transition-colors sm:text-lg">
-                  Photo Gallery
-                </h2>
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={galleryHref} className="group inline-flex items-center gap-2">
+                  <Camera className="text-accent-pop h-5 w-5 transition-transform group-hover:scale-105" />
+                  <h2 className="font-display group-hover:text-accent-pop text-base font-bold tracking-wider uppercase transition-colors sm:text-lg">
+                    Photo Gallery
+                  </h2>
+                </Link>
+                {albums && albums.length > 0 && (
+                  <Badge variant="outline" size="sm">
+                    {albums.length} {albums.length === 1 ? 'album' : 'albums'}
+                  </Badge>
+                )}
+              </div>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
                 Attendee photo albums and memories from this meetup.
               </p>

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType } from 'react';
-import { Globe } from 'lucide-react';
+import { ExternalLink, Globe } from 'lucide-react';
 import { CONBLOCK } from './Button';
 import { cn } from '@/shared/lib/utils';
 
@@ -142,6 +142,12 @@ export const SOCIAL_PLATFORMS: Record<
     getUrl: (v) => (v.startsWith('http') ? v : `https://${v}`),
     formatLabel: (v) => v.replace(/^https?:\/\//, '').replace(/\/$/, ''),
   },
+  other: {
+    name: 'Extra Link',
+    icon: ExternalLink,
+    getUrl: (v) => (v.startsWith('http') ? v : `https://${v}`),
+    formatLabel: (v) => v.replace(/^https?:\/\//, '').replace(/\/$/, ''),
+  },
 };
 
 export interface SocialBadgeProps {
@@ -149,10 +155,20 @@ export interface SocialBadgeProps {
   value: string;
   label?: string;
   size?: 'xs' | 'sm';
+  iconOnly?: boolean;
+  iconOnlyOnMobile?: boolean;
   className?: string;
 }
 
-export function SocialBadge({ platform, value, label, size = 'sm', className }: SocialBadgeProps) {
+export function SocialBadge({
+  platform,
+  value,
+  label,
+  size = 'sm',
+  iconOnly = false,
+  iconOnlyOnMobile = false,
+  className,
+}: SocialBadgeProps) {
   const normKey = platform.toLowerCase();
   const config = SOCIAL_PLATFORMS[normKey] || {
     name: platform,
@@ -164,22 +180,39 @@ export function SocialBadge({ platform, value, label, size = 'sm', className }: 
   const Icon = config.icon;
   const href = config.getUrl(value);
   const displayLabel = label || config.formatLabel(value);
+  const truncatedLabel = displayLabel.length > 15 ? `${displayLabel.slice(0, 15)}…` : displayLabel;
 
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label={`${config.name}: ${displayLabel}`}
+      title={`${config.name}: ${displayLabel}`}
       className={cn(
         CONBLOCK,
         'hover:border-accent-pop hover:text-accent-pop dark:hover:border-accent-pop dark:hover:text-accent-pop',
         'inline-flex items-center gap-1.5 bg-white text-zinc-800 transition-all dark:bg-zinc-800 dark:text-zinc-200',
-        size === 'xs' ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs font-bold',
+        size === 'xs'
+          ? iconOnly
+            ? 'p-1.5 text-[11px]'
+            : iconOnlyOnMobile
+              ? 'p-1.5 text-[11px] sm:px-2 sm:py-0.5'
+              : 'px-2 py-0.5 text-[11px]'
+          : iconOnly
+            ? 'p-2 text-xs font-bold'
+            : iconOnlyOnMobile
+              ? 'p-2 text-xs font-bold sm:px-2.5 sm:py-1'
+              : 'px-2.5 py-1 text-xs font-bold',
         className
       )}
     >
       <Icon className={cn(size === 'xs' ? 'h-3 w-3' : 'h-3.5 w-3.5', 'shrink-0')} />
-      <span>{displayLabel}</span>
+      {!iconOnly && (
+        <span className={cn('truncate', iconOnlyOnMobile && 'hidden sm:inline')}>
+          {truncatedLabel}
+        </span>
+      )}
     </a>
   );
 }
@@ -188,22 +221,54 @@ export interface SocialBadgesProps {
   links?:
     Record<string, string | undefined | null> | { [key: string]: string | undefined | null } | null;
   size?: 'xs' | 'sm';
+  iconOnly?: boolean;
+  iconOnlyOnMobile?: boolean;
   className?: string;
 }
 
-export function SocialBadges({ links, size = 'sm', className }: SocialBadgesProps) {
+export function SocialBadges({
+  links,
+  size = 'sm',
+  iconOnly = false,
+  iconOnlyOnMobile = false,
+  className,
+}: SocialBadgesProps) {
   if (!links) return null;
 
-  const validEntries = Object.entries(links).filter(([, val]) =>
-    Boolean(val && typeof val === 'string' && val.trim().length > 0)
-  ) as [string, string][];
+  const validEntries = (
+    Object.entries(links).filter(([, val]) =>
+      Boolean(val && typeof val === 'string' && val.trim().length > 0)
+    ) as [string, string][]
+  ).sort(([a], [b]) =>
+    a.toLowerCase() === 'website' ? -1 : b.toLowerCase() === 'website' ? 1 : 0
+  );
 
   if (validEntries.length === 0) return null;
 
+  const balancedWrapClass =
+    iconOnly && validEntries.length === 4
+      ? 'max-w-[300px] @max-[150px]:max-w-[72px]'
+      : iconOnly && validEntries.length >= 5
+        ? 'max-w-[300px] @max-[210px]:max-w-[108px]'
+        : '';
+
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div
+      className={cn(
+        'flex flex-wrap items-center gap-1.5 transition-[max-width] duration-300 ease-in-out sm:gap-2',
+        balancedWrapClass,
+        className
+      )}
+    >
       {validEntries.map(([platform, val]) => (
-        <SocialBadge key={platform} platform={platform} value={val} size={size} />
+        <SocialBadge
+          key={platform}
+          platform={platform}
+          value={val}
+          size={size}
+          iconOnly={iconOnly}
+          iconOnlyOnMobile={iconOnlyOnMobile}
+        />
       ))}
     </div>
   );

@@ -2,6 +2,7 @@ import contextlib
 import uuid
 
 from config.storage import delete_image_and_cache
+from config.utils import generate_unique_scoped_slug
 from conventions.models import Convention
 from django.conf import settings
 from django.core.files.storage import default_storage
@@ -87,17 +88,13 @@ class Meetup(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            base_slug = slugify(self.name) or "meetup"
-            slug = base_slug
-            counter = 2
-            while (
-                Meetup.objects.filter(convention=self.convention, slug=slug)
-                .exclude(pk=self.pk)
-                .exists()
-            ):
-                slug = f"{base_slug}-{counter}"
-                counter += 1
-            self.slug = slug
+            self.slug = generate_unique_scoped_slug(
+                Meetup,
+                self.name,
+                {"convention": self.convention},
+                exclude_pk=self.pk,
+                fallback="meetup",
+            )
         super().save(*args, **kwargs)
 
     def __str__(self) -> str:
@@ -401,4 +398,12 @@ class MeetupSetting(models.Model):
     def get_settings(cls) -> "MeetupSetting":
         obj, _ = cls.objects.get_or_create(id=1)
         return obj
+
+
+class MeetupCoverPhoto(Meetup):
+    class Meta:
+        proxy = True
+        ordering = ["-created_at"]
+        verbose_name = "Meetup Cover Photo"
+        verbose_name_plural = "Meetup Cover Photos"
 

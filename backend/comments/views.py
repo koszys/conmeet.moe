@@ -1,3 +1,5 @@
+from artist_alley.models import ArtistAlleySetting, ArtistEntry
+from artist_alley.views import get_artist_by_pk_or_slug
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -183,6 +185,80 @@ class AlbumCommentListCreateView(APIView):
         output_serializer = CommentSerializer(
             comment,
             context={"request": request, "album": album, "replies_by_parent": {}},
+        )
+        return Response(output_serializer.data, status=status.HTTP_201_CREATED)
+
+
+class ArtistCommentListCreateView(APIView):
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [permissions.IsAuthenticated()]
+        return [permissions.AllowAny()]
+
+    def _get_artist(self, request, artist_id) -> ArtistEntry:
+        artist = get_artist_by_pk_or_slug(
+            artist_id,
+            queryset=ArtistEntry.objects.select_related("convention"),
+        )
+        if not request.user.is_staff and (
+            artist.unmount_entry
+            or artist.convention.unmount_artist_alley
+            or ArtistAlleySetting.get_settings().unmount_all_artist_alley
+        ):
+            raise Http404
+        return artist
+
+    def get(self, request, artist_id):
+        artist = self._get_artist(request, artist_id)
+
+        settings = CommentSetting.get_settings()
+        if (
+            settings.unmount_all_comment_sections
+            or settings.unmount_all_artist_comments
+            or artist.unmount_comments
+        ):
+            return Response([])
+
+        comments_qs = (
+            Comment.objects.filter(artist=artist)
+            .select_related("author", "parent__author")
+            .order_by("created_at", "id")
+        )
+
+        visible_top_level, replies_by_parent = _build_comment_tree(comments_qs)
+
+        context = {
+            "request": request,
+            "artist": artist,
+            "replies_by_parent": replies_by_parent,
+        }
+        serializer = CommentSerializer(visible_top_level, many=True, context=context)
+        return Response(serializer.data)
+
+    def post(self, request, artist_id):
+        artist = self._get_artist(request, artist_id)
+
+        settings = CommentSetting.get_settings()
+        if settings.unmount_all_comment_sections:
+            return Response(
+                {"detail": "Comments are disabled sitewide."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if settings.unmount_all_artist_comments or artist.unmount_comments:
+            return Response(
+                {"detail": "Comments are disabled for this artist entry."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        serializer = CommentCreateSerializer(
+            data=request.data,
+            context={"request": request, "artist": artist},
+        )
+        serializer.is_valid(raise_exception=True)
+        comment = serializer.save(author=request.user, artist=artist)
+        output_serializer = CommentSerializer(
+            comment,
+            context={"request": request, "artist": artist, "replies_by_parent": {}},
         )
         return Response(output_serializer.data, status=status.HTTP_201_CREATED)
 

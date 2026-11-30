@@ -96,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             guest.meetups.length > 0 ||
             guest.freebies.length > 0 ||
             guest.albums.length > 0 ||
+            guest.artists.length > 0 ||
             guest.claimed_freebies.length > 0
           ) {
             try {
@@ -105,6 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                   freebie_ids: guest.freebies,
                   claimed_freebie_ids: guest.claimed_freebies,
                   album_ids: guest.albums,
+                  artist_ids: guest.artists,
                 },
               });
               clearGuestSaves();

@@ -4,7 +4,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MessageSquare } from 'lucide-react';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-import { useAlbumComments, useCommentSettings, useMeetupComments } from '../api/queries';
+import {
+  useAlbumComments,
+  useArtistComments,
+  useCommentSettings,
+  useMeetupComments,
+} from '../api/queries';
 import { useCreateComment, useDeleteComment } from '../api/mutations';
 import { CommentForm } from './CommentForm';
 import { CommentList } from './CommentList';
@@ -35,7 +40,8 @@ export function CommentSection({
     Boolean(isUnmounted) ||
     Boolean(settings?.unmount_all_comment_sections) ||
     (targetType === 'meetup' && Boolean(settings?.unmount_all_meetup_comments)) ||
-    (targetType === 'album' && Boolean(settings?.unmount_all_album_comments));
+    (targetType === 'album' && Boolean(settings?.unmount_all_album_comments)) ||
+    (targetType === 'artist' && Boolean(settings?.unmount_all_artist_comments));
 
   if (shouldUnmount) {
     return null; // Zero DOM footprint
@@ -71,8 +77,10 @@ function ActiveCommentSection({
 
   const meetupQuery = useMeetupComments(targetId, targetType === 'meetup');
   const albumQuery = useAlbumComments(targetId, targetType === 'album');
+  const artistQuery = useArtistComments(targetId, targetType === 'artist');
 
-  const { data: comments, isLoading } = targetType === 'meetup' ? meetupQuery : albumQuery;
+  const { data: comments, isLoading } =
+    targetType === 'meetup' ? meetupQuery : targetType === 'album' ? albumQuery : artistQuery;
 
   const createComment = useCreateComment(targetType, targetId);
   const deleteComment = useDeleteComment(targetType, targetId);

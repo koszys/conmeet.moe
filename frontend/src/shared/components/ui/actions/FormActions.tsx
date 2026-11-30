@@ -36,7 +36,7 @@ export function FormActions({
   return (
     <div
       className={cn(
-        'flex items-center justify-end gap-3',
+        'flex flex-wrap items-center justify-end gap-2.5 sm:gap-3',
         borderTop && 'border-ink border-t-2 pt-5',
         className
       )}
@@ -46,7 +46,7 @@ export function FormActions({
           href={cancelHref}
           className={cn(
             CONBLOCK_SECONDARY,
-            'shrink-0 px-5 py-2.5 text-xs font-bold tracking-wider whitespace-nowrap uppercase'
+            'shrink-0 px-4 py-2.5 text-xs font-bold tracking-wider whitespace-nowrap uppercase sm:px-5'
           )}
         >
           {cancelLabel}
@@ -58,7 +58,7 @@ export function FormActions({
           disabled={isSubmitting}
           className={cn(
             CONBLOCK_SECONDARY,
-            'shrink-0 px-5 py-2.5 text-xs font-bold tracking-wider whitespace-nowrap uppercase disabled:opacity-50'
+            'shrink-0 px-4 py-2.5 text-xs font-bold tracking-wider whitespace-nowrap uppercase disabled:opacity-50 sm:px-5'
           )}
         >
           {cancelLabel}
@@ -70,7 +70,7 @@ export function FormActions({
         disabled={isSubmitDisabled}
         className={cn(
           CONBLOCK_PRIMARY,
-          'inline-flex shrink-0 items-center gap-2 px-6 py-2.5 text-xs font-bold tracking-wider whitespace-nowrap uppercase disabled:cursor-not-allowed disabled:opacity-50'
+          'inline-flex shrink-0 items-center gap-2 px-4 py-2.5 text-xs font-bold tracking-wider whitespace-nowrap uppercase disabled:cursor-not-allowed disabled:opacity-50 sm:px-6'
         )}
       >
         {isSubmitting ? (

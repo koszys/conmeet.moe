@@ -9,8 +9,18 @@ from accounts.views import (
     health,
 )
 from accounts.views_sync import SyncGuestSavesView
+from artist_alley.views import (
+    ArtistAlleySettingsView,
+    ArtistDetailView,
+    ArtistFavoriteToggleView,
+    ArtistSaveAsTemplateView,
+    ArtistTemplateDetailView,
+    ArtistTemplateListCreateView,
+    ConventionArtistListCreateView,
+)
 from comments.views import (
     AlbumCommentListCreateView,
+    ArtistCommentListCreateView,
     CommentDeleteView,
     CommentSettingsView,
     MeetupCommentListCreateView,
@@ -68,6 +78,29 @@ urlpatterns = [
         ConventionMeetupListCreateView.as_view(),
         name="convention-meetup-list",
     ),
+    path(
+        "conventions/<slug:slug>/artist-alley/",
+        ConventionArtistListCreateView.as_view(),
+        name="convention-artist-list",
+    ),
+    path("artist-alley/settings/", ArtistAlleySettingsView.as_view(), name="artist-alley-settings"),
+    path("artist-alley/templates/", ArtistTemplateListCreateView.as_view(), name="artist-template-list"),
+    path(
+        "artist-alley/templates/<int:pk>/",
+        ArtistTemplateDetailView.as_view(),
+        name="artist-template-detail",
+    ),
+    path("artist-alley/<str:pk>/", ArtistDetailView.as_view(), name="artist-detail"),
+    path(
+        "artist-alley/<str:pk>/favorite/",
+        ArtistFavoriteToggleView.as_view(),
+        name="artist-favorite",
+    ),
+    path(
+        "artist-alley/<str:pk>/save-template/",
+        ArtistSaveAsTemplateView.as_view(),
+        name="artist-save-template",
+    ),
     path("meetups/settings/", MeetupSettingsView.as_view(), name="meetup-settings"),
     path("meetups/<str:pk>/", MeetupDetailView.as_view(), name="meetup-detail"),
     path("meetups/<str:pk>/save/", MeetupSaveToggleView.as_view(), name="meetup-save"),
@@ -98,6 +131,11 @@ urlpatterns = [
         "albums/<int:album_id>/comments/",
         AlbumCommentListCreateView.as_view(),
         name="album-comment-list-create",
+    ),
+    path(
+        "artist-alley/<str:artist_id>/comments/",
+        ArtistCommentListCreateView.as_view(),
+        name="artist-comment-list-create",
     ),
     path("comments/<int:pk>/", CommentDeleteView.as_view(), name="comment-delete"),
 ]

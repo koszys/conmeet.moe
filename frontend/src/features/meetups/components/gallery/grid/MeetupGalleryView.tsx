@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Camera, Clock, Images, Plus, Sparkles } from 'lucide-react';
@@ -12,9 +12,8 @@ import {
   EmptyState,
   FilterTab,
   RefreshButton,
-  type RefreshStatus,
 } from '@/shared/components/ui';
-import { useHorizontalScrollAffordance } from '@/shared/hooks';
+import { useHorizontalScrollAffordance, useRefreshAction } from '@/shared/hooks';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth';
@@ -34,8 +33,6 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [activeSort, setActiveSort] = useState<AlbumSortOption>('all');
-  const [refreshStatus, setRefreshStatus] = useState<RefreshStatus>('idle');
-  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { data: meetup, isLoading: isMeetupLoading } = useMeetup(meetupId);
   const { data: meetupSettings } = useMeetupSettings();
@@ -56,33 +53,13 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
     return albums;
   }, [albums, user, activeSort, isGuestSaved]);
 
-  async function handleRefresh() {
-    if (refreshStatus !== 'idle') return;
-    setRefreshStatus('refreshing');
-    try {
-      const minDelay = new Promise((resolve) => setTimeout(resolve, 800));
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: albumKeys.all }),
-        queryClient.invalidateQueries({ queryKey: meetupKeys.detail(meetupId) }),
-        refetchAlbums(),
-        minDelay,
-      ]);
-      setRefreshStatus('success');
-      refreshTimeoutRef.current = setTimeout(() => {
-        setRefreshStatus('idle');
-      }, 1200);
-    } catch {
-      setRefreshStatus('idle');
-    }
-  }
-
-  useEffect(() => {
-    return () => {
-      if (refreshTimeoutRef.current) {
-        clearTimeout(refreshTimeoutRef.current);
-      }
-    };
-  }, []);
+  const { refreshStatus, triggerRefresh: handleRefresh } = useRefreshAction(() =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: albumKeys.all }),
+      queryClient.invalidateQueries({ queryKey: meetupKeys.detail(meetupId) }),
+      refetchAlbums(),
+    ])
+  );
 
   const meetupSlugOrId = meetup?.slug || meetupId;
   const meetupHref = `/conventions/${conventionSlug}/meetups/${meetupSlugOrId}`;

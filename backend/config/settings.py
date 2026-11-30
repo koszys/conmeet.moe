@@ -55,6 +55,7 @@ INSTALLED_APPS = [
     "whitenoise.runserver_nostatic",
     # Local
     "accounts",
+    "artist_alley",
     "comments",
     "conventions",
     "freebies",
@@ -260,7 +261,7 @@ UNFOLD = {
         "show_all_applications": False,
         "navigation": [
             {
-                "title": "Conventions & Schedules",
+                "title": "Conventions",
                 "separator": True,
                 "items": [
                     {
@@ -273,25 +274,42 @@ UNFOLD = {
                         "icon": "pending_actions",
                         "link": reverse_lazy("admin:conventions_conventionrequest_changelist"),
                     },
+                ],
+            },
+            {
+                "title": "Meetups",
+                "separator": True,
+                "items": [
                     {
                         "title": "Meetups",
                         "icon": "groups",
                         "link": reverse_lazy("admin:meetups_meetup_changelist"),
                     },
                     {
-                        "title": "Meetup Albums",
-                        "icon": "photo_library",
-                        "link": reverse_lazy("admin:meetups_meetupalbum_changelist"),
-                    },
-                    {
-                        "title": "Meetup Photos",
-                        "icon": "photo",
-                        "link": reverse_lazy("admin:meetups_meetupphoto_changelist"),
+                        "title": "Meetup Cover Photos",
+                        "icon": "image",
+                        "link": reverse_lazy("admin:meetups_meetupcoverphoto_changelist"),
                     },
                     {
                         "title": "Meetup Settings",
                         "icon": "tune",
                         "link": reverse_lazy("admin:meetups_meetupsetting_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Albums",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Albums",
+                        "icon": "photo_library",
+                        "link": reverse_lazy("admin:meetups_meetupalbum_changelist"),
+                    },
+                    {
+                        "title": "Album Photos",
+                        "icon": "photo",
+                        "link": reverse_lazy("admin:meetups_meetupphoto_changelist"),
                     },
                 ],
             },
@@ -310,6 +328,11 @@ UNFOLD = {
                         "link": reverse_lazy("admin:freebies_freebie_changelist"),
                     },
                     {
+                        "title": "Freebie Photos",
+                        "icon": "photo",
+                        "link": reverse_lazy("admin:freebies_freebiephoto_changelist"),
+                    },
+                    {
                         "title": "Claimed Freebies",
                         "icon": "assignment_turned_in",
                         "link": reverse_lazy("admin:freebies_userfreebie_changelist"),
@@ -318,6 +341,37 @@ UNFOLD = {
                         "title": "Freebie Settings",
                         "icon": "tune",
                         "link": reverse_lazy("admin:freebies_freebiesetting_changelist"),
+                    },
+                ],
+            },
+            {
+                "title": "Artist Alley",
+                "separator": True,
+                "items": [
+                    {
+                        "title": "Artist Entries",
+                        "icon": "palette",
+                        "link": reverse_lazy("admin:artist_alley_artistentry_changelist"),
+                    },
+                    {
+                        "title": "Artist Photos",
+                        "icon": "photo",
+                        "link": reverse_lazy("admin:artist_alley_artistphoto_changelist"),
+                    },
+                    {
+                        "title": "Artist Infographics",
+                        "icon": "menu_book",
+                        "link": reverse_lazy("admin:artist_alley_artistinfographic_changelist"),
+                    },
+                    {
+                        "title": "Artist Templates",
+                        "icon": "bookmark_added",
+                        "link": reverse_lazy("admin:artist_alley_artisttemplate_changelist"),
+                    },
+                    {
+                        "title": "Artist Alley Settings",
+                        "icon": "tune",
+                        "link": reverse_lazy("admin:artist_alley_artistalleysetting_changelist"),
                     },
                 ],
             },

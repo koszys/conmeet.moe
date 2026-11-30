@@ -8,6 +8,7 @@ import { cn } from '@/shared/lib/utils';
 
 import { useConvention } from '../../data/api';
 import { getConventionPhase } from '../../utils/dates';
+import { useConventionArtists } from '@/features/artist-alley';
 import { useFreebies } from '@/features/freebies';
 import { useMeetups } from '@/features/meetups';
 import { OfficialSiteButton, ViewOnMapButton } from '../links';
@@ -41,11 +42,13 @@ export function ConventionDetail({
   const { isLoading: isLoadingMeetups, isError: isErrorMeetups } = useMeetups({
     conventionSlug: slug,
   });
+  const { isLoading: isLoadingArtists, isError: isErrorArtists } = useConventionArtists(slug);
 
   const isLoading =
     isLoadingConvention ||
     (!isErrorConvention && isLoadingFreebies && !isErrorFreebies) ||
-    (!isErrorConvention && isLoadingMeetups && !isErrorMeetups);
+    (!isErrorConvention && isLoadingMeetups && !isErrorMeetups) ||
+    (!isErrorConvention && isLoadingArtists && !isErrorArtists);
   const isError = isErrorConvention;
   const hasOverview = Boolean(convention?.description && convention.description.trim().length > 0);
 

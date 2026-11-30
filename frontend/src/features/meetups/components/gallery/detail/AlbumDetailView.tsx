@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Archive, CheckSquare, Clock, Download, Loader2, User as UserIcon } from 'lucide-react';
+import { Archive, CheckSquare, Clock, Download, Loader2 } from 'lucide-react';
 import {
   BackLink,
   BookmarkButton,
@@ -11,6 +11,7 @@ import {
   CONBLOCK_PRIMARY,
   CONBLOCK_SECONDARY,
   CopyLinkButton,
+  CreatorCredit,
   DeleteButton,
   EditButton,
   EmptyState,
@@ -270,10 +271,14 @@ export function AlbumDetailView({ conventionSlug, meetupId, albumId }: AlbumDeta
           </h1>
 
           <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-200">
-            <span className="inline-flex items-center gap-1.5">
-              <UserIcon className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
-              <span>{album.created_by_name || 'Anonymous Attendee'}</span>
-            </span>
+            <CreatorCredit
+              show={true}
+              name={album.created_by_name}
+              fallback="Anonymous Attendee"
+              prefix=""
+              showAtPrefix={false}
+              size="sm"
+            />
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
               <span>

@@ -18,6 +18,13 @@ class Comment(models.Model):
         blank=True,
         related_name="comments",
     )
+    artist = models.ForeignKey(
+        "artist_alley.ArtistEntry",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="comments",
+    )
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -39,13 +46,18 @@ class Comment(models.Model):
         ordering = ["created_at", "id"]
         constraints = [
             models.CheckConstraint(
-                condition=models.Q(meetup__isnull=False) | models.Q(album__isnull=False),
+                condition=(
+                    models.Q(meetup__isnull=False)
+                    | models.Q(album__isnull=False)
+                    | models.Q(artist__isnull=False)
+                ),
                 name="comment_has_target",
             )
         ]
         indexes = [
             models.Index(fields=["meetup", "created_at"]),
             models.Index(fields=["album", "created_at"]),
+            models.Index(fields=["artist", "created_at"]),
             models.Index(fields=["parent"]),
         ]
 
@@ -54,7 +66,12 @@ class Comment(models.Model):
         return self.deleted_at is not None
 
     def __str__(self) -> str:
-        target = f"Meetup #{self.meetup_id}" if self.meetup_id else f"Album #{self.album_id}"
+        if self.meetup_id:
+            target = f"Meetup #{self.meetup_id}"
+        elif self.album_id:
+            target = f"Album #{self.album_id}"
+        else:
+            target = f"Artist #{self.artist_id}"
         return f"{self.author} on {target}: {self.body[:60]}"
 
 
@@ -70,6 +87,10 @@ class CommentSetting(models.Model):
     unmount_all_album_comments = models.BooleanField(
         default=False,
         help_text="Unmount comment sections on all albums sitewide.",
+    )
+    unmount_all_artist_comments = models.BooleanField(
+        default=False,
+        help_text="Unmount comment sections on all Artist Alley entries sitewide.",
     )
     updated_at = models.DateTimeField(auto_now=True)
 

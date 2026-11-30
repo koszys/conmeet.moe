@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Camera, Clock, MapPin, User, Users } from 'lucide-react';
+import { ArrowRight, Camera, Clock, MapPin, Users } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
 import { isMeetupMutationLocked } from '@/features/conventions/utils/dates';
@@ -14,6 +14,7 @@ import {
   BookmarkButton,
   CONBLOCK_PRIMARY,
   CopyLinkButton,
+  CreatorCredit,
   DeleteButton,
   EditButton,
   EmptyState,
@@ -223,15 +224,13 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
                       </div>
                     )}
 
-                    <div className="flex items-center gap-2">
-                      <User className="h-4 w-4 shrink-0 text-zinc-400" />
-                      <span>
-                        Posted by{' '}
-                        <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                          {meetup.created_by_name || 'Attendee'}
-                        </span>
-                      </span>
-                    </div>
+                    <CreatorCredit
+                      show={false}
+                      name={meetup.created_by_name}
+                      fallback="Attendee"
+                      showAtPrefix={false}
+                      size="sm"
+                    />
                   </div>
                 </div>
 
@@ -310,15 +309,13 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
                   </div>
                 )}
 
-                <div className="flex items-center gap-2">
-                  <User className="h-4 w-4 shrink-0 text-zinc-400" />
-                  <span>
-                    Posted by{' '}
-                    <span className="font-semibold text-zinc-800 dark:text-zinc-200">
-                      {meetup.created_by_name || 'Attendee'}
-                    </span>
-                  </span>
-                </div>
+                <CreatorCredit
+                  show={false}
+                  name={meetup.created_by_name}
+                  fallback="Attendee"
+                  showAtPrefix={false}
+                  size="sm"
+                />
               </div>
 
               {/* Action Row */}

@@ -5,15 +5,22 @@ import { api } from '@/shared/lib/api';
 import { commentKeys } from './queries';
 import type { CommentItemData, CommentTargetType, CreateCommentInput } from '../types';
 
+function getCommentEndpoint(targetType: CommentTargetType, targetId: string | number) {
+  if (targetType === 'meetup') return `api/v1/meetups/${targetId}/comments/`;
+  if (targetType === 'album') return `api/v1/albums/${targetId}/comments/`;
+  return `api/v1/artist-alley/${targetId}/comments/`;
+}
+
+function getCommentQueryKey(targetType: CommentTargetType, targetId: string | number) {
+  if (targetType === 'meetup') return commentKeys.meetup(targetId);
+  if (targetType === 'album') return commentKeys.album(targetId);
+  return commentKeys.artist(targetId);
+}
+
 export function useCreateComment(targetType: CommentTargetType, targetId: string | number) {
   const queryClient = useQueryClient();
-  const endpoint =
-    targetType === 'meetup'
-      ? `api/v1/meetups/${targetId}/comments/`
-      : `api/v1/albums/${targetId}/comments/`;
-
-  const targetKey =
-    targetType === 'meetup' ? commentKeys.meetup(targetId) : commentKeys.album(targetId);
+  const endpoint = getCommentEndpoint(targetType, targetId);
+  const targetKey = getCommentQueryKey(targetType, targetId);
 
   return useMutation({
     mutationFn: async (input: CreateCommentInput) => {
@@ -34,8 +41,7 @@ export function useCreateComment(targetType: CommentTargetType, targetId: string
 
 export function useDeleteComment(targetType: CommentTargetType, targetId: string | number) {
   const queryClient = useQueryClient();
-  const targetKey =
-    targetType === 'meetup' ? commentKeys.meetup(targetId) : commentKeys.album(targetId);
+  const targetKey = getCommentQueryKey(targetType, targetId);
 
   return useMutation({
     mutationFn: async (commentId: number) => {

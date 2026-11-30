@@ -127,7 +127,7 @@ export function MeetupList({ conventionSlug }: MeetupListProps) {
           </button>
         </div>
       ) : displayedMeetups.length > 0 ? (
-        <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5">
           {displayedMeetups.map((meetup) => (
             <MeetupCard key={meetup.id} meetup={meetup} conventionSlug={conventionSlug} />
           ))}

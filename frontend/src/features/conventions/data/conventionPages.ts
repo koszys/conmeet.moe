@@ -1,4 +1,4 @@
-import { CalendarDays, Gift, Home, LucideIcon, Plus, Users } from 'lucide-react';
+import { CalendarDays, Gift, Home, LucideIcon, Palette, Plus, Users } from 'lucide-react';
 import type { Convention, ConventionSectionConfig } from '../types';
 import { isFreebieMutationLocked, isMeetupMutationLocked } from '../utils/dates';
 
@@ -87,6 +87,36 @@ export const CONVENTION_PAGES: ConventionPageConfig[] = [
     }),
   },
   {
+    id: 'artist-alley',
+    label: 'Artist Alley',
+    icon: Palette,
+    getHref: (slug) => `/conventions/${slug}/artist-alley`,
+    isActive: (pathname, slug) => pathname.startsWith(`/conventions/${slug}/artist-alley`),
+    status: 'active',
+    getOverviewSection: (convention) => ({
+      id: 'artist-alley',
+      title: 'Artist Alley',
+      icon: Palette,
+      activityHeader: 'Featured Booths',
+      activities: [],
+      emptyState: {
+        message: 'No Artist Alley booths shared yet for this convention.',
+      },
+      primaryAction: {
+        label: 'Browse Artists',
+        shortLabel: 'Browse',
+        href: `/conventions/${convention.slug}/artist-alley`,
+      },
+      secondaryAction: {
+        label: 'Add Booth',
+        shortLabel: 'Add',
+        href: `/conventions/${convention.slug}/artist-alley/new`,
+        icon: Plus,
+      },
+      colSpan: 1,
+    }),
+  },
+  {
     id: 'schedule',
     label: 'Schedule',
     icon: CalendarDays,
@@ -114,7 +144,7 @@ export const CONVENTION_PAGES: ConventionPageConfig[] = [
         href: `/conventions/${convention.slug}/schedule`,
         icon: CalendarDays,
       },
-      colSpan: 2,
+      colSpan: 1,
     }),
   },
 ];

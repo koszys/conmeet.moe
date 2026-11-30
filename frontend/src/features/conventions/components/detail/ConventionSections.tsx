@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRight, MapPin } from 'lucide-react';
 import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
+import { useArtistAlleySettings, useConventionArtists } from '@/features/artist-alley';
 import { useFreebies, useFreebieSettings } from '@/features/freebies';
 import { useMeetups } from '@/features/meetups';
 import { formatMeetupTimeRange } from '@/shared/lib/dates';
@@ -23,13 +24,21 @@ export function ConventionSections({
   const { data: freebies } = useFreebies({ convention: convention.slug });
   const { data: freebieSettings } = useFreebieSettings();
   const { data: meetups } = useMeetups({ conventionSlug: convention.slug });
+  const { data: artists } = useConventionArtists(convention.slug);
+  const { data: artistSettings } = useArtistAlleySettings();
 
   const isFreebiesUnmounted =
     Boolean(convention.unmount_freebies) || Boolean(freebieSettings?.unmount_all_freebies);
+  const isArtistAlleyUnmounted =
+    Boolean(convention.unmount_artist_alley) || Boolean(artistSettings?.unmount_all_artist_alley);
 
   const baseSections = explicitSections ?? getDefaultConventionSections(convention);
   const allSections = baseSections
-    .filter((sec) => !(isFreebiesUnmounted && sec.id === 'freebies'))
+    .filter(
+      (sec) =>
+        !(isFreebiesUnmounted && sec.id === 'freebies') &&
+        !(isArtistAlleyUnmounted && sec.id === 'artist-alley')
+    )
     .map((sec) => {
       if (sec.id === 'freebies' && freebies && freebies.length > 0) {
         const activeFreebies = freebies.filter((f) => !f.is_claimed);
@@ -60,6 +69,22 @@ export function ConventionSections({
           })),
         };
       }
+      if (sec.id === 'artist-alley' && artists && artists.length > 0) {
+        return {
+          ...sec,
+          activityCountLabel: `${artists.length} booths`,
+          activities: artists.slice(0, 3).map((a) => ({
+            id: String(a.id),
+            title: a.name,
+            subtitle: a.location || 'Artist Alley',
+            meta: a.tags.slice(0, 3).join(' · ') || undefined,
+            badge: a.table_number
+              ? { text: a.table_number, variant: 'accent' as const }
+              : undefined,
+            href: `/conventions/${convention.slug}/artist-alley/${a.slug || a.id}`,
+          })),
+        };
+      }
       return sec;
     })
     .concat(extraSections);
@@ -73,7 +98,7 @@ export function ConventionSections({
             Convention Activity Hub
           </h2>
           <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
-            Meetups, freebies, and schedules for {convention.name}
+            Meetups, freebies, artist alley, and schedules for {convention.name}
           </p>
         </div>
       </div>

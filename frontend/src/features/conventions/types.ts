@@ -18,6 +18,7 @@ export interface Convention {
   is_featured: boolean;
   featured_priority?: number | null;
   unmount_freebies?: boolean;
+  unmount_artist_alley?: boolean;
   /** detail-only fields (GET /api/v1/conventions/{slug}/) */
   description?: string;
 }

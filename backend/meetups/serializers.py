@@ -1,5 +1,6 @@
 import json
 
+from config.utils import clean_social_links
 from conventions.models import Convention
 from rest_framework import serializers
 
@@ -434,19 +435,7 @@ class MeetupAlbumCreateUpdateSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "created_at", "updated_at"]
 
     def validate_social_links(self, value):
-        if isinstance(value, str):
-            try:
-                value = json.loads(value)
-            except Exception:
-                raise serializers.ValidationError("Invalid JSON for social_links.") from None
-        if not isinstance(value, dict):
-            raise serializers.ValidationError("social_links must be an object.")
-        allowed_keys = {"instagram", "twitter", "tiktok", "bluesky", "website"}
-        cleaned = {}
-        for k, v in value.items():
-            if k in allowed_keys and isinstance(v, str):
-                cleaned[k] = v.strip()
-        return cleaned
+        return clean_social_links(value, drop_empty=False)
 
 
 class MeetupSettingSerializer(serializers.ModelSerializer):

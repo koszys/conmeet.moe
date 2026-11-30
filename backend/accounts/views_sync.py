@@ -4,6 +4,7 @@ from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from artist_alley.models import ArtistEntry, ArtistFavorite
 from freebies.models import Freebie, UserFreebie
 from meetups.models import AlbumFavorite, Meetup, MeetupAlbum, SavedMeetup
 
@@ -28,12 +29,14 @@ class SyncGuestSavesView(APIView):
         freebie_ids = request.data.get("freebie_ids", [])
         claimed_freebie_ids = request.data.get("claimed_freebie_ids", [])
         album_ids = request.data.get("album_ids", [])
+        artist_ids = request.data.get("artist_ids", [])
 
         # Validate that input elements are integers/valid IDs
         clean_meetup_ids = [int(i) for i in meetup_ids if str(i).isdigit()]
         clean_freebie_ids = [int(i) for i in freebie_ids if str(i).isdigit()]
         clean_claimed_freebie_ids = [int(i) for i in claimed_freebie_ids if str(i).isdigit()]
         clean_album_ids = [int(i) for i in album_ids if str(i).isdigit()]
+        clean_artist_ids = [int(i) for i in artist_ids if str(i).isdigit()]
 
         # 1. Meetups: Insert only non-existing saves (Account Priority)
         valid_meetup_ids = set(
@@ -105,6 +108,22 @@ class SyncGuestSavesView(APIView):
                 ignore_conflicts=True,
             )
 
+        # 4. Artist Alley: Insert only non-existing favorites
+        valid_artist_ids = set(
+            ArtistEntry.objects.filter(id__in=clean_artist_ids).values_list("id", flat=True)
+        )
+        existing_artist_ids = set(
+            ArtistFavorite.objects.filter(
+                user=user, artist_id__in=valid_artist_ids
+            ).values_list("artist_id", flat=True)
+        )
+        new_artist_ids = valid_artist_ids - existing_artist_ids
+        if new_artist_ids:
+            ArtistFavorite.objects.bulk_create(
+                [ArtistFavorite(user=user, artist_id=a_id) for a_id in new_artist_ids],
+                ignore_conflicts=True,
+            )
+
         return Response(
             {
                 "synced": True,
@@ -112,6 +131,7 @@ class SyncGuestSavesView(APIView):
                 "added_freebies": len(to_create),
                 "claimed_freebies_updated": len(to_update),
                 "added_albums": len(new_album_ids),
+                "added_artists": len(new_artist_ids),
             },
             status=status.HTTP_200_OK,
         )

@@ -51,7 +51,7 @@ export function BoardSavedTab({ state }: BoardSavedTabProps) {
 
         {!isToClaimCollapsed &&
           (unclaimedSaved.length > 0 ? (
-            <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2 xl:grid-cols-3 @min-[880px]:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
               {unclaimedSaved.map((freebie) => (
                 <FreebieCard
                   key={freebie.id}
@@ -95,7 +95,7 @@ export function BoardSavedTab({ state }: BoardSavedTabProps) {
           />
 
           {!isClaimedCollapsed && (
-            <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2 xl:grid-cols-3 @min-[880px]:grid-cols-3">
+            <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
               {claimedSaved.map((freebie) => (
                 <FreebieCard
                   key={freebie.id}

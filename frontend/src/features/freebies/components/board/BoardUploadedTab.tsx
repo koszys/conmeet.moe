@@ -1,5 +1,6 @@
 'use client';
 
+import { ScrollableCardGrid } from '@/shared/components/ui';
 import { FreebieCard } from './FreebieCard';
 import { FreebieEmptyState } from './FreebieEmptyState';
 import type { FreebieBoardState } from './types';
@@ -30,7 +31,11 @@ export function BoardUploadedTab({ state, conventionSlug }: BoardUploadedTabProp
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
+    <ScrollableCardGrid
+      count={uploadedDrops.length}
+      desktopColsClass="xl:grid-cols-3 @min-[880px]:grid-cols-3"
+      fallbackGridClasses="items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
+    >
       {uploadedDrops.map((freebie) => (
         <FreebieCard
           key={freebie.id}
@@ -43,6 +48,6 @@ export function BoardUploadedTab({ state, conventionSlug }: BoardUploadedTabProp
           onDelete={(f) => state.setDeletingFreebie(f)}
         />
       ))}
-    </div>
+    </ScrollableCardGrid>
   );
 }

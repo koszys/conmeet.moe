@@ -15,6 +15,7 @@ import {
   FilterTab,
   LinkButton,
   RefreshButton,
+  ScrollableCardGrid,
   SearchInput,
 } from '@/shared/components/ui';
 import { useHorizontalScrollAffordance, useRefreshAction } from '@/shared/hooks';
@@ -260,11 +261,11 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <ScrollableCardGrid count={displayedArtists.length}>
           {displayedArtists.map((artist) => (
             <ArtistCard key={artist.id} artist={artist} conventionSlug={conventionSlug} />
           ))}
-        </div>
+        </ScrollableCardGrid>
       )}
     </div>
   );

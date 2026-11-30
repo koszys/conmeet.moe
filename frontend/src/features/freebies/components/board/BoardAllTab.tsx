@@ -1,6 +1,7 @@
 'use client';
 
 import { Bookmark, Gift } from 'lucide-react';
+import { ScrollableCardGrid } from '@/shared/components/ui';
 import { FreebieCard } from './FreebieCard';
 import { BoardSectionHeader } from './BoardSectionHeader';
 import { FreebieEmptyState } from './FreebieEmptyState';
@@ -53,7 +54,11 @@ export function BoardAllTab({ state, conventionSlug }: BoardAllTabProps) {
 
         {!isAvailableCollapsed &&
           (unsavedDrops.length > 0 ? (
-            <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
+            <ScrollableCardGrid
+              count={unsavedDrops.length}
+              desktopColsClass="xl:grid-cols-3 @min-[880px]:grid-cols-3"
+              fallbackGridClasses="items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
+            >
               {unsavedDrops.map((freebie) => (
                 <FreebieCard
                   key={freebie.id}
@@ -65,7 +70,7 @@ export function BoardAllTab({ state, conventionSlug }: BoardAllTabProps) {
                   onDelete={(f) => state.setDeletingFreebie(f)}
                 />
               ))}
-            </div>
+            </ScrollableCardGrid>
           ) : (
             <div className="border-ink border-2 border-dashed bg-zinc-50/70 p-6 text-center dark:bg-zinc-900/50">
               <div className="border-ink mx-auto flex h-9 w-9 items-center justify-center border-2 bg-zinc-100 text-zinc-800 shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-800 dark:text-zinc-200">
@@ -90,7 +95,11 @@ export function BoardAllTab({ state, conventionSlug }: BoardAllTabProps) {
           />
 
           {!isSavedCollapsed && (
-            <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
+            <ScrollableCardGrid
+              count={savedDrops.length}
+              desktopColsClass="xl:grid-cols-3 @min-[880px]:grid-cols-3"
+              fallbackGridClasses="items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
+            >
               {savedDrops.map((freebie) => (
                 <FreebieCard
                   key={freebie.id}
@@ -102,7 +111,7 @@ export function BoardAllTab({ state, conventionSlug }: BoardAllTabProps) {
                   onDelete={(f) => state.setDeletingFreebie(f)}
                 />
               ))}
-            </div>
+            </ScrollableCardGrid>
           )}
         </section>
       )}

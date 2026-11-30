@@ -8,4 +8,5 @@ export * from './TextInput';
 export * from './TextArea';
 export * from './CharCounter';
 export * from './CreatorCredit';
+export * from './ScrollableCardGrid';
 export * from './StatusBanner';

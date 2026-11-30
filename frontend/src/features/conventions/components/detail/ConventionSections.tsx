@@ -47,8 +47,8 @@ export function ConventionSections({
   const mobileScrollItemClass = (count: number, breakpoint: '440' | '550') =>
     count >= 3
       ? breakpoint === '440'
-        ? 'w-[78vw] max-w-[290px] shrink-0 snap-start min-[440px]:w-auto min-[440px]:max-w-none'
-        : 'w-[78vw] max-w-[290px] shrink-0 snap-start min-[550px]:w-auto min-[550px]:max-w-none'
+        ? 'w-[min(260px,100%)] shrink-0 snap-start min-[440px]:w-auto'
+        : 'w-[min(260px,100%)] shrink-0 snap-start min-[550px]:w-auto'
       : undefined;
 
   const mobileScrollContainerClass = (

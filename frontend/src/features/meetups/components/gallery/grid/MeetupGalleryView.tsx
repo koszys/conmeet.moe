@@ -12,6 +12,7 @@ import {
   EmptyState,
   FilterTab,
   RefreshButton,
+  ScrollableCardGrid,
 } from '@/shared/components/ui';
 import { useHorizontalScrollAffordance, useRefreshAction } from '@/shared/hooks';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
@@ -240,7 +241,7 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
           ))}
         </div>
       ) : displayedAlbums && displayedAlbums.length > 0 ? (
-        <div className="grid grid-cols-1 gap-3.5 min-[380px]:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+        <ScrollableCardGrid count={displayedAlbums.length}>
           {displayedAlbums.map((album) => (
             <AlbumCard
               key={album.id}
@@ -249,7 +250,7 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
               meetupId={meetupSlugOrId}
             />
           ))}
-        </div>
+        </ScrollableCardGrid>
       ) : activeSort === 'saved' ? (
         <EmptyState
           mascot

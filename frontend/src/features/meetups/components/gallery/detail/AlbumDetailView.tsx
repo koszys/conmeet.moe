@@ -16,6 +16,7 @@ import {
   EditButton,
   EmptyState,
   LikeButton,
+  ScrollableCardGrid,
   SocialBadges,
 } from '@/shared/components/ui';
 import { MikuLoader } from '@/shared/components/miku';
@@ -392,7 +393,7 @@ export function AlbumDetailView({ conventionSlug, meetupId, albumId }: AlbumDeta
       {photos.length === 0 ? (
         <EmptyState title="No Photos in Album" />
       ) : (
-        <div className="grid grid-cols-1 gap-2.5 min-[380px]:grid-cols-2 sm:gap-4 md:grid-cols-3">
+        <ScrollableCardGrid count={photos.length}>
           {photos.map((photo, idx) => (
             <AlbumPhotoCard
               key={photo.id}
@@ -412,7 +413,7 @@ export function AlbumDetailView({ conventionSlug, meetupId, albumId }: AlbumDeta
               }}
             />
           ))}
-        </div>
+        </ScrollableCardGrid>
       )}
 
       {/* Comments Section */}

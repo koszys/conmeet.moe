@@ -39,7 +39,7 @@ export function ConventionSections({
   );
 
   const activeFreebies = (freebies ?? []).filter((f) => !f.is_claimed).slice(0, 6);
-  const featuredMeetups = (meetups ?? []).slice(0, 4);
+  const featuredMeetups = (meetups ?? []).slice(0, 3);
   const featuredArtists = (artists ?? []).slice(0, 6);
 
   return (
@@ -82,7 +82,7 @@ export function ConventionSections({
                 section={section}
                 isEmpty={featuredMeetups.length === 0}
               >
-                <div className="mt-5 grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5">
+                <div className="mt-5 grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3">
                   {featuredMeetups.map((meetup) => (
                     <MeetupCard key={meetup.id} meetup={meetup} conventionSlug={convention.slug} />
                   ))}

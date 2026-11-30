@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ChevronRight, MapPin } from 'lucide-react';
@@ -47,24 +47,9 @@ export function ConventionSections({
   const mobileScrollItemClass = (count: number, breakpoint: '440' | '550') =>
     count >= 3
       ? breakpoint === '440'
-        ? 'w-[min(260px,100%)] shrink-0 snap-start min-[440px]:w-auto'
-        : 'w-[min(260px,100%)] shrink-0 snap-start min-[550px]:w-auto'
+        ? 'w-[min(260px,100%)] shrink-0 min-[440px]:w-auto'
+        : 'w-[min(260px,100%)] shrink-0 min-[550px]:w-auto'
       : undefined;
-
-  const mobileScrollContainerClass = (
-    count: number,
-    breakpoint: '440' | '550',
-    desktopGridClasses: string
-  ) =>
-    count >= 3
-      ? cn(
-          'mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pr-1.5 pb-2',
-          breakpoint === '440'
-            ? 'min-[440px]:overflow-visible min-[440px]:pr-0 min-[440px]:pb-0'
-            : 'min-[550px]:overflow-visible min-[550px]:pr-0 min-[550px]:pb-0',
-          desktopGridClasses
-        )
-      : cn('mt-5 grid grid-cols-1', desktopGridClasses);
 
   return (
     <div className={cn('space-y-6', className)}>
@@ -90,12 +75,10 @@ export function ConventionSections({
                 section={section}
                 isEmpty={activeFreebies.length === 0}
               >
-                <div
-                  className={mobileScrollContainerClass(
-                    activeFreebies.length,
-                    '550',
-                    'gap-4 min-[550px]:grid min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3'
-                  )}
+                <OverviewScrollRow
+                  count={activeFreebies.length}
+                  breakpoint="550"
+                  desktopGridClasses="gap-4 min-[550px]:grid min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
                 >
                   {activeFreebies.map((freebie) => (
                     <div
@@ -116,7 +99,7 @@ export function ConventionSections({
                       />
                     </div>
                   ))}
-                </div>
+                </OverviewScrollRow>
               </OverviewShowcaseSection>
             );
           }
@@ -128,12 +111,10 @@ export function ConventionSections({
                 section={section}
                 isEmpty={featuredMeetups.length === 0}
               >
-                <div
-                  className={mobileScrollContainerClass(
-                    featuredMeetups.length,
-                    '550',
-                    'gap-4 min-[550px]:grid min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3'
-                  )}
+                <OverviewScrollRow
+                  count={featuredMeetups.length}
+                  breakpoint="550"
+                  desktopGridClasses="gap-4 min-[550px]:grid min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3"
                 >
                   {featuredMeetups.map((meetup) => (
                     <div
@@ -143,7 +124,7 @@ export function ConventionSections({
                       <MeetupCard meetup={meetup} conventionSlug={convention.slug} />
                     </div>
                   ))}
-                </div>
+                </OverviewScrollRow>
               </OverviewShowcaseSection>
             );
           }
@@ -155,12 +136,10 @@ export function ConventionSections({
                 section={section}
                 isEmpty={featuredArtists.length === 0}
               >
-                <div
-                  className={mobileScrollContainerClass(
-                    featuredArtists.length,
-                    '440',
-                    'gap-4 min-[440px]:grid min-[440px]:grid-cols-2 lg:grid-cols-3'
-                  )}
+                <OverviewScrollRow
+                  count={featuredArtists.length}
+                  breakpoint="440"
+                  desktopGridClasses="gap-4 min-[440px]:grid min-[440px]:grid-cols-2 lg:grid-cols-3"
                 >
                   {featuredArtists.map((artist) => (
                     <div
@@ -170,7 +149,7 @@ export function ConventionSections({
                       <ArtistCard artist={artist} conventionSlug={convention.slug} />
                     </div>
                   ))}
-                </div>
+                </OverviewScrollRow>
               </OverviewShowcaseSection>
             );
           }
@@ -458,4 +437,81 @@ function ActivityRow({ item }: { item: SectionActivityItem }) {
   }
 
   return content;
+}
+
+function OverviewScrollRow({
+  count,
+  breakpoint,
+  desktopGridClasses,
+  children,
+}: {
+  count: number;
+  breakpoint: '440' | '550';
+  desktopGridClasses: string;
+  children: ReactNode;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrollState, setScrollState] = useState({
+    canScroll: false,
+    progress: 0,
+    thumbPct: 40,
+  });
+
+  const updateScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el || count < 3) {
+      setScrollState((prev) => (prev.canScroll ? { ...prev, canScroll: false } : prev));
+      return;
+    }
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 2) {
+      setScrollState((prev) => (prev.canScroll ? { ...prev, canScroll: false } : prev));
+      return;
+    }
+    const thumbPct = Math.max((el.clientWidth / el.scrollWidth) * 100, 18);
+    const progress = el.scrollLeft / maxScroll;
+    setScrollState({ canScroll: true, progress, thumbPct });
+  }, [count]);
+
+  useEffect(() => {
+    updateScroll();
+    window.addEventListener('resize', updateScroll);
+    return () => window.removeEventListener('resize', updateScroll);
+  }, [updateScroll]);
+
+  const containerClass =
+    count >= 3
+      ? cn(
+          'mt-5 flex gap-4 overflow-x-auto scrollbar-none pr-1.5 pb-2',
+          breakpoint === '440'
+            ? 'min-[440px]:overflow-visible min-[440px]:pr-0 min-[440px]:pb-0'
+            : 'min-[550px]:overflow-visible min-[550px]:pr-0 min-[550px]:pb-0',
+          desktopGridClasses
+        )
+      : cn('mt-5 grid grid-cols-1', desktopGridClasses);
+
+  return (
+    <div>
+      <div ref={scrollRef} onScroll={updateScroll} className={containerClass}>
+        {children}
+      </div>
+      {count >= 3 && scrollState.canScroll && (
+        <div
+          aria-hidden="true"
+          className={cn(
+            'border-ink mt-2 h-2 w-full overflow-hidden border bg-zinc-100 dark:bg-zinc-800',
+            breakpoint === '440' ? 'min-[440px]:hidden' : 'min-[550px]:hidden'
+          )}
+        >
+          <div
+            className="bg-accent h-full"
+            style={{
+              width: `${scrollState.thumbPct}%`,
+              marginLeft: `${scrollState.progress * (100 - scrollState.thumbPct)}%`,
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
 }

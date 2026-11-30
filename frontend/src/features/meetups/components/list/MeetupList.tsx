@@ -6,7 +6,7 @@ import { RotateCw } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { useConvention } from '@/features/conventions/data/api';
 import { MikuLoader } from '@/shared/components/miku';
-import { type RefreshStatus } from '@/shared/components/ui';
+import { ScrollableCardGrid, type RefreshStatus } from '@/shared/components/ui';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
 import { meetupKeys, useMeetups } from '../../api';
@@ -127,11 +127,15 @@ export function MeetupList({ conventionSlug }: MeetupListProps) {
           </button>
         </div>
       ) : displayedMeetups.length > 0 ? (
-        <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5">
+        <ScrollableCardGrid
+          count={displayedMeetups.length}
+          desktopColsClass="lg:grid-cols-2"
+          fallbackGridClasses="gap-4 min-[550px]:grid-cols-2 sm:gap-5"
+        >
           {displayedMeetups.map((meetup) => (
             <MeetupCard key={meetup.id} meetup={meetup} conventionSlug={conventionSlug} />
           ))}
-        </div>
+        </ScrollableCardGrid>
       ) : (
         <MeetupEmptyState
           activeTab={activeTab}

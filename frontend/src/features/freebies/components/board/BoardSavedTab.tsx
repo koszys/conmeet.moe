@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, CheckSquare } from 'lucide-react';
+import { ScrollableCardGrid } from '@/shared/components/ui';
 import { FreebieCard } from './FreebieCard';
 import { BoardSectionHeader } from './BoardSectionHeader';
 import { FreebieEmptyState } from './FreebieEmptyState';
@@ -51,7 +52,11 @@ export function BoardSavedTab({ state }: BoardSavedTabProps) {
 
         {!isToClaimCollapsed &&
           (unclaimedSaved.length > 0 ? (
-            <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
+            <ScrollableCardGrid
+              count={unclaimedSaved.length}
+              desktopColsClass="xl:grid-cols-3 @min-[880px]:grid-cols-3"
+              fallbackGridClasses="items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
+            >
               {unclaimedSaved.map((freebie) => (
                 <FreebieCard
                   key={freebie.id}
@@ -63,7 +68,7 @@ export function BoardSavedTab({ state }: BoardSavedTabProps) {
                   onDelete={(f) => state.setDeletingFreebie(f)}
                 />
               ))}
-            </div>
+            </ScrollableCardGrid>
           ) : isFiltered ? (
             <div className="border-ink border-2 border-dashed bg-zinc-50/70 p-5 text-center dark:bg-zinc-900/50">
               <p className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
@@ -95,7 +100,11 @@ export function BoardSavedTab({ state }: BoardSavedTabProps) {
           />
 
           {!isClaimedCollapsed && (
-            <div className="grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
+            <ScrollableCardGrid
+              count={claimedSaved.length}
+              desktopColsClass="xl:grid-cols-3 @min-[880px]:grid-cols-3"
+              fallbackGridClasses="items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
+            >
               {claimedSaved.map((freebie) => (
                 <FreebieCard
                   key={freebie.id}
@@ -107,7 +116,7 @@ export function BoardSavedTab({ state }: BoardSavedTabProps) {
                   onDelete={(f) => state.setDeletingFreebie(f)}
                 />
               ))}
-            </div>
+            </ScrollableCardGrid>
           )}
         </div>
       )}

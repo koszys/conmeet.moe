@@ -1,10 +1,10 @@
 'use client';
 
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ChevronRight, MapPin } from 'lucide-react';
-import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
+import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY, ScrollableCardGrid } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
 import { ArtistCard, useArtistAlleySettings, useConventionArtists } from '@/features/artist-alley';
 import { FreebieCard, useFreebies, useFreebieSettings } from '@/features/freebies';
@@ -68,9 +68,10 @@ export function ConventionSections({
                 section={section}
                 isEmpty={activeFreebies.length === 0}
               >
-                <OverviewScrollRow
+                <ScrollableCardGrid
                   count={activeFreebies.length}
-                  desktopGridClasses="gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3"
+                  className="mt-5"
+                  desktopColsClass="xl:grid-cols-3 @min-[880px]:grid-cols-3"
                 >
                   {activeFreebies.map((freebie) => (
                     <FreebieCard
@@ -87,7 +88,7 @@ export function ConventionSections({
                       }
                     />
                   ))}
-                </OverviewScrollRow>
+                </ScrollableCardGrid>
               </OverviewShowcaseSection>
             );
           }
@@ -99,14 +100,11 @@ export function ConventionSections({
                 section={section}
                 isEmpty={featuredMeetups.length === 0}
               >
-                <OverviewScrollRow
-                  count={featuredMeetups.length}
-                  desktopGridClasses="gap-4 min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3"
-                >
+                <ScrollableCardGrid count={featuredMeetups.length} className="mt-5">
                   {featuredMeetups.map((meetup) => (
                     <MeetupCard key={meetup.id} meetup={meetup} conventionSlug={convention.slug} />
                   ))}
-                </OverviewScrollRow>
+                </ScrollableCardGrid>
               </OverviewShowcaseSection>
             );
           }
@@ -118,14 +116,11 @@ export function ConventionSections({
                 section={section}
                 isEmpty={featuredArtists.length === 0}
               >
-                <OverviewScrollRow
-                  count={featuredArtists.length}
-                  desktopGridClasses="gap-4 min-[440px]:grid-cols-2 lg:grid-cols-3"
-                >
+                <ScrollableCardGrid count={featuredArtists.length} className="mt-5">
                   {featuredArtists.map((artist) => (
                     <ArtistCard key={artist.id} artist={artist} conventionSlug={convention.slug} />
                   ))}
-                </OverviewScrollRow>
+                </ScrollableCardGrid>
               </OverviewShowcaseSection>
             );
           }
@@ -413,70 +408,4 @@ function ActivityRow({ item }: { item: SectionActivityItem }) {
   }
 
   return content;
-}
-
-function OverviewScrollRow({
-  count,
-  desktopGridClasses,
-  children,
-}: {
-  count: number;
-  desktopGridClasses: string;
-  children: ReactNode;
-}) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [scrollState, setScrollState] = useState({
-    canScroll: false,
-    progress: 0,
-    thumbPct: 40,
-  });
-
-  const updateScroll = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el || count < 3) {
-      setScrollState((prev) => (prev.canScroll ? { ...prev, canScroll: false } : prev));
-      return;
-    }
-    const maxScroll = el.scrollWidth - el.clientWidth;
-    if (maxScroll <= 2) {
-      setScrollState((prev) => (prev.canScroll ? { ...prev, canScroll: false } : prev));
-      return;
-    }
-    const thumbPct = Math.max((el.clientWidth / el.scrollWidth) * 100, 18);
-    const progress = el.scrollLeft / maxScroll;
-    setScrollState({ canScroll: true, progress, thumbPct });
-  }, [count]);
-
-  useEffect(() => {
-    updateScroll();
-    window.addEventListener('resize', updateScroll);
-    return () => window.removeEventListener('resize', updateScroll);
-  }, [updateScroll]);
-
-  const containerClass =
-    count >= 3
-      ? 'mt-5 grid grid-flow-col grid-rows-2 auto-cols-[min(260px,100%)] min-[550px]:auto-cols-[minmax(240px,calc(50%-0.5rem))] gap-4 overflow-x-auto scrollbar-none pr-1.5 pb-2 sm:gap-5 lg:grid-flow-row lg:grid-rows-none lg:auto-cols-auto lg:grid-cols-3 lg:overflow-visible lg:pr-0 lg:pb-0'
-      : cn('mt-5 grid grid-cols-1', desktopGridClasses);
-
-  return (
-    <div>
-      <div ref={scrollRef} onScroll={updateScroll} className={containerClass}>
-        {children}
-      </div>
-      {count >= 3 && scrollState.canScroll && (
-        <div
-          aria-hidden="true"
-          className="border-ink mt-2 h-2 w-full overflow-hidden border bg-zinc-100 lg:hidden dark:bg-zinc-800"
-        >
-          <div
-            className="bg-accent h-full"
-            style={{
-              width: `${scrollState.thumbPct}%`,
-              marginLeft: `${scrollState.progress * (100 - scrollState.thumbPct)}%`,
-            }}
-          />
-        </div>
-      )}
-    </div>
-  );
 }

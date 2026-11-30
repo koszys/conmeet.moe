@@ -41,8 +41,30 @@ export function ConventionSections({
   );
 
   const activeFreebies = (freebies ?? []).filter((f) => !f.is_claimed).slice(0, 6);
-  const featuredMeetups = (meetups ?? []).slice(0, 3);
+  const featuredMeetups = (meetups ?? []).slice(0, 6);
   const featuredArtists = (artists ?? []).slice(0, 6);
+
+  const mobileScrollItemClass = (count: number, breakpoint: '440' | '550') =>
+    count >= 3
+      ? breakpoint === '440'
+        ? 'w-[78vw] max-w-[290px] shrink-0 snap-start min-[440px]:w-auto min-[440px]:max-w-none'
+        : 'w-[78vw] max-w-[290px] shrink-0 snap-start min-[550px]:w-auto min-[550px]:max-w-none'
+      : undefined;
+
+  const mobileScrollContainerClass = (
+    count: number,
+    breakpoint: '440' | '550',
+    desktopGridClasses: string
+  ) =>
+    count >= 3
+      ? cn(
+          'mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto pr-1.5 pb-2',
+          breakpoint === '440'
+            ? 'min-[440px]:overflow-visible min-[440px]:pr-0 min-[440px]:pb-0'
+            : 'min-[550px]:overflow-visible min-[550px]:pr-0 min-[550px]:pb-0',
+          desktopGridClasses
+        )
+      : cn('mt-5 grid grid-cols-1', desktopGridClasses);
 
   return (
     <div className={cn('space-y-6', className)}>
@@ -68,20 +90,31 @@ export function ConventionSections({
                 section={section}
                 isEmpty={activeFreebies.length === 0}
               >
-                <div className="mt-5 grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3">
+                <div
+                  className={mobileScrollContainerClass(
+                    activeFreebies.length,
+                    '550',
+                    'gap-4 min-[550px]:grid min-[550px]:grid-cols-2 sm:gap-5 xl:grid-cols-3 @min-[880px]:grid-cols-3'
+                  )}
+                >
                   {activeFreebies.map((freebie) => (
-                    <FreebieCard
+                    <div
                       key={freebie.id}
-                      freebie={freebie}
-                      defaultCondensed
-                      showExpandToggle={false}
-                      showFooterActions={false}
-                      onOpenDetail={() =>
-                        router.push(
-                          `/conventions/${convention.slug}/freebies?freebie=${freebie.id}`
-                        )
-                      }
-                    />
+                      className={mobileScrollItemClass(activeFreebies.length, '550')}
+                    >
+                      <FreebieCard
+                        freebie={freebie}
+                        className="h-full"
+                        defaultCondensed
+                        showExpandToggle={false}
+                        showFooterActions={false}
+                        onOpenDetail={() =>
+                          router.push(
+                            `/conventions/${convention.slug}/freebies?freebie=${freebie.id}`
+                          )
+                        }
+                      />
+                    </div>
                   ))}
                 </div>
               </OverviewShowcaseSection>
@@ -95,9 +128,20 @@ export function ConventionSections({
                 section={section}
                 isEmpty={featuredMeetups.length === 0}
               >
-                <div className="mt-5 grid grid-cols-1 items-start gap-4 min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+                <div
+                  className={mobileScrollContainerClass(
+                    featuredMeetups.length,
+                    '550',
+                    'gap-4 min-[550px]:grid min-[550px]:grid-cols-2 sm:gap-5 lg:grid-cols-3'
+                  )}
+                >
                   {featuredMeetups.map((meetup) => (
-                    <MeetupCard key={meetup.id} meetup={meetup} conventionSlug={convention.slug} />
+                    <div
+                      key={meetup.id}
+                      className={mobileScrollItemClass(featuredMeetups.length, '550')}
+                    >
+                      <MeetupCard meetup={meetup} conventionSlug={convention.slug} />
+                    </div>
                   ))}
                 </div>
               </OverviewShowcaseSection>
@@ -111,9 +155,20 @@ export function ConventionSections({
                 section={section}
                 isEmpty={featuredArtists.length === 0}
               >
-                <div className="mt-5 grid grid-cols-1 gap-4 min-[440px]:grid-cols-2 lg:grid-cols-3">
+                <div
+                  className={mobileScrollContainerClass(
+                    featuredArtists.length,
+                    '440',
+                    'gap-4 min-[440px]:grid min-[440px]:grid-cols-2 lg:grid-cols-3'
+                  )}
+                >
                   {featuredArtists.map((artist) => (
-                    <ArtistCard key={artist.id} artist={artist} conventionSlug={convention.slug} />
+                    <div
+                      key={artist.id}
+                      className={mobileScrollItemClass(featuredArtists.length, '440')}
+                    >
+                      <ArtistCard artist={artist} conventionSlug={convention.slug} />
+                    </div>
                   ))}
                 </div>
               </OverviewShowcaseSection>

@@ -241,7 +241,7 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
           ))}
         </div>
       ) : displayedAlbums && displayedAlbums.length > 0 ? (
-        <ScrollableCardGrid count={displayedAlbums.length}>
+        <ScrollableCardGrid count={displayedAlbums.length} alwaysSlider>
           {displayedAlbums.map((album) => (
             <AlbumCard
               key={album.id}

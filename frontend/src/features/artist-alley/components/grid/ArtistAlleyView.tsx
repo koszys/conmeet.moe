@@ -261,7 +261,7 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
           }
         />
       ) : (
-        <ScrollableCardGrid count={displayedArtists.length}>
+        <ScrollableCardGrid count={displayedArtists.length} alwaysSlider>
           {displayedArtists.map((artist) => (
             <ArtistCard key={artist.id} artist={artist} conventionSlug={conventionSlug} />
           ))}

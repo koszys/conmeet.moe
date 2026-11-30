@@ -129,7 +129,8 @@ export function MeetupList({ conventionSlug }: MeetupListProps) {
       ) : displayedMeetups.length > 0 ? (
         <ScrollableCardGrid
           count={displayedMeetups.length}
-          desktopColsClass="lg:grid-cols-2"
+          alwaysSlider
+          desktopSliderColsClass="lg:auto-cols-[minmax(320px,calc(50%-0.625rem))]"
           fallbackGridClasses="gap-4 min-[550px]:grid-cols-2 sm:gap-5"
         >
           {displayedMeetups.map((meetup) => (

@@ -73,8 +73,9 @@ export function CommentItem({
     }
   })();
 
-  const displayName = comment.author?.display_name || comment.author?.username || 'User';
-  const avatarLetter = (displayName[0] || '?').toUpperCase();
+  const isAuthorDeleted = !comment.is_deleted && !comment.author;
+  const displayName = comment.author?.display_name || comment.author?.username || '[deleted]';
+  const avatarLetter = comment.author ? (displayName[0] || '?').toUpperCase() : '?';
   const totalDescendants = countDescendants(comment);
 
   const handleReplySubmit = async (body: string) => {
@@ -117,7 +118,7 @@ export function CommentItem({
       <CollapsedCommentCard
         depth={depth}
         displayName={displayName}
-        isDeleted={comment.is_deleted}
+        isDeleted={comment.is_deleted || isAuthorDeleted}
         formattedTime={formattedTime}
         className={className}
         onExpand={handleExpand}
@@ -169,7 +170,7 @@ export function CommentItem({
               <span
                 className={cn(
                   'font-display truncate text-xs font-bold tracking-wider uppercase',
-                  comment.is_deleted
+                  comment.is_deleted || isAuthorDeleted
                     ? 'text-zinc-500 dark:text-zinc-300'
                     : 'text-zinc-900 dark:text-zinc-100'
                 )}

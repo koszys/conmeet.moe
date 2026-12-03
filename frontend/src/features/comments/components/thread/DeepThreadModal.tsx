@@ -47,6 +47,7 @@ export function DeepThreadModal({
   const [isReplyingInModal, setIsReplyingInModal] = useState(false);
   const [isSubmittingReply, setIsSubmittingReply] = useState(false);
 
+  const isAuthorDeleted = !comment.is_deleted && !comment.author;
   const handleModalReplyClick = () => {
     if (!user) {
       router.push(`/login?redirect=${encodeURIComponent(pathname || '/')}`);
@@ -105,7 +106,7 @@ export function DeepThreadModal({
                   <span
                     className={cn(
                       'font-display text-xs font-bold tracking-wider uppercase',
-                      comment.is_deleted
+                      comment.is_deleted || isAuthorDeleted
                         ? 'text-zinc-500 dark:text-zinc-300'
                         : 'text-zinc-900 dark:text-zinc-100'
                     )}

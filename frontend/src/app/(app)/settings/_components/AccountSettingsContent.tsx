@@ -658,6 +658,7 @@ export function AccountSettingsContent() {
         warningMessage="This action cannot be undone. Your profile, connected logins, saved items, and artist templates will be permanently deleted. Your uploaded meetups, freebies, artist alley entries, photo albums, and comments will stay, and your account on comments will say deleted."
         confirmText="Delete Account"
         confirmTextMobile="Delete"
+        requiredConfirmationText="delete"
         isPending={deleteAccountMutation.isPending}
         error={deleteError}
       />

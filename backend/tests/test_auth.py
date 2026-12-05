@@ -237,3 +237,124 @@ def test_patch_me_rejects_gif_avatar() -> None:
     assert resp.status_code == status.HTTP_400_BAD_REQUEST
     assert "avatar" in resp.json()
     assert "GIF" in resp.json()["avatar"][0]
+
+
+def test_delete_me_requires_authentication() -> None:
+    client = APIClient()
+    resp = client.delete("/api/v1/auth/me/")
+    assert resp.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+def test_delete_me_preserves_uploads_and_comments_with_deleted_account() -> None:
+    from datetime import timedelta
+
+    from allauth.socialaccount.models import SocialAccount
+    from artist_alley.models import ArtistEntry, ArtistTemplate
+    from comments.models import Comment
+    from conventions.models import Convention
+    from django.utils import timezone
+    from freebies.models import Freebie, Vendor
+    from meetups.models import Meetup, MeetupAlbum
+    from rest_framework_simplejwt.tokens import RefreshToken
+
+    User = get_user_model()
+    user = User.objects.create_user(username="leaving_user", email="leaving@example.com")
+    user_id = user.id
+    other_user = User.objects.create_user(username="staying_user", email="staying@example.com")
+
+    SocialAccount.objects.create(user=user, provider="discord", uid="999888777")
+
+    con = Convention.objects.create(
+        name="Delete Test Con",
+        slug="delete-test-con",
+        venue_name="Convention Center",
+        city="Houston",
+        country="USA",
+        starts_at="2027-08-01",
+        ends_at="2027-08-03",
+    )
+
+    meetup = Meetup.objects.create(
+        convention=con,
+        name="Preserved Meetup",
+        starts_at=timezone.now(),
+        ends_at=timezone.now() + timedelta(hours=2),
+        created_by=user,
+    )
+    vendor = Vendor.objects.create(name="Test Vendor")
+    freebie = Freebie.objects.create(
+        convention=con,
+        vendor=vendor,
+        name="Preserved Freebie",
+        created_by=user,
+    )
+    artist = ArtistEntry.objects.create(
+        convention=con,
+        name="Preserved Artist",
+        created_by=user,
+    )
+    album = MeetupAlbum.objects.create(
+        meetup=meetup,
+        title="Preserved Album",
+        created_by=user,
+    )
+    template = ArtistTemplate.objects.create(
+        created_by=user,
+        template_name="My Template",
+        name="Template Artist",
+    )
+
+    parent_comment = Comment.objects.create(
+        meetup=meetup,
+        author=user,
+        body="My comment should stay!",
+    )
+    reply_comment = Comment.objects.create(
+        meetup=meetup,
+        author=other_user,
+        parent=parent_comment,
+        body="Replying to your comment",
+    )
+
+    jwt_token = str(RefreshToken.for_user(user).access_token)
+    client = _authed_client(user)
+    resp = client.delete("/api/v1/auth/me/")
+    assert resp.status_code == status.HTTP_204_NO_CONTENT
+
+    # User, social account, and private template are deleted
+    assert not User.objects.filter(id=user_id).exists()
+    assert not SocialAccount.objects.filter(uid="999888777").exists()
+    assert not ArtistTemplate.objects.filter(id=template.id).exists()
+
+    # Subsequent authenticated request with old JWT fails
+    jwt_client = APIClient()
+    jwt_client.credentials(HTTP_AUTHORIZATION=f"Bearer {jwt_token}")
+    assert jwt_client.get("/api/v1/auth/me/").status_code == status.HTTP_401_UNAUTHORIZED
+
+    # Public uploads are preserved with created_by=None
+    meetup.refresh_from_db()
+    freebie.refresh_from_db()
+    artist.refresh_from_db()
+    album.refresh_from_db()
+    assert meetup.created_by is None
+    assert freebie.created_by is None
+    assert artist.created_by is None
+    assert album.created_by is None
+
+    # Comments stay with author=None and body intact
+    parent_comment.refresh_from_db()
+    reply_comment.refresh_from_db()
+    assert parent_comment.author is None
+    assert parent_comment.deleted_at is None
+    assert parent_comment.body == "My comment should stay!"
+
+    # Public comment list serializes author as None and reply_to_username as [deleted]
+    anon_client = APIClient()
+    comments_resp = anon_client.get(f"/api/v1/meetups/{meetup.id}/comments/")
+    assert comments_resp.status_code == status.HTTP_200_OK
+    results = comments_resp.json()
+    assert len(results) == 1
+    assert results[0]["author"] is None
+    assert results[0]["is_deleted"] is False
+    assert results[0]["body"] == "My comment should stay!"
+    assert results[0]["replies"][0]["reply_to_username"] == "[deleted]"

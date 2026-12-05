@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { CONBLOCK, CONBLOCK_SECONDARY } from '../actions/Button';
+import { TextInput } from '../primitives/TextInput';
 import { cn } from '@/shared/lib/utils';
 
 export interface ConfirmDeleteModalProps {
@@ -16,6 +17,7 @@ export interface ConfirmDeleteModalProps {
   warningMessage?: string;
   confirmText?: string;
   confirmTextMobile?: string;
+  requiredConfirmationText?: string;
   isPending?: boolean;
   error?: string | null;
 }
@@ -30,16 +32,29 @@ export function ConfirmDeleteModal({
   warningMessage,
   confirmText,
   confirmTextMobile,
+  requiredConfirmationText,
   isPending = false,
   error: controlledError,
 }: ConfirmDeleteModalProps) {
   const [internalError, setInternalError] = useState<string | null>(null);
   const [internalPending, setInternalPending] = useState(false);
+  const [confirmationInput, setConfirmationInput] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) {
+      setConfirmationInput('');
+      setInternalError(null);
+    }
+  }, [isOpen]);
 
   const pending = isPending || internalPending;
   const displayError = controlledError !== undefined ? controlledError : internalError;
+  const isConfirmationValid =
+    !requiredConfirmationText ||
+    confirmationInput.trim().toLowerCase() === requiredConfirmationText.trim().toLowerCase();
 
   async function handleConfirm() {
+    if (!isConfirmationValid) return;
     setInternalError(null);
     setInternalPending(true);
     try {
@@ -84,6 +99,31 @@ export function ConfirmDeleteModal({
           </div>
         </div>
 
+        {requiredConfirmationText ? (
+          <div className="mt-4">
+            <label
+              htmlFor="confirm-delete-input"
+              className="block text-xs font-medium text-zinc-600 dark:text-zinc-300"
+            >
+              Type{' '}
+              <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100">
+                {requiredConfirmationText}
+              </span>{' '}
+              to confirm
+            </label>
+            <TextInput
+              id="confirm-delete-input"
+              type="text"
+              value={confirmationInput}
+              onChange={(e) => setConfirmationInput(e.target.value)}
+              placeholder={requiredConfirmationText}
+              disabled={pending}
+              autoComplete="off"
+              className="mt-1.5"
+            />
+          </div>
+        ) : null}
+
         {displayError ? (
           <div className="border-ink mt-4 border-2 bg-rose-50 p-3 text-xs font-bold text-rose-600 dark:bg-rose-950/30 dark:text-rose-400">
             {displayError}
@@ -102,10 +142,10 @@ export function ConfirmDeleteModal({
           <button
             type="button"
             onClick={handleConfirm}
-            disabled={pending}
+            disabled={pending || !isConfirmationValid}
             className={cn(
               CONBLOCK,
-              'border-ink inline-flex items-center gap-1.5 border-2 bg-rose-600 px-4 py-2 text-xs font-bold text-white uppercase shadow-[3px_3px_0_var(--ink)] transition-all hover:bg-rose-700 disabled:opacity-50'
+              'border-ink inline-flex items-center gap-1.5 border-2 bg-rose-600 px-4 py-2 text-xs font-bold text-white uppercase shadow-[3px_3px_0_var(--ink)] transition-all hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50'
             )}
           >
             {pending ? (

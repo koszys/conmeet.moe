@@ -27,7 +27,9 @@ class Comment(models.Model):
     )
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="comments",
     )
     parent = models.ForeignKey(
@@ -72,7 +74,8 @@ class Comment(models.Model):
             target = f"Album #{self.album_id}"
         else:
             target = f"Artist #{self.artist_id}"
-        return f"{self.author} on {target}: {self.body[:60]}"
+        author_label = self.author or "Deleted account"
+        return f"{author_label} on {target}: {self.body[:60]}"
 
 
 class CommentSetting(models.Model):

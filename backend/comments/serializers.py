@@ -123,7 +123,7 @@ class CommentSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_author(self, obj: Comment):
-        if obj.is_deleted:
+        if obj.is_deleted or obj.author is None:
             return None
         return CommentAuthorSerializer(obj.author).data
 
@@ -133,8 +133,10 @@ class CommentSerializer(serializers.ModelSerializer):
         return obj.body
 
     def get_reply_to_username(self, obj: Comment) -> str | None:
-        if obj.parent_id is not None and obj.parent and obj.parent.author:
-            return obj.parent.author.username
+        if obj.parent_id is not None and obj.parent:
+            if obj.parent.author:
+                return obj.parent.author.username
+            return "[deleted]"
         return None
 
     def get_is_author(self, obj: Comment) -> bool:

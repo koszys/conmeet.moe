@@ -139,7 +139,9 @@ class MeetupAlbum(models.Model):
     meetup = models.ForeignKey(Meetup, on_delete=models.CASCADE, related_name="albums")
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="meetup_albums",
     )
     title = models.CharField(max_length=120)

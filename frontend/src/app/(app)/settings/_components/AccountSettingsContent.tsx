@@ -1,10 +1,22 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
-import { AtSign, Calendar, Camera, Check, Link2, Mail, RefreshCw, Unlink } from 'lucide-react';
+import {
+  AtSign,
+  Calendar,
+  Camera,
+  Check,
+  Link2,
+  Mail,
+  RefreshCw,
+  Trash2,
+  Unlink,
+} from 'lucide-react';
 import {
   useAuth,
+  useDeleteAccount,
   useStartProviderLink,
   useUnlinkProvider,
   useUpdateProfile,
@@ -15,6 +27,7 @@ import { SpinBackdrop } from '@/shared/components/miku';
 import {
   Alert,
   Button,
+  ConfirmDeleteModal,
   EditButton,
   FormActions,
   FormField,
@@ -28,10 +41,12 @@ import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { cn } from '@/shared/lib/utils';
 
 export function AccountSettingsContent() {
+  const router = useRouter();
   const { user, refreshUser, usernameCollisionNotice, dismissUsernameCollisionNotice } = useAuth();
   const updateMutation = useUpdateProfile();
   const unlinkMutation = useUnlinkProvider();
   const startLinkMutation = useStartProviderLink();
+  const deleteAccountMutation = useDeleteAccount();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const usernameInputRef = useRef<HTMLInputElement>(null);
@@ -51,6 +66,8 @@ export function AccountSettingsContent() {
     text: string;
   } | null>(null);
   const [pendingProvider, setPendingProvider] = useState<OAuthProvider | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Sync initial user data
   useEffect(() => {
@@ -588,6 +605,63 @@ export function AccountSettingsContent() {
       </section>
 
       <ArtistTemplatesSection />
+
+      {/* Delete Account Section */}
+      <section className="mt-8 rounded-none border-2 border-dashed border-rose-500/70 bg-white/70 p-6 backdrop-blur-sm md:p-8 dark:border-rose-500/50 dark:bg-[#373b3e]/70">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="font-display text-sm font-bold tracking-widest text-rose-600 uppercase dark:text-rose-400">
+              Delete Account
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+              Permanently delete your account, profile, connected logins, saved items, and artist
+              templates. Things you uploaded (meetups, freebies, artist alley entries, and photo
+              albums) and your comments will remain visible, with your account shown as deleted.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            onClick={() => {
+              setDeleteError(null);
+              setIsDeleteModalOpen(true);
+            }}
+            className="shrink-0"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>Delete Account</span>
+          </Button>
+        </div>
+      </section>
+
+      <ConfirmDeleteModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          if (!deleteAccountMutation.isPending) {
+            setIsDeleteModalOpen(false);
+          }
+        }}
+        onConfirm={async () => {
+          setDeleteError(null);
+          try {
+            await deleteAccountMutation.mutateAsync();
+            setIsDeleteModalOpen(false);
+            router.replace('/');
+          } catch {
+            setDeleteError('Failed to delete account. Please try again.');
+          }
+        }}
+        itemName={user ? `@${user.username}` : 'your account'}
+        itemType="Account"
+        title="Delete Account?"
+        warningMessage="This action cannot be undone. Your profile, connected logins, saved items, and artist templates will be permanently deleted. Your uploaded meetups, freebies, artist alley entries, photo albums, and comments will stay, and your account on comments will say deleted."
+        confirmText="Delete Account"
+        confirmTextMobile="Delete"
+        requiredConfirmationText="delete"
+        isPending={deleteAccountMutation.isPending}
+        error={deleteError}
+      />
     </main>
   );
 }

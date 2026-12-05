@@ -54,3 +54,16 @@ export function useStartProviderLink() {
     },
   });
 }
+
+export function useDeleteAccount() {
+  const { logout } = useAuth();
+
+  return useMutation({
+    mutationFn: async () => {
+      await api.delete('api/v1/auth/me/');
+    },
+    onSuccess: () => {
+      logout();
+    },
+  });
+}

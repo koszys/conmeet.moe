@@ -68,6 +68,8 @@ class CommentAdmin(ModelAdmin):
 
     @display(description="Author")
     def author_preview(self, obj: Comment):
+        if not obj.author:
+            return "Deleted account"
         if obj.author.avatar_url:
             return format_html(
                 '<img src="{}" width="32" height="32" class="rounded-full inline" /> {}',

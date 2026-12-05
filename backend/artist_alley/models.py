@@ -116,7 +116,9 @@ class ArtistEntry(models.Model):
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="artist_entries",
     )
     name = models.CharField(max_length=30)

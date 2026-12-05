@@ -14,6 +14,7 @@ from allauth.account.models import EmailAddress
 from allauth.core import context
 from allauth.socialaccount.internal.flows.login import pre_social_login
 from allauth.socialaccount.models import SocialAccount, SocialApp, SocialLogin
+from allauth.socialaccount.providers.discord.provider import DiscordProvider
 from allauth.socialaccount.providers.google.provider import GoogleProvider
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -42,20 +43,33 @@ GOOGLE_EXTRA_DATA = {
 
 def _populate(extra_data: dict[str, Any]) -> Any:
     User = get_user_model()
-    provider = "discord" if "avatar" in extra_data else "google"
+    request = RequestFactory().get("/accounts/login/callback/")
+    provider_id = "google" if "picture" in extra_data else "discord"
+    provider_cls = DiscordProvider if provider_id == "discord" else GoogleProvider
+    provider = provider_cls(request, app=SocialApp(provider=provider_id))
+    common_fields = provider.extract_common_fields(extra_data)
     sociallogin = SocialLogin(
         user=User(username="cosmo"),
-        account=SocialAccount(provider=provider, uid=str(extra_data["id"])),
+        provider=provider,
+        account=SocialAccount(
+            provider=provider_id,
+            uid=str(extra_data["id"]),
+            extra_data=extra_data,
+        ),
     )
-    return CustomSocialAccountAdapter().populate_user(
-        RequestFactory().get("/accounts/login/callback/"), sociallogin, extra_data
-    )
+    return CustomSocialAccountAdapter().populate_user(request, sociallogin, common_fields)
 
 
 def test_discord_user_population() -> None:
     user = _populate(DISCORD_EXTRA_DATA)
     assert user.display_name == "Cosmo"
     assert user.avatar_url == "https://cdn.discordapp.com/avatars/123456/abc123.png"
+
+
+def test_discord_user_population_without_avatar() -> None:
+    user = _populate({**DISCORD_EXTRA_DATA, "avatar": None})
+    assert user.display_name == "Cosmo"
+    assert user.avatar_url == ""
 
 
 def test_google_user_population() -> None:

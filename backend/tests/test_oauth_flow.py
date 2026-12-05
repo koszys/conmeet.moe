@@ -275,3 +275,36 @@ def test_post_login_detects_username_collision_on_signup() -> None:
     parsed = urlparse(resp["Location"])
     query_params = parse_qs(parsed.query)
     assert query_params.get("username_collision") == ["1"]
+
+
+def test_social_login_preserves_existing_admin_session() -> None:
+    from allauth.account.internal.flows.login import Login, perform_login
+    from django.contrib.auth import login as django_login
+
+    User = get_user_model()
+    admin_user = User.objects.create_user(
+        username="admin_user",
+        email="admin@example.com",
+        is_staff=True,
+        is_superuser=True,
+    )
+    oauth_user = User.objects.create_user(username="oauth_user", email="oauth@example.com")
+    assert oauth_user.last_login is None
+
+    request = RequestFactory().get("/accounts/discord/login/callback/")
+    request.session = SessionStore()
+    django_login(request, admin_user, backend="django.contrib.auth.backends.ModelBackend")
+    assert request.session.get("_auth_user_id") == str(admin_user.pk)
+
+    sociallogin = SocialLogin(user=oauth_user)
+    login_obj = Login(user=oauth_user, email_verification="none", signal_kwargs={"sociallogin": sociallogin})
+    with context.request_context(request):
+        resp = perform_login(request, login_obj)
+
+    assert resp.status_code == 302
+    params = parse_qs(urlparse(resp["Location"]).fragment)
+    assert _user_id(params["access_token"][0]) == oauth_user.pk
+
+    oauth_user.refresh_from_db()
+    assert oauth_user.last_login is not None
+    assert request.session.get("_auth_user_id") == str(admin_user.pk)

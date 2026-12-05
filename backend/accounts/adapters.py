@@ -191,19 +191,30 @@ class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
         user = super().populate_user(request, sociallogin, data)
         assert isinstance(user, User)
         provider_id = sociallogin.account.provider
+        provider_data: dict[str, Any] = {
+            **(sociallogin.account.extra_data or {}),
+            **data,
+        }
         raw_display_name = (
-            data.get("global_name") or data.get("name") or data.get("username") or user.username
+            provider_data.get("global_name")
+            or provider_data.get("name")
+            or provider_data.get("username")
+            or user.username
         )
         if raw_display_name and len(raw_display_name) > 20:
             user.display_name = raw_display_name[:20]
         elif raw_display_name:
             user.display_name = raw_display_name
-        avatar_url = _discord_avatar_url(data) if provider_id == "discord" else data.get("picture")
+        avatar_url = (
+            _discord_avatar_url(provider_data)
+            if provider_id == "discord"
+            else provider_data.get("picture")
+        )
         if avatar_url:
             user.avatar_url = avatar_url
 
-        raw_username = data.get("username") or (
-            data.get("email", "").split("@")[0] if data.get("email") else None
+        raw_username = provider_data.get("username") or (
+            provider_data.get("email", "").split("@")[0] if provider_data.get("email") else None
         )
         if raw_username:
             sociallogin.state["preferred_username"] = raw_username[:20]

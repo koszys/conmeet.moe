@@ -139,6 +139,24 @@ export function useDeleteMeetup() {
   });
 }
 
+export function useRequestMeetupDeletion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ meetupId, reason }: { meetupId: number; reason: string }) => {
+      return api
+        .post(`api/v1/meetups/${meetupId}/request-deletion/`, {
+          json: { reason },
+        })
+        .json();
+    },
+    onSuccess: (_data, { meetupId }) => {
+      queryClient.invalidateQueries({ queryKey: meetupKeys.detail(meetupId) });
+      queryClient.invalidateQueries({ queryKey: meetupKeys.all });
+    },
+  });
+}
+
 export function useCreateAlbum(meetupId: number | string) {
   const queryClient = useQueryClient();
 

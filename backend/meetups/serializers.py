@@ -10,6 +10,7 @@ from .models import (
     Going,
     Meetup,
     MeetupAlbum,
+    MeetupDeletionRequest,
     MeetupPhoto,
     MeetupSetting,
     PhotoLike,
@@ -119,9 +120,13 @@ class MeetupListSerializer(serializers.ModelSerializer):
 
 class MeetupDetailSerializer(MeetupListSerializer):
     description = serializers.SerializerMethodField()
+    has_pending_deletion_request = serializers.SerializerMethodField()
 
     class Meta(MeetupListSerializer.Meta):
-        fields = MeetupListSerializer.Meta.fields + ["description"]
+        fields = MeetupListSerializer.Meta.fields + [
+            "description",
+            "has_pending_deletion_request",
+        ]
 
     def get_description(self, obj: Meetup) -> str:
         value = obj.description
@@ -131,6 +136,50 @@ class MeetupDetailSerializer(MeetupListSerializer):
             return value.html
         except Exception:
             return str(value)
+
+    def get_has_pending_deletion_request(self, obj: Meetup) -> bool:
+        request = self.context.get("request")
+        user = request.user if request else None
+        if not user or not user.is_authenticated:
+            return False
+        is_admin = bool(user.is_staff or getattr(user, "role", None) == "admin")
+        if obj.created_by_id != user.id and not is_admin:
+            return False
+        return MeetupDeletionRequest.objects.filter(
+            meetup=obj, status=MeetupDeletionRequest.STATUS_PENDING
+        ).exists()
+
+
+class MeetupDeletionRequestSerializer(serializers.ModelSerializer):
+    reason = serializers.CharField(max_length=200, min_length=1, trim_whitespace=True)
+
+    class Meta:
+        model = MeetupDeletionRequest
+        fields = [
+            "id",
+            "meetup",
+            "meetup_name",
+            "convention_name",
+            "reason",
+            "status",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id",
+            "meetup",
+            "meetup_name",
+            "convention_name",
+            "status",
+            "created_at",
+        ]
+
+    def validate_reason(self, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise serializers.ValidationError("Please provide an explanation for deleting this meetup.")
+        if len(cleaned) > 200:
+            raise serializers.ValidationError("Explanation cannot exceed 200 characters.")
+        return cleaned
 
 
 def _format_quill_description(description_raw: str | None) -> str:

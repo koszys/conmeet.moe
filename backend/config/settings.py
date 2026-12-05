@@ -291,6 +291,11 @@ UNFOLD = {
                         "link": reverse_lazy("admin:meetups_meetupcoverphoto_changelist"),
                     },
                     {
+                        "title": "Deletion Requests",
+                        "icon": "delete_sweep",
+                        "link": reverse_lazy("admin:meetups_meetupdeletionrequest_changelist"),
+                    },
+                    {
                         "title": "Meetup Settings",
                         "icon": "tune",
                         "link": reverse_lazy("admin:meetups_meetupsetting_changelist"),

@@ -4,14 +4,16 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Camera, Clock, MapPin, Users } from 'lucide-react';
+import { ArrowRight, Camera, Clock, MapPin, Trash2, Users } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
 import { isMeetupMutationLocked } from '@/features/conventions/utils/dates';
 import {
+  Alert,
   BackLink,
   Badge,
   BookmarkButton,
+  Button,
   CONBLOCK_PRIMARY,
   CopyLinkButton,
   CreatorCredit,
@@ -30,6 +32,7 @@ import { GoingButton } from '../GoingButton';
 import { MeetupForm } from '../form';
 import { MeetupDetailSkeleton } from './MeetupDetailSkeleton';
 import { DeleteMeetupModal } from './DeleteMeetupModal';
+import { RequestDeleteMeetupModal } from './RequestDeleteMeetupModal';
 
 interface MeetupDetailViewProps {
   conventionSlug: string;
@@ -49,11 +52,13 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
 
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isRequestDeleteOpen, setIsRequestDeleteOpen] = useState(false);
 
   useEffect(() => {
     if (!user) {
       setIsEditing(false);
       setIsDeleteOpen(false);
+      setIsRequestDeleteOpen(false);
     }
   }, [user]);
 
@@ -108,7 +113,9 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
     );
   }
 
-  const isOwnerOrAdmin = Boolean(user && (meetup.is_owner || user.role === 'admin'));
+  const isAdmin = Boolean(user && user.role === 'admin');
+  const isOwner = Boolean(user && meetup.is_owner);
+  const isOwnerOrAdmin = isOwner || isAdmin;
   const isSaved = user ? meetup.is_saved : isGuestSaved('meetups', meetup.id);
   const isLocked = isMeetupMutationLocked({ ends_at: meetup.convention_ends_at });
 
@@ -138,20 +145,49 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
               }
               onClick={handleOpenEdit}
             />
-            <DeleteButton
-              variant="button"
-              colorStyle="danger-solid"
-              disabled={isLocked}
-              title={
-                isLocked
-                  ? 'Meetups cannot be deleted more than one week after the convention has ended'
-                  : 'Delete'
-              }
-              onClick={() => setIsDeleteOpen(true)}
-            />
+            {isAdmin ? (
+              <DeleteButton
+                variant="button"
+                colorStyle="danger-solid"
+                disabled={isLocked}
+                title={
+                  isLocked
+                    ? 'Meetups cannot be deleted more than one week after the convention has ended'
+                    : 'Delete'
+                }
+                onClick={() => setIsDeleteOpen(true)}
+              />
+            ) : isOwner ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isLocked || Boolean(meetup.has_pending_deletion_request)}
+                title={
+                  isLocked
+                    ? 'Meetup deletion requests cannot be submitted more than one week after the convention has ended'
+                    : meetup.has_pending_deletion_request
+                      ? 'A deletion request is already pending admin review'
+                      : 'Request Deletion'
+                }
+                onClick={() => setIsRequestDeleteOpen(true)}
+                className="text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/30"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>
+                  {meetup.has_pending_deletion_request ? 'Deletion Requested' : 'Request Deletion'}
+                </span>
+              </Button>
+            ) : null}
           </div>
         )}
       </div>
+
+      {isOwnerOrAdmin && meetup.has_pending_deletion_request && (
+        <Alert variant="info" title="Deletion Request Pending">
+          A deletion request for this meetup is currently awaiting admin review.
+        </Alert>
+      )}
 
       {/* Main Hero Card */}
       <article className="border-ink border-2 bg-white shadow-[4px_4px_0_var(--ink)] sm:shadow-[6px_6px_0_var(--ink)] dark:bg-zinc-900">
@@ -435,12 +471,20 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
         className="mt-8 border-t-2 border-zinc-200 pt-8 dark:border-zinc-800"
       />
 
-      {/* Delete Confirmation Modal Popup */}
+      {/* Delete Confirmation Modal Popup (Admin) */}
       <DeleteMeetupModal
         meetup={meetup}
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         onSuccess={() => router.push(`/conventions/${conventionSlug}/meetups`)}
+      />
+
+      {/* Deletion Request Modal Popup (Owner) */}
+      <RequestDeleteMeetupModal
+        meetup={meetup}
+        isOpen={isRequestDeleteOpen}
+        onClose={() => setIsRequestDeleteOpen(false)}
+        onSuccess={() => setIsRequestDeleteOpen(false)}
       />
     </div>
   );

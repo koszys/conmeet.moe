@@ -4,11 +4,15 @@ from config.utils import (
     render_admin_image_preview,
     render_admin_toggle_checkbox,
 )
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.db import transaction
 from django.db.models import Count
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
-from unfold.decorators import display
+from unfold.decorators import action, display
 
 from .models import (
     AlbumFavorite,
@@ -17,6 +21,7 @@ from .models import (
     Meetup,
     MeetupAlbum,
     MeetupCoverPhoto,
+    MeetupDeletionRequest,
     MeetupPhoto,
     MeetupSetting,
     PhotoLike,
@@ -262,4 +267,139 @@ class AlbumFavoriteAdmin(ModelAdmin):
 class PhotoLikeAdmin(ModelAdmin):
     list_display = ("user", "photo", "created_at")
     search_fields = ("user__username", "photo__album__title")
+
+
+@admin.register(MeetupDeletionRequest)
+class MeetupDeletionRequestAdmin(ModelAdmin):
+    list_display = (
+        "meetup_link",
+        "convention_name",
+        "requested_by",
+        "reason",
+        "status_badge",
+        "created_at",
+    )
+    list_filter = ("status", "created_at")
+    search_fields = ("meetup_name", "convention_name", "reason", "requested_by__username")
+    readonly_fields = (
+        "meetup",
+        "meetup_name",
+        "convention_name",
+        "requested_by",
+        "reason",
+        "reviewed_by",
+        "created_at",
+        "updated_at",
+    )
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    "status",
+                    "meetup",
+                    "meetup_name",
+                    "convention_name",
+                    "requested_by",
+                    "reason",
+                )
+            },
+        ),
+        (
+            "Admin Review",
+            {"fields": ("reviewed_by", "admin_notes", "created_at", "updated_at")},
+        ),
+    )
+    actions = ("approve_and_delete_selected", "reject_selected")
+    actions_detail = ("approve_and_delete_action", "reject_action")
+
+    @display(description="Meetup")
+    def meetup_link(self, obj: MeetupDeletionRequest):
+        if obj.meetup:
+            url = reverse("admin:meetups_meetup_change", args=[obj.meetup.id])
+            return format_html('<a href="{}" class="font-bold underline">{}</a>', url, obj.meetup_name)
+        return f"{obj.meetup_name} (Deleted)"
+
+    @display(description="Status")
+    def status_badge(self, obj: MeetupDeletionRequest):
+        colors = {
+            "pending": "background-color: #fef08a; color: #854d0e;",
+            "approved": "background-color: #bbf7d0; color: #166534;",
+            "rejected": "background-color: #fecaca; color: #991b1b;",
+        }
+        style = colors.get(obj.status, "")
+        return format_html(
+            '<span style="padding: 2px 8px; border-radius: 4px; font-weight: bold; '
+            'font-size: 11px; text-transform: uppercase; {}">{}</span>',
+            style,
+            obj.get_status_display(),
+        )
+
+    def _approve_and_delete(self, request: HttpRequest, req_obj: MeetupDeletionRequest) -> None:
+        with transaction.atomic():
+            meetup = req_obj.meetup
+            req_obj.status = MeetupDeletionRequest.STATUS_APPROVED
+            req_obj.reviewed_by = request.user
+            req_obj.meetup = None
+            req_obj.save(update_fields=["status", "reviewed_by", "meetup", "updated_at"])
+            if meetup is not None:
+                meetup.delete()
+
+    @action(description="Approve & Delete Meetup", url_path="approve-delete")
+    def approve_and_delete_action(self, request: HttpRequest, object_id: int):
+        req_obj = get_object_or_404(MeetupDeletionRequest, pk=object_id)
+        if req_obj.status != MeetupDeletionRequest.STATUS_PENDING:
+            self.message_user(request, "This request has already been reviewed.", messages.WARNING)
+        else:
+            self._approve_and_delete(request, req_obj)
+            self.message_user(
+                request,
+                f"Deletion request approved and meetup '{req_obj.meetup_name}' deleted.",
+                messages.SUCCESS,
+            )
+        return HttpResponseRedirect(
+            request.META.get(
+                "HTTP_REFERER", reverse("admin:meetups_meetupdeletionrequest_changelist")
+            )
+        )
+
+    @action(description="Reject Request", url_path="reject")
+    def reject_action(self, request: HttpRequest, object_id: int):
+        req_obj = get_object_or_404(MeetupDeletionRequest, pk=object_id)
+        if req_obj.status != MeetupDeletionRequest.STATUS_PENDING:
+            self.message_user(request, "This request has already been reviewed.", messages.WARNING)
+        else:
+            req_obj.status = MeetupDeletionRequest.STATUS_REJECTED
+            req_obj.reviewed_by = request.user
+            req_obj.save(update_fields=["status", "reviewed_by", "updated_at"])
+            self.message_user(
+                request,
+                f"Deletion request for '{req_obj.meetup_name}' rejected.",
+                messages.WARNING,
+            )
+        return HttpResponseRedirect(
+            request.META.get(
+                "HTTP_REFERER", reverse("admin:meetups_meetupdeletionrequest_changelist")
+            )
+        )
+
+    @admin.action(description="Approve & Delete selected meetups")
+    def approve_and_delete_selected(self, request: HttpRequest, queryset):
+        count = 0
+        for req_obj in queryset.filter(status=MeetupDeletionRequest.STATUS_PENDING).select_related(
+            "meetup"
+        ):
+            self._approve_and_delete(request, req_obj)
+            count += 1
+        self.message_user(
+            request, f"{count} deletion request(s) approved and meetup(s) deleted.", messages.SUCCESS
+        )
+
+    @admin.action(description="Reject selected deletion requests")
+    def reject_selected(self, request: HttpRequest, queryset):
+        updated = queryset.filter(status=MeetupDeletionRequest.STATUS_PENDING).update(
+            status=MeetupDeletionRequest.STATUS_REJECTED,
+            reviewed_by=request.user,
+        )
+        self.message_user(request, f"{updated} deletion request(s) rejected.", messages.WARNING)
 

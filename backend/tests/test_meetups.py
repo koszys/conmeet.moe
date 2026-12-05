@@ -250,11 +250,11 @@ def test_delete_meetup_author_and_permissions(
     resp = client.delete(f"/api/v1/meetups/{meetup.id}/")
     assert resp.status_code == status.HTTP_403_FORBIDDEN
 
-    # Author can delete
+    # Regular author cannot directly delete either (must request deletion)
     client.force_authenticate(user=regular_user)
     resp = client.delete(f"/api/v1/meetups/{meetup.id}/")
-    assert resp.status_code == status.HTTP_204_NO_CONTENT
-    assert not Meetup.objects.filter(id=meetup.id).exists()
+    assert resp.status_code == status.HTTP_403_FORBIDDEN
+    assert Meetup.objects.filter(id=meetup.id).exists()
 
 
 def test_save_and_going_require_authentication(convention: Convention) -> None:
@@ -562,7 +562,12 @@ def test_meetup_grace_period_and_lock(regular_user: User, staff_user: User) -> N
     assert resp_grace.status_code == status.HTTP_201_CREATED
     grace_meetup_id = resp_grace.json()["id"]
     resp_grace_del = client.delete(f"/api/v1/meetups/{grace_meetup_id}/")
-    assert resp_grace_del.status_code == status.HTTP_204_NO_CONTENT
+    assert resp_grace_del.status_code == status.HTTP_403_FORBIDDEN
+    resp_grace_req_del = client.post(
+        f"/api/v1/meetups/{grace_meetup_id}/request-deletion/",
+        {"reason": "Event cancelled during grace period."},
+    )
+    assert resp_grace_req_del.status_code == status.HTTP_201_CREATED
 
     # 2. Past 7-day grace period (8 days after ends_at) -> blocked
     locked_con = Convention.objects.create(
@@ -592,6 +597,12 @@ def test_meetup_grace_period_and_lock(regular_user: User, staff_user: User) -> N
     resp_edit_locked = client.patch(f"/api/v1/meetups/{locked_meetup.id}/", {"name": "New Name"})
     assert resp_edit_locked.status_code == status.HTTP_403_FORBIDDEN
 
+    resp_req_del_locked = client.post(
+        f"/api/v1/meetups/{locked_meetup.id}/request-deletion/",
+        {"reason": "Too late to request."},
+    )
+    assert resp_req_del_locked.status_code == status.HTTP_403_FORBIDDEN
+
     resp_del_locked = client.delete(f"/api/v1/meetups/{locked_meetup.id}/")
     assert resp_del_locked.status_code == status.HTTP_403_FORBIDDEN
     assert Meetup.objects.filter(id=locked_meetup.id).exists()
@@ -602,3 +613,114 @@ def test_meetup_grace_period_and_lock(regular_user: User, staff_user: User) -> N
     resp_staff_del = staff_client.delete(f"/api/v1/meetups/{locked_meetup.id}/")
     assert resp_staff_del.status_code == status.HTTP_204_NO_CONTENT
     assert not Meetup.objects.filter(id=locked_meetup.id).exists()
+
+
+def test_meetup_deletion_request_workflow(
+    convention: Convention, regular_user: User, other_user: User, staff_user: User
+) -> None:
+    from django.contrib import admin as django_admin
+    from django.test import RequestFactory
+    from meetups.models import MeetupDeletionRequest
+
+    meetup = Meetup.objects.create(
+        convention=convention,
+        name="Meetup For Request Flow",
+        starts_at=datetime(2027, 7, 2, 12, 0, tzinfo=UTC),
+        ends_at=datetime(2027, 7, 2, 14, 0, tzinfo=UTC),
+        created_by=regular_user,
+    )
+
+    # Unauthenticated -> 401
+    anon = APIClient()
+    assert (
+        anon.post(
+            f"/api/v1/meetups/{meetup.id}/request-deletion/",
+            {"reason": "Cancel"},
+        ).status_code
+        == status.HTTP_401_UNAUTHORIZED
+    )
+
+    # Non-owner -> 403
+    other_client = APIClient()
+    other_client.force_authenticate(user=other_user)
+    assert (
+        other_client.post(
+            f"/api/v1/meetups/{meetup.id}/request-deletion/",
+            {"reason": "Not mine"},
+        ).status_code
+        == status.HTTP_403_FORBIDDEN
+    )
+
+    owner_client = APIClient()
+    owner_client.force_authenticate(user=regular_user)
+
+    # Blank reason -> 400
+    assert (
+        owner_client.post(
+            f"/api/v1/meetups/{meetup.id}/request-deletion/",
+            {"reason": "   "},
+        ).status_code
+        == status.HTTP_400_BAD_REQUEST
+    )
+
+    # Reason > 200 chars -> 400
+    assert (
+        owner_client.post(
+            f"/api/v1/meetups/{meetup.id}/request-deletion/",
+            {"reason": "a" * 201},
+        ).status_code
+        == status.HTTP_400_BAD_REQUEST
+    )
+
+    # Valid submission -> 201
+    resp_ok = owner_client.post(
+        f"/api/v1/meetups/{meetup.id}/request-deletion/",
+        {"reason": "Duplicate event posted by mistake."},
+    )
+    assert resp_ok.status_code == status.HTTP_201_CREATED
+    assert resp_ok.json()["status"] == MeetupDeletionRequest.STATUS_PENDING
+
+    # Detail reflects pending state for owner, hidden for other users
+    assert owner_client.get(f"/api/v1/meetups/{meetup.id}/").json()["has_pending_deletion_request"] is True
+    assert other_client.get(f"/api/v1/meetups/{meetup.id}/").json()["has_pending_deletion_request"] is False
+
+    # Duplicate pending request -> 400
+    assert (
+        owner_client.post(
+            f"/api/v1/meetups/{meetup.id}/request-deletion/",
+            {"reason": "Second try"},
+        ).status_code
+        == status.HTTP_400_BAD_REQUEST
+    )
+
+    # Rejecting allows re-requesting
+    req_obj = MeetupDeletionRequest.objects.get(meetup=meetup, status=MeetupDeletionRequest.STATUS_PENDING)
+    req_obj.status = MeetupDeletionRequest.STATUS_REJECTED
+    req_obj.save()
+
+    resp_rerequest = owner_client.post(
+        f"/api/v1/meetups/{meetup.id}/request-deletion/",
+        {"reason": "Please delete, venue cancelled."},
+    )
+    assert resp_rerequest.status_code == status.HTTP_201_CREATED
+
+    # Admin Approve & Delete action deletes meetup and preserves approved record
+    model_admin = django_admin.site._registry[MeetupDeletionRequest]
+    rf = RequestFactory()
+    admin_req = rf.post("/admin/meetups/meetupdeletionrequest/")
+    admin_req.user = staff_user
+    from django.contrib.messages.storage.fallback import FallbackStorage
+
+    setattr(admin_req, "session", "session")
+    setattr(admin_req, "_messages", FallbackStorage(admin_req))
+
+    pending_qs = MeetupDeletionRequest.objects.filter(
+        meetup=meetup, status=MeetupDeletionRequest.STATUS_PENDING
+    )
+    model_admin.approve_and_delete_selected(admin_req, pending_qs)
+
+    assert not Meetup.objects.filter(id=meetup.id).exists()
+    approved_req = MeetupDeletionRequest.objects.get(pk=resp_rerequest.json()["id"])
+    assert approved_req.status == MeetupDeletionRequest.STATUS_APPROVED
+    assert approved_req.meetup is None
+    assert approved_req.meetup_name == "Meetup For Request Flow"

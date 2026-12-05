@@ -18,6 +18,7 @@ from .models import (
     Going,
     Meetup,
     MeetupAlbum,
+    MeetupDeletionRequest,
     MeetupPhoto,
     MeetupSetting,
     PhotoLike,
@@ -29,6 +30,7 @@ from .serializers import (
     MeetupAlbumDetailSerializer,
     MeetupAlbumListSerializer,
     MeetupCreateSerializer,
+    MeetupDeletionRequestSerializer,
     MeetupDetailSerializer,
     MeetupListSerializer,
     MeetupSettingSerializer,
@@ -159,8 +161,55 @@ class MeetupDetailView(generics.RetrieveUpdateDestroyAPIView):
         return super().update(request, *args, **kwargs)
 
     def perform_destroy(self, instance):
+        if not (
+            self.request.user.is_staff
+            or getattr(self.request.user, "role", None) == "admin"
+        ):
+            raise PermissionDenied(
+                "Meetups cannot be deleted directly. Please submit a deletion request."
+            )
         self._check_convention_lock(instance, "deleted")
         instance.delete()
+
+
+class MeetupDeletionRequestCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk: str | int):
+        meetup = get_meetup_by_pk_or_slug(
+            pk, queryset=Meetup.objects.select_related("convention")
+        )
+        is_admin = bool(
+            request.user.is_staff or getattr(request.user, "role", None) == "admin"
+        )
+        if meetup.created_by_id != request.user.id and not is_admin:
+            raise PermissionDenied("Only the meetup creator can request deletion.")
+
+        if (
+            meetup.convention
+            and timezone.now().date() > meetup.convention.ends_at + timedelta(days=7)
+            and not is_admin
+        ):
+            raise PermissionDenied(
+                "Meetup deletion requests cannot be submitted more than one week after the convention has ended."
+            )
+
+        if MeetupDeletionRequest.objects.filter(
+            meetup=meetup, status=MeetupDeletionRequest.STATUS_PENDING
+        ).exists():
+            raise ValidationError(
+                {"detail": "A deletion request for this meetup is already pending review."}
+            )
+
+        serializer = MeetupDeletionRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(
+            meetup=meetup,
+            meetup_name=meetup.name,
+            convention_name=meetup.convention.name if meetup.convention else "",
+            requested_by=request.user,
+        )
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
 class MeetupSaveToggleView(APIView):

@@ -10,6 +10,7 @@ from allauth.socialaccount.models import SocialAccount, SocialLogin
 from allauth.socialaccount.providers.base import AuthError
 from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
+from django.contrib.auth.models import update_last_login
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -230,6 +231,36 @@ class CustomAccountAdapter(DefaultAccountAdapter):
     ) -> str:
         shortened_txts = [t[:20] if t else t for t in txts]
         return super().generate_unique_username(shortened_txts, regex)
+
+    def pre_login(
+        self,
+        request: HttpRequest,
+        user: AbstractBaseUser,
+        *,
+        email_verification: str,
+        signal_kwargs: dict[str, Any] | None,
+        email: str | None,
+        signup: bool,
+        redirect_url: str | None,
+    ) -> HttpResponse | None:
+        if signal_kwargs and "sociallogin" in signal_kwargs:
+            setattr(request, "_skip_session_login", True)
+        return super().pre_login(
+            request,
+            user,
+            email_verification=email_verification,
+            signal_kwargs=signal_kwargs,
+            email=email,
+            signup=signup,
+            redirect_url=redirect_url,
+        )
+
+    def login(self, request: HttpRequest, user: AbstractBaseUser) -> None:
+        if getattr(request, "_skip_session_login", False):
+            delattr(request, "_skip_session_login")
+            update_last_login(sender=user.__class__, request=request, user=user)
+            return
+        super().login(request, user)
 
     def post_login(
         self,

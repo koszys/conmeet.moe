@@ -104,7 +104,7 @@ export function RequestDeleteMeetupModal({
                 setReason(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="e.g., Duplicate meetup, event cancelled, wrong date..."
+              placeholder="e.g., Duplicate meetup/event cancelled"
               maxLength={MAX_REASON_LENGTH}
               rows={3}
               error={Boolean(error)}
@@ -115,7 +115,12 @@ export function RequestDeleteMeetupModal({
             onCancel={onClose}
             isSubmitting={requestMutation.isPending}
             submitIcon={<Send className="h-3.5 w-3.5" />}
-            submitLabel="Submit Request"
+            submitLabel={
+              <>
+                <span className="hidden sm:inline">Submit Request</span>
+                <span className="sm:hidden">Submit</span>
+              </>
+            }
             submittingLabel="Submitting…"
             className="border-ink border-t-2 border-dashed pt-4"
           />

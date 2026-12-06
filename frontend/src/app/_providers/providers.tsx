@@ -50,16 +50,24 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => {
     const client = new QueryClient({
       queryCache: new QueryCache({
-        onError: (error) => {
+        onError: (error, query) => {
           if (
             error instanceof HTTPError &&
             (error.response.status === 403 || error.response.status === 404)
           ) {
-            void client.invalidateQueries({ queryKey: ['meetups', 'settings'] });
-            void client.invalidateQueries({ queryKey: ['meetups', 'detail'] });
-            void client.invalidateQueries({ queryKey: ['freebies', 'settings'] });
-            void client.invalidateQueries({ queryKey: ['comments', 'settings'] });
-            void client.invalidateQueries({ queryKey: apiTags.conventions });
+            const rootKey = query.queryKey[0];
+            const subKey = query.queryKey[1];
+            if (subKey !== 'settings') {
+              void client.invalidateQueries({ queryKey: ['meetups', 'settings'] });
+              void client.invalidateQueries({ queryKey: ['freebies', 'settings'] });
+              void client.invalidateQueries({ queryKey: ['comments', 'settings'] });
+            }
+            if (rootKey === 'albums' || rootKey === 'comments') {
+              void client.invalidateQueries({ queryKey: ['meetups', 'detail'] });
+            }
+            if (rootKey === 'freebies') {
+              void client.invalidateQueries({ queryKey: apiTags.conventions });
+            }
           }
         },
       }),
@@ -77,7 +85,15 @@ export function Providers({ children }: { children: ReactNode }) {
         queries: {
           staleTime: 30_000,
           refetchOnWindowFocus: true,
-          retry: 1,
+          retry: (failureCount, error) => {
+            if (
+              error instanceof HTTPError &&
+              (error.response.status === 403 || error.response.status === 404)
+            ) {
+              return false;
+            }
+            return failureCount < 1;
+          },
         },
       },
     });

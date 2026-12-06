@@ -18,6 +18,7 @@ import {
   CopyLinkButton,
   CreatorCredit,
   DeleteButton,
+  DetailNotFound,
   EditButton,
   EmptyState,
   ExpandableImage,
@@ -81,22 +82,12 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
 
   if (isError || !meetup) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-12 text-center sm:px-6">
-        <div className="border-ink inline-block border-2 bg-white p-8 shadow-[6px_6px_0_var(--ink)] dark:bg-zinc-900">
-          <h2 className="font-display text-xl font-bold uppercase">Meetup Not Found</h2>
-          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
-            This meetup does not exist.
-          </p>
-          <div className="mt-6">
-            <Link
-              href={`/conventions/${conventionSlug}/meetups`}
-              className={cn(CONBLOCK_PRIMARY, 'inline-flex items-center px-4 py-2')}
-            >
-              Back to All Meetups
-            </Link>
-          </div>
-        </div>
-      </div>
+      <DetailNotFound
+        title="Meetup Not Found"
+        description="This meetup does not exist."
+        backHref={`/conventions/${conventionSlug}/meetups`}
+        backLabel="Back to All Meetups"
+      />
     );
   }
 

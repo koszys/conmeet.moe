@@ -8,7 +8,7 @@ import { MikuLoader } from '@/shared/components/miku';
 import {
   BackLink,
   CONBLOCK_PRIMARY,
-  CopyLinkButton,
+  ConventionPageHeader,
   EmptyState,
   FilterTab,
   RefreshButton,
@@ -117,42 +117,22 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
       </BackLink>
 
       {/* Header Card */}
-      <div className="border-ink @container border-2 bg-white p-5 shadow-[6px_6px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <Camera className="text-accent dark:text-accent-soft h-6 w-6 shrink-0" />
-              <h1 className="font-display text-2xl tracking-wider uppercase sm:text-3xl">
-                Photo Gallery
-              </h1>
-            </div>
-            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-              Attendee photo albums and memories from{' '}
-              <span className="font-semibold text-zinc-900 dark:text-zinc-100">
-                {meetup?.name || 'this meetup'}
-              </span>
-              .
-            </p>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <CopyLinkButton variant="responsive" />
-            <Link
-              href={uploadHref}
-              title="Add Photos"
-              aria-label="Add Photos"
-              className={cn(
-                CONBLOCK_PRIMARY,
-                'inline-flex h-10 items-center justify-center gap-1.5 px-3 text-xs font-bold whitespace-nowrap uppercase @min-[680px]:gap-2 @min-[680px]:px-5'
-              )}
-            >
-              <Plus className="h-4 w-4 shrink-0 stroke-3" />
-              <span className="hidden @min-[680px]:inline">Add Photos</span>
-              <span className="@min-[680px]:hidden">Add</span>
-            </Link>
-          </div>
-        </div>
-      </div>
+      <ConventionPageHeader
+        icon={<Camera className="text-accent dark:text-accent-soft h-6 w-6 shrink-0" />}
+        title="Photo Gallery"
+        description={
+          <>
+            Attendee photo albums and memories from{' '}
+            <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+              {meetup?.name || 'this meetup'}
+            </span>
+            .
+          </>
+        }
+        createHref={uploadHref}
+        createLabel="Add Photos"
+        createMobileLabel="Add"
+      />
 
       {/* Filters */}
       <div className="border-ink flex flex-wrap items-center justify-between gap-3 border-b-2 pb-5">

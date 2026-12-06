@@ -85,7 +85,7 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
         <div className="border-ink inline-block border-2 bg-white p-8 shadow-[6px_6px_0_var(--ink)] dark:bg-zinc-900">
           <h2 className="font-display text-xl font-bold uppercase">Meetup Not Found</h2>
           <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-300">
-            This meetup may have been moved or removed by the host.
+            This meetup does not exist.
           </p>
           <div className="mt-6">
             <Link

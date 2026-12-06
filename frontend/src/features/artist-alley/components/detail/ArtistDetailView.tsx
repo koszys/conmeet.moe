@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BookmarkPlus, Clock, MapPin } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
@@ -11,10 +10,10 @@ import {
   Badge,
   BookmarkButton,
   Button,
-  CONBLOCK_PRIMARY,
   CopyLinkButton,
   CreatorCredit,
   DeleteButton,
+  DetailNotFound,
   EditButton,
   EmptyState,
   ExpandableImage,
@@ -23,7 +22,6 @@ import {
   SocialBadges,
 } from '@/shared/components/ui';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
-import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
 import { formatSlugToTitle } from '@/features/conventions';
@@ -166,22 +164,12 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
 
   if (isError || !artist || isUnmounted) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-16 text-center sm:px-6">
-        <EmptyState
-          title="Artist Booth Not Found"
-          action={
-            <Link
-              href={alleyHref}
-              className={cn(
-                CONBLOCK_PRIMARY,
-                'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase'
-              )}
-            >
-              Back to Artist Alley
-            </Link>
-          }
-        />
-      </div>
+      <DetailNotFound
+        title="Artist Booth Not Found"
+        description="This artist booth does not exist."
+        backHref={alleyHref}
+        backLabel="Back to Artist Alley"
+      />
     );
   }
 

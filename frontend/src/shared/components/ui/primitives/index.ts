@@ -2,6 +2,7 @@ export * from './Alert';
 export * from './Badge';
 export * from './ConventionPageHeader';
 export * from './BackLink';
+export * from './DetailNotFound';
 export * from './EmptyState';
 export * from './FormField';
 export * from './SearchInput';

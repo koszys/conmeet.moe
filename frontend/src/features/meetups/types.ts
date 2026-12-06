@@ -30,6 +30,7 @@ export interface Meetup {
 
 export interface MeetupDetail extends Meetup {
   description: string;
+  has_pending_deletion_request?: boolean;
 }
 
 export interface MeetupFilters {

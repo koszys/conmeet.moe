@@ -45,6 +45,7 @@ from meetups.views import (
     AlbumLikeToggleView,
     ConventionMeetupListCreateView,
     MeetupAlbumListCreateView,
+    MeetupDeletionRequestCreateView,
     MeetupDetailView,
     MeetupGoingToggleView,
     MeetupSaveToggleView,
@@ -105,6 +106,11 @@ urlpatterns = [
     path("meetups/<str:pk>/", MeetupDetailView.as_view(), name="meetup-detail"),
     path("meetups/<str:pk>/save/", MeetupSaveToggleView.as_view(), name="meetup-save"),
     path("meetups/<str:pk>/going/", MeetupGoingToggleView.as_view(), name="meetup-going"),
+    path(
+        "meetups/<str:pk>/request-deletion/",
+        MeetupDeletionRequestCreateView.as_view(),
+        name="meetup-request-deletion",
+    ),
     path(
         "meetups/<str:meetup_id>/albums/",
         MeetupAlbumListCreateView.as_view(),

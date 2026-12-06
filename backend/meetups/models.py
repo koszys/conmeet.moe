@@ -409,3 +409,56 @@ class MeetupCoverPhoto(Meetup):
         verbose_name = "Meetup Cover Photo"
         verbose_name_plural = "Meetup Cover Photos"
 
+
+class MeetupDeletionRequest(models.Model):
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending"),
+        (STATUS_APPROVED, "Approved"),
+        (STATUS_REJECTED, "Rejected"),
+    ]
+
+    meetup = models.ForeignKey(
+        Meetup,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="deletion_requests",
+    )
+    meetup_name = models.CharField(max_length=120)
+    convention_name = models.CharField(max_length=120, blank=True)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="meetup_deletion_requests",
+    )
+    reason = models.TextField(max_length=200)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reviewed_meetup_deletion_requests",
+    )
+    admin_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["meetup"],
+                condition=models.Q(status="pending"),
+                name="uniq_pending_meetup_deletion_request",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Delete {self.meetup_name} ({self.get_status_display()})"
+

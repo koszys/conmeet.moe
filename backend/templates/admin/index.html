@@ -1,0 +1,89 @@
+{% extends 'admin/base.html' %}
+
+{% load i18n unfold %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Django site admin') }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+    {% if pending_requests %}
+        <div class="mb-6">
+            {% component "unfold/components/card.html" with title="Pending Requests" %}
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div class="border border-base-200 dark:border-base-800 rounded-default p-4 flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-font-subtle-light dark:text-font-subtle-dark">
+                                    Convention Requests
+                                </p>
+                                <p class="mt-1 text-2xl font-bold text-font-important-light dark:text-font-important-dark">
+                                    {{ pending_requests.convention_count }}
+                                </p>
+                            </div>
+                            <a href="{{ pending_requests.convention_changelist_url }}" class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-medium px-3 py-2 rounded-default transition-colors">
+                                View Queue
+                            </a>
+                        </div>
+                        {% if pending_requests.recent_conventions %}
+                            <ul class="divide-y divide-base-200 dark:divide-base-800 text-sm">
+                                {% for req in pending_requests.recent_conventions %}
+                                    <li class="py-2 flex items-center justify-between gap-2">
+                                        <a href="{% url 'admin:conventions_conventionrequest_change' req.pk %}" class="font-medium text-primary-600 dark:text-primary-400 hover:underline truncate">
+                                            {{ req.name }}
+                                        </a>
+                                        <span class="text-xs text-font-subtle-light dark:text-font-subtle-dark shrink-0">
+                                            {{ req.created_at|date:"M j" }}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-xs text-font-subtle-light dark:text-font-subtle-dark">
+                                No pending convention requests.
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div class="border border-base-200 dark:border-base-800 rounded-default p-4 flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-font-subtle-light dark:text-font-subtle-dark">
+                                    Meetup Deletion Requests
+                                </p>
+                                <p class="mt-1 text-2xl font-bold text-font-important-light dark:text-font-important-dark">
+                                    {{ pending_requests.deletion_count }}
+                                </p>
+                            </div>
+                            <a href="{{ pending_requests.deletion_changelist_url }}" class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-medium px-3 py-2 rounded-default transition-colors">
+                                View Queue
+                            </a>
+                        </div>
+                        {% if pending_requests.recent_deletions %}
+                            <ul class="divide-y divide-base-200 dark:divide-base-800 text-sm">
+                                {% for req in pending_requests.recent_deletions %}
+                                    <li class="py-2 flex items-center justify-between gap-2">
+                                        <a href="{% url 'admin:meetups_meetupdeletionrequest_change' req.pk %}" class="font-medium text-primary-600 dark:text-primary-400 hover:underline truncate">
+                                            {{ req.meetup_name }}
+                                        </a>
+                                        <span class="text-xs text-font-subtle-light dark:text-font-subtle-dark shrink-0">
+                                            {{ req.created_at|date:"M j" }}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-xs text-font-subtle-light dark:text-font-subtle-dark">
+                                No pending meetup deletion requests.
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endcomponent %}
+        </div>
+    {% endif %}
+
+    {% include "unfold/helpers/dashboard_default.html" %}
+{% endblock %}

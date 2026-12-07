@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ShieldCheck } from 'lucide-react';
 import { SpinBackdrop } from '@/shared/components/miku';
 import { BackLink } from '@/shared/components/ui';
 
@@ -10,6 +9,14 @@ export const metadata: Metadata = {
 };
 
 const LAST_UPDATED = 'December 7, 2026';
+
+const TOC_ITEMS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'data-we-collect', label: 'Data We Collect' },
+  { id: 'accounts-and-media', label: 'Accounts, Authentication & Media' },
+  { id: 'cookies-and-storage', label: 'Cookies & Local Storage' },
+  { id: 'contact-us', label: 'Contact Us' },
+];
 
 export default function PrivacyPolicyPage() {
   return (
@@ -31,8 +38,33 @@ export default function PrivacyPolicyPage() {
           </p>
         </header>
 
+        {/* Table of Contents */}
+        <nav
+          aria-label="Table of contents"
+          className="border-ink border-2 border-dashed bg-white/80 p-5 backdrop-blur-sm sm:p-6 dark:bg-[#373b3e]/75"
+        >
+          <h2 className="font-display text-xs font-bold tracking-widest text-zinc-500 uppercase dark:text-zinc-300">
+            Table of Contents
+          </h2>
+          <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {TOC_ITEMS.map((item) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="text-accent hover:text-accent-pop inline-block text-sm font-bold underline-offset-2 transition-colors hover:underline"
+                >
+                  {item.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
         {/* Overview */}
-        <section className="border-ink border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75">
+        <section
+          id="overview"
+          className="border-ink scroll-mt-24 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75"
+        >
           <h2 className="font-display text-base font-bold tracking-wider uppercase sm:text-lg">
             Overview
           </h2>
@@ -47,7 +79,10 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Data We Collect */}
-        <section className="border-ink space-y-6 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75">
+        <section
+          id="data-we-collect"
+          className="border-ink scroll-mt-24 space-y-6 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75"
+        >
           <h2 className="font-display text-base font-bold tracking-wider uppercase sm:text-lg">
             Data We Collect
           </h2>
@@ -118,7 +153,10 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Accounts, Authentication & Media */}
-        <section className="border-ink space-y-6 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75">
+        <section
+          id="accounts-and-media"
+          className="border-ink scroll-mt-24 space-y-6 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75"
+        >
           <h2 className="font-display text-base font-bold tracking-wider uppercase sm:text-lg">
             Accounts, Authentication &amp; Media
           </h2>
@@ -154,7 +192,10 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Cookies & Local Storage */}
-        <section className="border-ink space-y-6 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75">
+        <section
+          id="cookies-and-storage"
+          className="border-ink scroll-mt-24 space-y-6 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75"
+        >
           <h2 className="font-display text-base font-bold tracking-wider uppercase sm:text-lg">
             Cookies &amp; Local Storage
           </h2>
@@ -192,7 +233,10 @@ export default function PrivacyPolicyPage() {
         </section>
 
         {/* Contact Us */}
-        <section className="border-ink space-y-3 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75">
+        <section
+          id="contact-us"
+          className="border-ink scroll-mt-24 space-y-3 border-2 bg-white/80 p-6 shadow-[4px_4px_0_var(--ink)] backdrop-blur-sm sm:p-8 dark:bg-[#373b3e]/75"
+        >
           <h2 className="font-display text-base font-bold tracking-wider uppercase sm:text-lg">
             Contact Us
           </h2>

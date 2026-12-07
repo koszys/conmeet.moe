@@ -184,11 +184,11 @@ Ensure you have the following installed on your machine:
 ## Roadmap
 - [x] Landing page and convention lists
 - [x] Convention pages
-- [x] Freebies feature
-- [ ] Convention map feature
-- [ ] Meetups feature
-- [ ] Artist Alley feature
-- [ ] Personal convention schedule planner
+- [x] Freebies
+- [x] Meetups
+- [x] Artist Alley
+- [ ] Convention map
+- [ ] Personal convention schedule
 - [ ] More stuff / QOL !
 
 See the [open issues](https://github.com/koszys/conmeet.moe/issues) for a full list of proposed features (and known issues).

@@ -256,10 +256,50 @@ UNFOLD = {
             "950": "#042f2e",
         },
     },
+    "DASHBOARD_CALLBACK": "config.admin_dashboard.dashboard_callback",
+    "TABS": [
+        {
+            "models": [
+                "conventions.conventionrequest",
+                "meetups.meetupdeletionrequest",
+            ],
+            "items": [
+                {
+                    "title": "Convention Requests",
+                    "link": reverse_lazy("admin:conventions_conventionrequest_changelist"),
+                },
+                {
+                    "title": "Meetup Deletion Requests",
+                    "link": reverse_lazy("admin:meetups_meetupdeletionrequest_changelist"),
+                },
+            ],
+        },
+    ],
     "SIDEBAR": {
         "show_search": True,
         "show_all_applications": False,
         "navigation": [
+            {
+                "title": "Requests",
+                "separator": False,
+                "badge": "config.admin_dashboard.total_pending_requests_badge",
+                "items": [
+                    {
+                        "title": "Convention Requests",
+                        "icon": "pending_actions",
+                        "link": reverse_lazy("admin:conventions_conventionrequest_changelist"),
+                        "badge": "config.admin_dashboard.pending_convention_requests_badge",
+                        "badge_variant": "warning",
+                    },
+                    {
+                        "title": "Meetup Deletion Requests",
+                        "icon": "delete_sweep",
+                        "link": reverse_lazy("admin:meetups_meetupdeletionrequest_changelist"),
+                        "badge": "config.admin_dashboard.pending_meetup_deletions_badge",
+                        "badge_variant": "danger",
+                    },
+                ],
+            },
             {
                 "title": "Conventions",
                 "separator": True,
@@ -268,11 +308,6 @@ UNFOLD = {
                         "title": "Conventions",
                         "icon": "event",
                         "link": reverse_lazy("admin:conventions_convention_changelist"),
-                    },
-                    {
-                        "title": "Convention Requests",
-                        "icon": "pending_actions",
-                        "link": reverse_lazy("admin:conventions_conventionrequest_changelist"),
                     },
                 ],
             },
@@ -289,11 +324,6 @@ UNFOLD = {
                         "title": "Meetup Cover Photos",
                         "icon": "image",
                         "link": reverse_lazy("admin:meetups_meetupcoverphoto_changelist"),
-                    },
-                    {
-                        "title": "Deletion Requests",
-                        "icon": "delete_sweep",
-                        "link": reverse_lazy("admin:meetups_meetupdeletionrequest_changelist"),
                     },
                     {
                         "title": "Meetup Settings",

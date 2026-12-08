@@ -1,5 +1,6 @@
 import uuid
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models.signals import post_delete, pre_save
@@ -98,3 +99,48 @@ def cleanup_user_deleted_avatar(sender, instance: User, **kwargs):
     """Purge avatar file and cache from R2 when a user is deleted."""
     if instance.avatar:
         delete_image_and_cache(instance.avatar)
+
+
+class ContactMessage(models.Model):
+    TOPIC_GENERAL = "general"
+    TOPIC_BUG = "bug"
+    TOPIC_MODERATION = "moderation"
+    TOPIC_PRIVACY = "privacy"
+    TOPIC_OTHER = "other"
+    TOPIC_CHOICES = [
+        (TOPIC_GENERAL, "General"),
+        (TOPIC_BUG, "Bug Report"),
+        (TOPIC_MODERATION, "Moderation / Takedown"),
+        (TOPIC_PRIVACY, "Privacy / Account Deletion"),
+        (TOPIC_OTHER, "Other"),
+    ]
+
+    STATUS_PENDING = "pending"
+    STATUS_RESOLVED = "resolved"
+    STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending"),
+        (STATUS_RESOLVED, "Resolved"),
+    ]
+
+    name = models.CharField(max_length=80)
+    email = models.EmailField(blank=True)
+    discord_handle = models.CharField(max_length=40, blank=True)
+    topic = models.CharField(max_length=24, choices=TOPIC_CHOICES, default=TOPIC_GENERAL)
+    message = models.TextField(max_length=2000)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="contact_messages",
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING)
+    admin_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"[{self.get_topic_display()}] {self.name} ({self.get_status_display()})"

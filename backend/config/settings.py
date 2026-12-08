@@ -204,6 +204,9 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.AllowAny",),
+    "DEFAULT_THROTTLE_RATES": {
+        "contact": "5/hour",
+    },
 }
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env("ACCESS_TOKEN_EXPIRE_MINUTES")),
@@ -284,6 +287,7 @@ UNFOLD = {
             "models": [
                 "conventions.conventionrequest",
                 "meetups.meetupdeletionrequest",
+                "accounts.contactmessage",
             ],
             "items": [
                 {
@@ -293,6 +297,10 @@ UNFOLD = {
                 {
                     "title": "Meetup Deletion Requests",
                     "link": reverse_lazy("admin:meetups_meetupdeletionrequest_changelist"),
+                },
+                {
+                    "title": "Contact Messages",
+                    "link": reverse_lazy("admin:accounts_contactmessage_changelist"),
                 },
             ],
         },
@@ -319,6 +327,13 @@ UNFOLD = {
                         "link": reverse_lazy("admin:meetups_meetupdeletionrequest_changelist"),
                         "badge": "config.admin_dashboard.pending_meetup_deletions_badge",
                         "badge_variant": "danger",
+                    },
+                    {
+                        "title": "Contact Messages",
+                        "icon": "mail",
+                        "link": reverse_lazy("admin:accounts_contactmessage_changelist"),
+                        "badge": "config.admin_dashboard.pending_contact_messages_badge",
+                        "badge_variant": "info",
                     },
                 ],
             },

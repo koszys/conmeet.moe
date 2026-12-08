@@ -1,26 +1,37 @@
-import { CalendarDays, Gift, Users } from 'lucide-react';
+import Link from 'next/link';
+import { CalendarDays, Gift, Palette, Sparkles, Users } from 'lucide-react';
+import { Badge } from '@/shared/components/ui';
 
 const FEATURES = [
-  {
-    id: 'freebies',
-    title: 'Freebies',
-    description:
-      'Community-submitted freebies, with the ability to keep track of what you already got!',
-    icon: Gift,
-  },
   {
     id: 'meetups',
     title: 'Meetups',
     description:
       'Official and unofficial meetups with a headcount to see how many others are going. Use this section to share your socials, pictures, etc!',
     icon: Users,
+    comingSoon: false,
+  },
+  {
+    id: 'artist-alley',
+    title: 'Artist Alley',
+    description: 'Browse artists on the artist alley page to see who you want to visit!',
+    icon: Palette,
+    comingSoon: false,
+  },
+  {
+    id: 'freebies',
+    title: 'Freebies',
+    description:
+      'Browse freebies uploaded by others. Save them or upload some yourself so others can track them as well.',
+    icon: Gift,
+    comingSoon: false,
   },
   {
     id: 'schedules',
     title: 'Personal Schedule',
-    description:
-      'Combine events and saved meetups into one chronological timeline to avoid overlapping plans.',
+    description: 'Combine events, meetups, and panels into an easy schedule to follow.',
     icon: CalendarDays,
+    comingSoon: true,
   },
 ];
 
@@ -30,8 +41,15 @@ export function Features() {
       <div className="mx-auto max-w-4xl px-4 md:px-6">
         <h2 className="font-display text-xl tracking-wide uppercase sm:text-3xl">how it works!</h2>
         <p className="mt-3 max-w-2xl text-zinc-600 dark:text-zinc-300">
-          Three little things that make every con way less stressful. Pick a convention, plan your
-          day, show up and have fun!
+          Some things that I felt could be improved when attending conventions. Hopefully it helps
+          others out. If there are any features that you would like to be added then please use the{' '}
+          <Link
+            href="/contact"
+            className="text-accent hover:text-accent-pop font-bold underline underline-offset-2 transition-colors"
+          >
+            Contact
+          </Link>{' '}
+          page. Thank you!
         </p>
 
         <ol className="mt-10">
@@ -51,9 +69,16 @@ export function Features() {
               </div>
 
               <div className="flex-1">
-                <h3 className="font-display text-lg tracking-wide uppercase sm:text-xl">
-                  {feature.title}
-                </h3>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className="font-display text-lg tracking-wide uppercase sm:text-xl">
+                    {feature.title}
+                  </h3>
+                  {feature.comingSoon && (
+                    <Badge variant="pop" size="sm" icon={Sparkles} className="font-display">
+                      Coming Soon
+                    </Badge>
+                  )}
+                </div>
                 <p className="mt-2 max-w-xl leading-relaxed text-zinc-600 dark:text-zinc-300">
                   {feature.description}
                 </p>

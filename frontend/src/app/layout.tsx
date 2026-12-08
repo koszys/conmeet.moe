@@ -28,6 +28,8 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
+  const isMaintenance = process.env.MAINTENANCE_MODE === 'true';
+
   return (
     <html
       lang="en"
@@ -42,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         />
       </head>
       <body className="flex min-h-full flex-col">
-        <Providers>{children}</Providers>
+        <Providers isMaintenance={isMaintenance}>{children}</Providers>
       </body>
     </html>
   );

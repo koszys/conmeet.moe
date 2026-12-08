@@ -44,8 +44,15 @@ function ScrollToTop() {
   return null;
 }
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({
+  children,
+  isMaintenance = false,
+}: {
+  children: ReactNode;
+  isMaintenance?: boolean;
+}) {
   const pathname = usePathname();
+  const hideChrome = isMaintenance || pathname === '/maintenance';
   const isConventionPage = isConventionDetailPath(pathname);
   const [queryClient] = useState(() => {
     const client = new QueryClient({
@@ -107,12 +114,12 @@ export function Providers({ children }: { children: ReactNode }) {
           <ConventionNavProvider>
             <ScrollToTop />
             <div className="flex min-h-full flex-1 flex-col">
-              <Header />
-              <UsernameCollisionBanner />
+              {!hideChrome && <Header />}
+              {!hideChrome && <UsernameCollisionBanner />}
               <main className="flex flex-1 flex-col">{children}</main>
-              {!isConventionPage && <Footer />}
+              {!hideChrome && !isConventionPage && <Footer />}
             </div>
-            <ScrollToTopButton />
+            {!hideChrome && <ScrollToTopButton />}
           </ConventionNavProvider>
         </AuthProvider>
       </QueryClientProvider>

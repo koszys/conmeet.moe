@@ -6,7 +6,7 @@ GCP_REGION ?= us-east1
 AR_REPO ?= us-east1-docker.pkg.dev/$(GCP_PROJECT_ID)/conmeet
 NEXT_PUBLIC_API_URL ?= https://api.conmeet.moe
 
-.PHONY: help dev stop check deploy-backend deploy-frontend deploy site-off site-on maint-on maint-off
+.PHONY: help dev dev-maint stop check deploy-backend deploy-frontend deploy site-off site-on maint-on maint-off
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
@@ -20,6 +20,9 @@ dev: ## Start Postgres/Redis, migrate DB, and run backend + frontend locally
 		(cd backend && uv run python manage.py runserver 0.0.0.0:8000) & \
 		(npm run dev) & \
 		wait
+
+dev-maint: ## Run local dev with MAINTENANCE_MODE=true
+	MAINTENANCE_MODE=true $(MAKE) dev
 
 stop: ## Stop local Docker services
 	docker compose down

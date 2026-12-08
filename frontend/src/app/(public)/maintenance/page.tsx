@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
-import { MikuGif } from '@/shared/components/miku';
+import { BrandMark } from '@/shared/components/brand/BrandMark';
+import { MikuGif, SpinBackdrop } from '@/shared/components/miku';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Under Maintenance | conmeet.moe',
@@ -8,8 +11,17 @@ export const metadata: Metadata = {
 
 export default function MaintenancePage() {
   return (
-    <div className="flex min-h-[70vh] w-full flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="border-ink w-full max-w-md border-2 bg-white p-8 shadow-[6px_6px_0_var(--ink)] sm:p-12 dark:bg-zinc-900">
+    <div className="relative flex min-h-screen w-full flex-1 flex-col items-center justify-center gap-6 overflow-hidden px-4 py-12 text-center">
+      <SpinBackdrop />
+
+      <div className="group relative z-10 flex items-center gap-3">
+        <span className="font-display text-ink text-xl font-bold tracking-tight sm:text-2xl dark:text-white">
+          conmeet<span className="text-accent">.moe</span>
+        </span>
+        <BrandMark size="sm" className="gap-2" withSparkles />
+      </div>
+
+      <div className="border-ink relative z-10 w-full max-w-md border-2 bg-white/90 p-8 shadow-[6px_6px_0_var(--ink)] backdrop-blur-sm sm:p-12 dark:bg-zinc-900/90">
         <div className="mb-6 flex justify-center">
           <MikuGif size="lg" variant="framed" speech="Backstage tuning!" speechPosition="top" />
         </div>
@@ -23,8 +35,7 @@ export default function MaintenancePage() {
         </h1>
 
         <p className="mt-3 text-xs leading-relaxed text-zinc-600 sm:text-sm dark:text-zinc-300">
-          conmeet.moe is currently down for quick maintenance and updates. Check back in a few
-          minutes!
+          conmeet.moe is currently down for quick maintenance and updates. Come back later!
         </p>
       </div>
     </div>

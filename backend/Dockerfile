@@ -11,10 +11,11 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
 RUN uv sync --frozen --no-dev
 
-# Collect static files for WhiteNoise at build time
-RUN DJANGO_SECRET_KEY=build-placeholder \
+# Collect static files for WhiteNoise manifest at build time
+RUN DEBUG=false \
+    DJANGO_SECRET_KEY=build-placeholder \
     DATABASE_URL=postgres://user:pass@localhost:5432/db \
-    uv run python manage.py collectstatic --noinput
+    .venv/bin/python manage.py collectstatic --noinput
 
 FROM python:3.14-slim-bookworm AS runtime
 

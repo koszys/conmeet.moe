@@ -10,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(
     DEBUG=(bool, True),
+    MAINTENANCE_MODE=(bool, False),
     ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1", "[::1]"]),
     CORS_ALLOWED_ORIGINS=(
         list,
@@ -26,6 +27,7 @@ SECRET_KEY = env(
     default="dev-secret-change-me-to-32-plus-bytes-e4a1f9c2",
 )
 DEBUG = env("DEBUG")
+MAINTENANCE_MODE = env("MAINTENANCE_MODE")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -68,6 +70,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
+    "config.middleware.MaintenanceModeMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -140,6 +143,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # Media / Cloudflare R2 (S3-compatible)
+# Default to local FileSystemStorage in dev (DEBUG=True) unless USE_R2=true is explicitly set.
+USE_R2 = env.bool("USE_R2", default=not DEBUG)
 AWS_ACCESS_KEY_ID = env("R2_ACCESS_KEY_ID", default=None)
 AWS_SECRET_ACCESS_KEY = env("R2_SECRET_ACCESS_KEY", default=None)
 AWS_STORAGE_BUCKET_NAME = env("R2_BUCKET_PUBLIC", default="conmeet-media")
@@ -158,13 +163,16 @@ else:
     AWS_S3_CUSTOM_DOMAIN = None
 AWS_QUERYSTRING_AUTH = False
 AWS_DEFAULT_ACL = None
-MEDIA_URL = f"https://{AWS_S3_CUSTOM_DOMAIN}/" if AWS_S3_CUSTOM_DOMAIN else "/media/"
+USE_R2_STORAGE = bool(USE_R2 and AWS_ACCESS_KEY_ID)
+MEDIA_URL = (
+    f"https://{AWS_S3_CUSTOM_DOMAIN}/" if (USE_R2_STORAGE and AWS_S3_CUSTOM_DOMAIN) else "/media/"
+)
 MEDIA_ROOT = BASE_DIR / "media"
 STORAGES = {
     "default": {
         "BACKEND": (
             "config.storage.R2Storage"
-            if AWS_ACCESS_KEY_ID
+            if USE_R2_STORAGE
             else "django.core.files.storage.FileSystemStorage"
         ),
     },

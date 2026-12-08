@@ -15,5 +15,5 @@ urlpatterns = [
     path("api/v1/", include(api_v1)),
 ]
 
-if settings.DEBUG and not settings.AWS_ACCESS_KEY_ID:
+if settings.DEBUG and not settings.USE_R2_STORAGE:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

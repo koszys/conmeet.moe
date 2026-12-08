@@ -90,9 +90,16 @@ def test_cleanup_r2_storage_dry_run_and_execution():
     assert "[orphaned_cache] CACHE/images/meetups/deleted_meetup/cache_file.webp" in dry_output
     mock_bucket.delete_objects.assert_not_called()
 
-    # 2. Test Execution with --no-input
+    # 2. Test Execution with --no-input (against dev bucket)
     out_exec = io.StringIO()
-    with patch("accounts.management.commands.cleanup_r2_storage.default_storage", mock_storage):
+    with (
+        patch("accounts.management.commands.cleanup_r2_storage.default_storage", mock_storage),
+        patch.object(
+            __import__("django.conf", fromlist=["settings"]).settings,
+            "AWS_STORAGE_BUCKET_NAME",
+            "conmeet-media-dev",
+        ),
+    ):
         call_command("cleanup_r2_storage", no_input=True, stdout=out_exec)
 
     exec_output = out_exec.getvalue()
@@ -105,3 +112,20 @@ def test_cleanup_r2_storage_dry_run_and_execution():
         "_r2_test_probe.txt",
         "CACHE/images/meetups/deleted_meetup/cache_file.webp",
     }
+
+
+@pytest.mark.django_db
+def test_cleanup_r2_storage_blocks_prod_bucket_in_debug(settings) -> None:
+    settings.DEBUG = True
+    settings.AWS_STORAGE_BUCKET_NAME = "conmeet-media"
+
+    mock_bucket = MagicMock()
+    mock_storage = MagicMock()
+    mock_storage.bucket = mock_bucket
+
+    out = io.StringIO()
+    with patch("accounts.management.commands.cleanup_r2_storage.default_storage", mock_storage):
+        call_command("cleanup_r2_storage", no_input=True, stdout=out)
+
+    assert "Refusing to delete from production bucket 'conmeet-media'" in out.getvalue()
+    mock_bucket.delete_objects.assert_not_called()

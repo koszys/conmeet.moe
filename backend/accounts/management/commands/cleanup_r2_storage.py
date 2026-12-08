@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.apps import apps
+from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.management.base import BaseCommand
 from django.db.models import FileField
@@ -20,16 +21,37 @@ class Command(BaseCommand):
             action="store_true",
             help="Do not prompt for confirmation before deleting.",
         )
+        parser.add_argument(
+            "--allow-prod-in-debug",
+            action="store_true",
+            help="Allow deleting from the production 'conmeet-media' bucket while DEBUG=True.",
+        )
 
     def handle(self, *args: Any, **options: Any) -> None:
         dry_run = options["dry_run"]
         no_input = options["no_input"]
+        allow_prod_in_debug = options["allow_prod_in_debug"]
 
         bucket = getattr(default_storage, "bucket", None)
         if not bucket:
             self.stdout.write(
                 self.style.ERROR(
                     "Cloudflare R2 bucket is not configured or default_storage is not R2Storage."
+                )
+            )
+            return
+
+        bucket_name = getattr(settings, "AWS_STORAGE_BUCKET_NAME", "")
+        if (
+            not dry_run
+            and settings.DEBUG
+            and bucket_name == "conmeet-media"
+            and not allow_prod_in_debug
+        ):
+            self.stdout.write(
+                self.style.ERROR(
+                    "Refusing to delete from production bucket 'conmeet-media' while DEBUG=True. "
+                    "Use --dry-run, target 'conmeet-media-dev', or pass --allow-prod-in-debug."
                 )
             )
             return

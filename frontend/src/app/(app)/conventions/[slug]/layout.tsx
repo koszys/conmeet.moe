@@ -11,16 +11,28 @@ export async function generateMetadata({
   const { slug } = await params;
   const convention = await getConventionServer(slug);
   const conventionName = convention?.name ?? formatSlugToTitle(slug);
+  const description = convention?.description || `Explore ${conventionName} on conmeet.moe.`;
+  const ogTitle = `${conventionName} | conmeet.moe`;
+  const bannerImages = convention?.banner
+    ? [{ url: convention.banner, alt: conventionName }]
+    : undefined;
 
   return {
     title: {
       default: conventionName,
       template: `%s | ${conventionName}`,
     },
-    description: convention?.description || `Explore ${conventionName} on conmeet.moe.`,
+    description,
     openGraph: {
-      title: `${conventionName} | conmeet.moe`,
-      description: convention?.description || `Explore ${conventionName} on conmeet.moe.`,
+      title: ogTitle,
+      description,
+      ...(bannerImages ? { images: bannerImages } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: ogTitle,
+      description,
+      ...(bannerImages ? { images: bannerImages } : {}),
     },
   };
 }

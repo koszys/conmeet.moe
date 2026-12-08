@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import Link from 'next/link';
 import { ConventionRow } from '../items';
 import { ConventionRequest } from './ConventionRequest';
 import { useConventions } from '../../../data/api';
@@ -22,7 +23,7 @@ interface ConventionGroup {
 export interface ConventionGridProps {
   id?: string;
   heading?: string;
-  tagline?: string;
+  tagline?: ReactNode;
   limitNow?: number;
   limitSoon?: number;
   limitUp?: number;
@@ -38,7 +39,19 @@ export interface ConventionGridProps {
 export function ConventionGrid({
   id = 'conventions',
   heading = 'the line-up!',
-  tagline = 'Only conventions currently on this site are listed here. If yours is missing, add it by submitting a request!',
+  tagline = (
+    <>
+      Only conventions currently on this site are listed here. If yours is missing, add it by
+      submitting a{' '}
+      <Link
+        href="/conventions/request"
+        className="text-accent hover:text-accent-pop font-bold underline underline-offset-2 transition-colors"
+      >
+        request
+      </Link>
+      !
+    </>
+  ),
   limitNow,
   limitSoon,
   limitUp,

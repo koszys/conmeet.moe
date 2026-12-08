@@ -44,7 +44,7 @@ export function ConventionGrid({
       Only conventions currently on this site are listed here. If yours is missing, add it by
       submitting a{' '}
       <Link
-        href="/conventions/request"
+        href="/conventions/request?from=home"
         className="text-accent hover:text-accent-pop font-bold underline underline-offset-2 transition-colors"
       >
         request
@@ -285,7 +285,7 @@ export function ConventionGrid({
         </>
       )}
 
-      {showRequest && <ConventionRequest />}
+      {showRequest && <ConventionRequest requestHref="/conventions/request?from=home" />}
     </section>
   );
 }

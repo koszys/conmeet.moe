@@ -82,7 +82,15 @@ const conventionRequestSchema = z
 
 type ConventionRequestFormValues = z.infer<typeof conventionRequestSchema>;
 
-export function ConventionRequestForm() {
+export interface ConventionRequestFormProps {
+  backHref?: string;
+  successActionLabel?: string;
+}
+
+export function ConventionRequestForm({
+  backHref = '/conventions',
+  successActionLabel = 'Browse Conventions',
+}: ConventionRequestFormProps = {}) {
   const { user } = useAuth();
   const submitMutation = useSubmitConventionRequest();
 
@@ -185,13 +193,13 @@ export function ConventionRequestForm() {
 
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
-              href="/conventions"
+              href={backHref}
               className={cn(
                 CONBLOCK_PRIMARY,
                 'px-6 py-3 text-xs font-bold tracking-widest uppercase'
               )}
             >
-              Browse Conventions
+              {successActionLabel}
             </Link>
             <button
               type="button"
@@ -510,7 +518,7 @@ export function ConventionRequestForm() {
 
       {/* Submit Actions */}
       <FormActions
-        cancelHref="/conventions"
+        cancelHref={backHref}
         submitLabel={
           <>
             <span className="hidden sm:inline">Submit Convention Request</span>

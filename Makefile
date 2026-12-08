@@ -29,6 +29,7 @@ stop: ## Stop local Docker services
 
 check: ## Run all frontend & backend linters, typechecks, and tests
 	npm run lint
+	npx --workspace frontend next typegen
 	npm run typecheck
 	npx prettier --check "frontend/src/**/*.{ts,tsx,css}"
 	cd backend && uv run pytest

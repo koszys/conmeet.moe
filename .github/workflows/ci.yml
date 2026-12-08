@@ -27,6 +27,7 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      - run: npx --workspace frontend next typegen
       - run: npm run typecheck
       - run: npx prettier --check "frontend/src/**/*.{ts,tsx,css}"
       - name: Build Next.js
@@ -74,5 +75,5 @@ jobs:
         env:
           DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
           DATABASE_URL: postgres://conmeet:conmeet@localhost:5432/conmeet
-          DEBUG: 'false'
+          DEBUG: 'true'
         run: uv run pytest

@@ -1,0 +1,157 @@
+name: Deploy to Cloud Run
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy_backend:
+        description: 'Force deploy backend (conmeet-api)'
+        type: boolean
+        default: false
+      deploy_frontend:
+        description: 'Force deploy frontend (conmeet-web)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+env:
+  GCP_REGION: us-east1
+  AR_HOST: us-east1-docker.pkg.dev
+
+jobs:
+  changes:
+    name: Detect Changed Services
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+            frontend:
+              - 'frontend/**'
+
+  deploy-backend:
+    name: Deploy Backend (conmeet-api)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || github.event.inputs.deploy_backend == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.AR_HOST }} --quiet
+
+      - name: Build & Push Backend Image
+        env:
+          IMAGE: ${{ env.AR_HOST }}/${{ vars.GCP_PROJECT_ID }}/conmeet/backend:${{ github.sha }}
+          IMAGE_LATEST: ${{ env.AR_HOST }}/${{ vars.GCP_PROJECT_ID }}/conmeet/backend:latest
+        run: |
+          docker build -t "$IMAGE" -t "$IMAGE_LATEST" ./backend
+          docker push "$IMAGE"
+          docker push "$IMAGE_LATEST"
+
+      - name: Run Database Migrations (conmeet-migrate)
+        env:
+          IMAGE: ${{ env.AR_HOST }}/${{ vars.GCP_PROJECT_ID }}/conmeet/backend:${{ github.sha }}
+        run: |
+          gcloud run jobs update conmeet-migrate \
+            --image "$IMAGE" \
+            --region "${{ env.GCP_REGION }}"
+          gcloud run jobs execute conmeet-migrate \
+            --region "${{ env.GCP_REGION }}" \
+            --wait
+
+      - name: Deploy conmeet-api
+        env:
+          IMAGE: ${{ env.AR_HOST }}/${{ vars.GCP_PROJECT_ID }}/conmeet/backend:${{ github.sha }}
+        run: |
+          gcloud run deploy conmeet-api \
+            --image "$IMAGE" \
+            --region "${{ env.GCP_REGION }}" \
+            --platform managed \
+            --allow-unauthenticated \
+            --port 8080 \
+            --memory 512Mi \
+            --cpu 1 \
+            --min-instances 0 \
+            --max-instances 5
+
+      - name: Healthcheck
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS https://api.conmeet.moe/api/v1/health/; then
+              exit 0
+            fi
+            sleep 3
+          done
+          exit 1
+
+  deploy-frontend:
+    name: Deploy Frontend (conmeet-web)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true' || github.event.inputs.deploy_frontend == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker ${{ env.AR_HOST }} --quiet
+
+      - name: Build & Push Frontend Image (linux/amd64)
+        env:
+          IMAGE: ${{ env.AR_HOST }}/${{ vars.GCP_PROJECT_ID }}/conmeet/frontend:${{ github.sha }}
+          IMAGE_LATEST: ${{ env.AR_HOST }}/${{ vars.GCP_PROJECT_ID }}/conmeet/frontend:latest
+        run: |
+          docker build \
+            --build-arg NEXT_PUBLIC_API_URL=https://api.conmeet.moe \
+            -t "$IMAGE" -t "$IMAGE_LATEST" \
+            ./frontend
+          docker push "$IMAGE"
+          docker push "$IMAGE_LATEST"
+
+      - name: Deploy conmeet-web
+        env:
+          IMAGE: ${{ env.AR_HOST }}/${{ vars.GCP_PROJECT_ID }}/conmeet/frontend:${{ github.sha }}
+        run: |
+          gcloud run deploy conmeet-web \
+            --image "$IMAGE" \
+            --region "${{ env.GCP_REGION }}" \
+            --platform managed \
+            --allow-unauthenticated \
+            --port 8080 \
+            --memory 512Mi \
+            --cpu 1 \
+            --min-instances 0 \
+            --max-instances 5

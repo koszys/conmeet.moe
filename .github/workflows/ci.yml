@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (Lint, Typecheck & Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npx prettier --check "frontend/src/**/*.{ts,tsx,css}"
+      - name: Build Next.js
+        env:
+          NEXT_PUBLIC_API_URL: https://api.conmeet.moe
+        run: npm run build
+
+  backend:
+    name: Backend (Ruff, Mypy & Pytest)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: conmeet
+          POSTGRES_USER: conmeet
+          POSTGRES_PASSWORD: conmeet
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U conmeet -d conmeet"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - run: uv sync --frozen
+
+      - name: Ruff lint (non-blocking until pre-existing issues are resolved)
+        continue-on-error: true
+        run: uv run ruff check .
+      - name: Mypy typecheck (non-blocking until pre-existing issues are resolved)
+        continue-on-error: true
+        run: uv run mypy .
+      - name: Run pytest
+        env:
+          DJANGO_SECRET_KEY: ci-test-secret-key-not-for-production
+          DATABASE_URL: postgres://conmeet:conmeet@localhost:5432/conmeet
+          DEBUG: 'false'
+        run: uv run pytest

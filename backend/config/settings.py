@@ -10,6 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(
     DEBUG=(bool, True),
+    MAINTENANCE_MODE=(bool, False),
     ALLOWED_HOSTS=(list, ["localhost", "127.0.0.1", "[::1]"]),
     CORS_ALLOWED_ORIGINS=(
         list,
@@ -26,6 +27,7 @@ SECRET_KEY = env(
     default="dev-secret-change-me-to-32-plus-bytes-e4a1f9c2",
 )
 DEBUG = env("DEBUG")
+MAINTENANCE_MODE = env("MAINTENANCE_MODE")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -68,6 +70,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
+    "config.middleware.MaintenanceModeMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",

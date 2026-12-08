@@ -19,12 +19,26 @@ const pressStart2P = Press_Start_2P({
   weight: '400',
 });
 
+const SITE_DESCRIPTION = 'Meetups, artist alley, freebies, and more for convention goers.';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://conmeet.moe'),
   title: {
     default: 'conmeet.moe',
     template: 'conmeet.moe | %s',
   },
-  description: 'Crowdsourced freebie tracker, meetups, and event schedules for convention goers.',
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    siteName: 'conmeet.moe',
+    title: 'conmeet.moe',
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'conmeet.moe',
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

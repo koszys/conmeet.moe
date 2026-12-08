@@ -242,18 +242,15 @@ export function ContactForm() {
         </h3>
 
         <div className="mt-5 space-y-4">
-          <div>
-            <label
-              htmlFor="contact-topic"
-              className="font-display block text-xs tracking-wider uppercase"
-            >
-              Topic
-            </label>
+          <FormField label="Topic" htmlFor="contact-topic" error={errors.topic}>
             <select
               id="contact-topic"
               value={topic}
-              onChange={(e) => setTopic(e.target.value as ContactTopic)}
-              className="border-ink focus:border-accent-pop mt-1.5 h-10 w-full border-2 bg-white px-3 text-sm font-medium text-zinc-900 outline-none dark:bg-zinc-950 dark:text-zinc-100"
+              onChange={(e) => {
+                setTopic(e.target.value as ContactTopic);
+                if (errors.topic) setErrors((prev) => ({ ...prev, topic: '' }));
+              }}
+              className="border-ink focus:border-accent-pop h-10 w-full border-2 bg-white px-3 text-sm font-medium text-zinc-900 outline-none dark:bg-zinc-950 dark:text-zinc-100"
             >
               {TOPIC_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -261,7 +258,7 @@ export function ContactForm() {
                 </option>
               ))}
             </select>
-          </div>
+          </FormField>
 
           <FormField
             label="Message"

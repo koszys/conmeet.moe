@@ -27,6 +27,9 @@ SECRET_KEY = env(
 )
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    USE_X_FORWARDED_HOST = True
 
 # Application definition
 INSTALLED_APPS = [
@@ -206,15 +209,26 @@ SIMPLE_JWT = {
 # CORS
 CORS_ALLOWED_ORIGINS = env("CORS_ALLOWED_ORIGINS")
 CORS_ALLOW_CREDENTIALS = True
-CSRF_TRUSTED_ORIGINS = [o.rstrip("/") for o in env("CORS_ALLOWED_ORIGINS")]
+CSRF_TRUSTED_ORIGINS = [
+    o.rstrip("/")
+    for o in env.list("CSRF_TRUSTED_ORIGINS", default=CORS_ALLOWED_ORIGINS)
+]
 
-# Cache / Redis (placeholder for Phase 4 SSE + pub/sub)
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("REDIS_URL", default="redis://localhost:6379/0"),
+# Cache / Redis (placeholder for Phase 4 SSE + pub/sub; falls back to LocMemCache if REDIS_URL is unset)
+REDIS_URL = env("REDIS_URL", default="")
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+        }
     }
-}
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
+    }
 
 # Frontend (used by the OAuth callback redirect)
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3000")

@@ -46,7 +46,6 @@ export function ContactForm() {
   useEffect(() => {
     if (user) {
       setName((prev) => prev || user.display_name || user.username);
-      setEmail((prev) => prev || user.email || '');
     }
   }, [user]);
 
@@ -55,10 +54,16 @@ export function ContactForm() {
     setErrors({});
 
     const nextErrors: Record<string, string> = {};
+    const trimmedEmail = email.trim();
+    const trimmedDiscord = discordHandle.trim();
+
     if (!name.trim()) {
       nextErrors.name = 'Name is required.';
     }
-    if (!email.trim() && !discordHandle.trim() && !user?.email) {
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = 'Please enter a valid email address.';
+    }
+    if (!trimmedEmail && !trimmedDiscord && !user?.email) {
       nextErrors.non_field_errors =
         'Please provide an email address or Discord handle so we can reply.';
     }
@@ -139,7 +144,7 @@ export function ContactForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       {errors.non_field_errors && (
         <Alert variant="error" className="p-4 shadow-[3px_3px_0_var(--ink)]">
           {errors.non_field_errors}
@@ -148,13 +153,13 @@ export function ContactForm() {
 
       {/* Submitter Context Banner */}
       {user ? (
-        <div className="border-ink bg-accent-soft/40 flex items-center justify-between border-2 px-4 py-2.5 text-xs shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900">
+        <div className="border-ink bg-accent-soft/40 flex flex-wrap items-center justify-between gap-2 border-2 px-4 py-2.5 text-xs shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-zinc-800 dark:text-zinc-200">Submitting as:</span>
             <span className="text-accent-pop font-display">@{user.username}</span>
           </div>
-          <span className="hidden text-[11px] text-zinc-500 sm:inline dark:text-zinc-300">
-            Linked to your account
+          <span className="text-[11px] text-zinc-500 dark:text-zinc-300">
+            {user.email ? `Account email: ${user.email}` : 'Linked to your account'}
           </span>
         </div>
       ) : null}
@@ -183,10 +188,14 @@ export function ContactForm() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField
-              label="Email"
+              label={user?.email ? 'Email (Optional)' : 'Email'}
               htmlFor="contact-email"
               error={errors.email}
-              hint="Provide an email or Discord handle."
+              hint={
+                user?.email
+                  ? 'Leave blank to use your account email, or enter a different one.'
+                  : 'Provide an email or Discord handle.'
+              }
             >
               <TextInput
                 id="contact-email"

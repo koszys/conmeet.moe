@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { ImageResponse } from 'next/og';
 
 export const alt = 'conmeet.moe';
@@ -7,7 +8,11 @@ export const size = {
 };
 export const contentType = 'image/png';
 
-export default function OpenGraphImage() {
+export default async function OpenGraphImage() {
+  const pressStartFont = await readFile(
+    new URL('./fonts/PressStart2P-Regular.ttf', import.meta.url)
+  );
+
   return new ImageResponse(
     <div
       style={{
@@ -20,7 +25,7 @@ export default function OpenGraphImage() {
         backgroundImage: 'radial-gradient(rgba(55, 59, 62, 0.14) 2px, transparent 2px)',
         backgroundSize: '24px 24px',
         padding: '48px',
-        fontFamily: 'sans-serif',
+        fontFamily: '"Press Start 2P", sans-serif',
       }}
     >
       <div
@@ -28,7 +33,7 @@ export default function OpenGraphImage() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '44px',
+          gap: '40px',
           width: '100%',
           height: '100%',
           backgroundColor: '#ffffff',
@@ -37,7 +42,7 @@ export default function OpenGraphImage() {
           padding: '48px',
         }}
       >
-        <svg width="176" height="176" viewBox="0 0 64 64" fill="none">
+        <svg width="160" height="160" viewBox="0 0 64 64" fill="none">
           <defs>
             <clipPath id="og-box-clip">
               <rect x="-24" y="-24" width="48" height="48" rx="4" ry="4" />
@@ -77,11 +82,13 @@ export default function OpenGraphImage() {
         <div
           style={{
             display: 'flex',
-            fontSize: 96,
-            fontWeight: 900,
-            letterSpacing: '-0.03em',
+            fontFamily: '"Press Start 2P", sans-serif',
+            fontSize: 64,
+            fontWeight: 400,
+            letterSpacing: '0.02em',
             color: '#373b3e',
-            lineHeight: 1.05,
+            lineHeight: 1.1,
+            textShadow: '4px 4px 0 rgba(55, 59, 62, 0.22)',
           }}
         >
           <span>conmeet</span>
@@ -91,6 +98,14 @@ export default function OpenGraphImage() {
     </div>,
     {
       ...size,
+      fonts: [
+        {
+          name: 'Press Start 2P',
+          data: pressStartFont,
+          style: 'normal',
+          weight: 400,
+        },
+      ],
     }
   );
 }

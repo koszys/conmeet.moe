@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { Calendar, Clock, HeartHandshake, MapPin, Sparkles } from 'lucide-react';
@@ -16,6 +16,7 @@ import {
   TextArea,
   TextInput,
 } from '@/shared/components/ui';
+import { useHorizontalScrollAffordance } from '@/shared/hooks';
 import { parseDate } from '@/shared/lib/dates';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { cn } from '@/shared/lib/utils';
@@ -97,6 +98,16 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
   if (!isEditing && !selectedDate && conventionDays.length > 0) {
     setSelectedDate(conventionDays[0].dateStr);
   }
+
+  const {
+    ref: daysRef,
+    maskStyle: daysMaskStyle,
+    checkScroll: checkDaysScroll,
+  } = useHorizontalScrollAffordance();
+
+  useEffect(() => {
+    checkDaysScroll();
+  }, [conventionDays, checkDaysScroll]);
 
   const handleStartTimeChange = (newStartTime: string) => {
     setStartTime(newStartTime);
@@ -425,7 +436,11 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
             {conventionDays.length > 0 ? (
               <div className="mt-2.5 space-y-2.5 sm:space-y-3">
                 {/* Convention Day Quick Chips */}
-                <div className="grid auto-cols-fr grid-flow-col gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+                <div
+                  ref={daysRef}
+                  style={daysMaskStyle}
+                  className="flex max-w-full min-w-0 scrollbar-none items-center gap-2 overflow-x-auto pt-1 pr-2 pb-1 sm:flex-wrap sm:overflow-visible sm:pr-0"
+                >
                   {conventionDays.map((d) => {
                     const isSelected = selectedDate === d.dateStr;
                     return (
@@ -438,7 +453,7 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
                         }}
                         className={cn(
                           CONBLOCK,
-                          'flex min-w-0 cursor-pointer flex-col items-center px-1.5 py-1.5 text-center transition-all sm:min-w-[76px] sm:px-3.5 sm:py-2',
+                          'flex min-w-[78px] shrink-0 cursor-pointer flex-col items-center px-3 py-1.5 text-center transition-all sm:min-w-[82px] sm:px-3.5 sm:py-2',
                           isSelected
                             ? 'bg-accent-pop -translate-y-0.5 text-white shadow-[2px_2px_0_var(--ink)]'
                             : 'bg-white text-zinc-800 hover:bg-zinc-100 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
@@ -471,7 +486,7 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
                       if (errors.date) setErrors((prev) => ({ ...prev, date: '' }));
                     }}
                     className={cn(
-                      'border-ink w-full border-2 bg-white px-2.5 py-1.5 text-xs font-bold shadow-[2px_2px_0_var(--ink)] focus:outline-none sm:w-auto dark:bg-zinc-900',
+                      'border-ink w-full max-w-full min-w-0 border-2 bg-white px-2.5 py-1.5 text-xs font-bold shadow-[2px_2px_0_var(--ink)] focus:outline-none sm:w-auto dark:bg-zinc-900',
                       errors.date && 'border-red-500 bg-red-50 dark:bg-red-950/30'
                     )}
                   />
@@ -487,7 +502,7 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
                     if (errors.date) setErrors((prev) => ({ ...prev, date: '' }));
                   }}
                   className={cn(
-                    'border-ink w-full border-2 bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0_var(--ink)] focus:outline-none dark:bg-zinc-900',
+                    'border-ink w-full max-w-full min-w-0 border-2 bg-white px-3 py-2 text-sm font-bold shadow-[2px_2px_0_var(--ink)] focus:outline-none dark:bg-zinc-900',
                     errors.date && 'border-red-500 bg-red-50 dark:bg-red-950/30'
                   )}
                 />
@@ -505,14 +520,14 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
           <div className="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Start Time */}
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="meetup-start-time"
                   className="font-display block text-xs tracking-wider uppercase"
                 >
                   Start Time <span className="text-accent">*</span>
                 </label>
-                <div className="relative mt-1.5">
+                <div className="relative mt-1.5 min-w-0">
                   <Clock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-300" />
                   <input
                     id="meetup-start-time"
@@ -520,7 +535,7 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
                     value={startTime}
                     onChange={(e) => handleStartTimeChange(e.target.value)}
                     className={cn(
-                      'border-ink focus:border-accent-pop w-full border-2 bg-white py-2.5 pr-3.5 pl-9 text-sm font-medium shadow-[2px_2px_0_var(--ink)] transition-colors focus:outline-none dark:bg-zinc-900',
+                      'border-ink focus:border-accent-pop w-full max-w-full min-w-0 border-2 bg-white py-2.5 pr-3.5 pl-9 text-sm font-medium shadow-[2px_2px_0_var(--ink)] transition-colors focus:outline-none dark:bg-zinc-900',
                       errors.time && 'border-red-500 bg-red-50 dark:bg-red-950/30'
                     )}
                   />
@@ -528,14 +543,14 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
               </div>
 
               {/* End Time */}
-              <div>
+              <div className="min-w-0">
                 <label
                   htmlFor="meetup-end-time"
                   className="font-display block text-xs tracking-wider uppercase"
                 >
                   End Time <span className="text-accent">*</span>
                 </label>
-                <div className="relative mt-1.5">
+                <div className="relative mt-1.5 min-w-0">
                   <Clock className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-300" />
                   <input
                     id="meetup-end-time"
@@ -546,7 +561,7 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
                       if (errors.time) setErrors((prev) => ({ ...prev, time: '' }));
                     }}
                     className={cn(
-                      'border-ink focus:border-accent-pop w-full border-2 bg-white py-2.5 pr-3.5 pl-9 text-sm font-medium shadow-[2px_2px_0_var(--ink)] transition-colors focus:outline-none dark:bg-zinc-900',
+                      'border-ink focus:border-accent-pop w-full max-w-full min-w-0 border-2 bg-white py-2.5 pr-3.5 pl-9 text-sm font-medium shadow-[2px_2px_0_var(--ink)] transition-colors focus:outline-none dark:bg-zinc-900',
                       errors.time && 'border-red-500 bg-red-50 dark:bg-red-950/30'
                     )}
                   />

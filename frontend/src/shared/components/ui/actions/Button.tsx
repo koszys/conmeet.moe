@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { cn } from '@/shared/lib/utils';
 
 export const CONBLOCK =
-  'border-ink cursor-pointer border-2 shadow-[2px_2px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none';
+  'border-ink cursor-pointer touch-manipulation border-2 shadow-[2px_2px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none active:translate-x-0.5 active:translate-y-0.5 active:shadow-none';
 
 export const CONBLOCK_PRIMARY = cn(
   CONBLOCK,

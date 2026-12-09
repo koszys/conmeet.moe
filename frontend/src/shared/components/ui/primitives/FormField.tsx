@@ -28,7 +28,7 @@ export function FormField({
   className,
 }: FormFieldProps) {
   return (
-    <div className={cn('w-full', className)}>
+    <div className={cn('w-full min-w-0', className)}>
       <div className="flex items-center justify-between">
         <label htmlFor={htmlFor} className="font-display block text-xs tracking-wider uppercase">
           {label}

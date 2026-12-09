@@ -168,6 +168,21 @@
   .dark :is(h1, h2, h3, h4, h5, h6) {
     color: #ffffff;
   }
+
+  input,
+  select,
+  textarea {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  input[type='date'],
+  input[type='time'],
+  input[type='datetime-local'] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
 }
 
 html,

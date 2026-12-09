@@ -264,20 +264,20 @@ export function ConventionRequestForm({
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="starts_at"
                 className="font-display block text-xs tracking-wider uppercase"
               >
                 Start Date <span className="text-accent-pop">*</span>
               </label>
-              <div className="relative mt-1.5">
+              <div className="relative mt-1.5 min-w-0">
                 <input
                   id="starts_at"
                   type="date"
                   {...register('starts_at')}
                   className={cn(
-                    'border-ink focus:border-accent-pop h-9.5 w-full border-2 bg-white px-3 text-xs font-medium text-zinc-900 focus:outline-none sm:h-11 sm:text-sm dark:bg-zinc-900 dark:text-zinc-100',
+                    'border-ink focus:border-accent-pop h-9.5 w-full max-w-full min-w-0 border-2 bg-white px-3 text-xs font-medium text-zinc-900 focus:outline-none sm:h-11 sm:text-sm dark:bg-zinc-900 dark:text-zinc-100',
                     errors.starts_at && 'border-red-500 focus:border-red-500'
                   )}
                 />
@@ -289,20 +289,20 @@ export function ConventionRequestForm({
               )}
             </div>
 
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="ends_at"
                 className="font-display block text-xs tracking-wider uppercase"
               >
                 End Date <span className="text-accent-pop">*</span>
               </label>
-              <div className="relative mt-1.5">
+              <div className="relative mt-1.5 min-w-0">
                 <input
                   id="ends_at"
                   type="date"
                   {...register('ends_at')}
                   className={cn(
-                    'border-ink focus:border-accent-pop h-9.5 w-full border-2 bg-white px-3 text-xs font-medium text-zinc-900 focus:outline-none sm:h-11 sm:text-sm dark:bg-zinc-900 dark:text-zinc-100',
+                    'border-ink focus:border-accent-pop h-9.5 w-full max-w-full min-w-0 border-2 bg-white px-3 text-xs font-medium text-zinc-900 focus:outline-none sm:h-11 sm:text-sm dark:bg-zinc-900 dark:text-zinc-100',
                     errors.ends_at && 'border-red-500 focus:border-red-500'
                   )}
                 />

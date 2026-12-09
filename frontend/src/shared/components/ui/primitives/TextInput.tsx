@@ -42,7 +42,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
         : 'h-9.5 sm:h-11 text-xs sm:text-sm pl-2.5 sm:pl-3'; // 'md' default matching VendorPicker
 
   return (
-    <div className={cn('relative w-full', wrapperClassName)}>
+    <div className={cn('relative w-full min-w-0', wrapperClassName)}>
       {Icon && (
         <Icon className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-300" />
       )}
@@ -54,7 +54,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function T
         placeholder={placeholder}
         disabled={disabled}
         className={cn(
-          'border-ink focus:border-accent-pop w-full border-2 bg-white font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-300',
+          'border-ink focus:border-accent-pop w-full max-w-full min-w-0 border-2 bg-white font-medium text-zinc-900 placeholder:text-zinc-500 focus:outline-none dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-300',
           sizeClasses,
           Icon && '!pl-9',
           showClear ? 'pr-9' : 'pr-2.5 sm:pr-3',

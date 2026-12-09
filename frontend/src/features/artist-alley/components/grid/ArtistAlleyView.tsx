@@ -12,6 +12,7 @@ import {
   EmptyState,
   FilterTab,
   LinkButton,
+  Pagination,
   RefreshButton,
   ScrollableCardGrid,
   SearchInput,
@@ -33,9 +34,23 @@ export interface ArtistAlleyViewProps {
 export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState<ArtistTabOption>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTag, setSelectedTag] = useState<string>('');
+  const [activeTab, setActiveTabState] = useState<ArtistTabOption>('all');
+  const [searchQuery, setSearchQueryState] = useState('');
+  const [selectedTag, setSelectedTagState] = useState<string>('');
+  const [page, setPage] = useState(1);
+
+  const setActiveTab = (tab: ArtistTabOption) => {
+    setActiveTabState(tab);
+    setPage(1);
+  };
+  const setSearchQuery = (q: string) => {
+    setSearchQueryState(q);
+    setPage(1);
+  };
+  const setSelectedTag = (tag: string) => {
+    setSelectedTagState(tag);
+    setPage(1);
+  };
 
   const { data: convention, isLoading: isConLoading } = useConvention(conventionSlug);
   const { data: settings } = useArtistAlleySettings();
@@ -43,14 +58,17 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
     Boolean(convention?.unmount_artist_alley) || Boolean(settings?.unmount_all_artist_alley);
 
   const {
-    data: artists,
+    data: artistsData,
     isLoading: isArtistsLoading,
     refetch: refetchArtists,
   } = useConventionArtists(conventionSlug, {
     q: searchQuery.trim() || undefined,
     tag: selectedTag || undefined,
     tab: !user && activeTab === 'saved' ? 'all' : activeTab,
+    page,
   });
+  const artists = artistsData?.results;
+  const totalPages = Math.max(1, Math.ceil((artistsData?.count ?? 0) / 24));
 
   const { isGuestSaved } = useGuestSaves();
 
@@ -248,6 +266,12 @@ export function ArtistAlleyView({ conventionSlug }: ArtistAlleyViewProps) {
             <ArtistCard key={artist.id} artist={artist} conventionSlug={conventionSlug} />
           ))}
         </ScrollableCardGrid>
+      )}
+
+      {totalPages > 1 && (
+        <div className="mt-8 flex justify-center">
+          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+        </div>
       )}
     </div>
   );

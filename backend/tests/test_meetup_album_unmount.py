@@ -93,7 +93,7 @@ def test_specific_album_unmount(
     # Public / regular client gets list: only good album is present
     resp = auth_client.get(f"/api/v1/meetups/{meetup.id}/albums/")
     assert resp.status_code == status.HTTP_200_OK
-    titles = [a["title"] for a in resp.json()]
+    titles = [a["title"] for a in resp.json()["results"]]
     assert "Good Photos" in titles
     assert "Abusive Album" not in titles
 
@@ -140,10 +140,10 @@ def test_meetup_level_albums_unmount(
     meetup.unmount_albums = True
     meetup.save()
 
-    # GET returns [] for unmounted meetup
+    # GET returns empty paginated results for unmounted meetup
     resp = auth_client.get(f"/api/v1/meetups/{meetup.id}/albums/")
     assert resp.status_code == status.HTTP_200_OK
-    assert resp.json() == []
+    assert resp.json()["results"] == []
 
     # POST returns 403 Forbidden
     photo = _create_test_image("img.webp")
@@ -157,7 +157,7 @@ def test_meetup_level_albums_unmount(
     # Other meetup is unaffected
     other_resp = auth_client.get(f"/api/v1/meetups/{other_meetup.id}/albums/")
     assert other_resp.status_code == status.HTTP_200_OK
-    assert len(other_resp.json()) == 1
+    assert len(other_resp.json()["results"]) == 1
 
 
 def test_sitewide_albums_unmount(
@@ -169,8 +169,8 @@ def test_sitewide_albums_unmount(
     setting.unmount_all_albums = True
     setting.save()
 
-    # GET returns []
-    assert auth_client.get(f"/api/v1/meetups/{meetup.id}/albums/").json() == []
+    # GET returns empty paginated results
+    assert auth_client.get(f"/api/v1/meetups/{meetup.id}/albums/").json()["results"] == []
 
     # POST returns 403
     photo = _create_test_image("img2.webp")

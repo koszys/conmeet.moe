@@ -11,6 +11,7 @@ import {
   ConventionPageHeader,
   EmptyState,
   FilterTab,
+  Pagination,
   RefreshButton,
   ScrollableCardGrid,
 } from '@/shared/components/ui';
@@ -33,17 +34,25 @@ export type MeetupCollectionsViewProps = MeetupGalleryViewProps;
 export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryViewProps) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [activeSort, setActiveSort] = useState<AlbumSortOption>('all');
+  const [activeSort, setActiveSortState] = useState<AlbumSortOption>('all');
+  const [page, setPage] = useState(1);
+
+  const setActiveSort = (sort: AlbumSortOption) => {
+    setActiveSortState(sort);
+    setPage(1);
+  };
 
   const { data: meetup, isLoading: isMeetupLoading } = useMeetup(meetupId);
   const { data: meetupSettings } = useMeetupSettings();
   const isGalleryUnmounted =
     Boolean(meetup?.unmount_albums) || Boolean(meetupSettings?.unmount_all_albums);
   const {
-    data: albums,
+    data: albumsData,
     isLoading: isAlbumsLoading,
     refetch: refetchAlbums,
-  } = useMeetupAlbums(meetupId, !user && activeSort === 'saved' ? 'all' : activeSort);
+  } = useMeetupAlbums(meetupId, !user && activeSort === 'saved' ? 'all' : activeSort, { page });
+  const albums = albumsData?.results;
+  const totalPages = Math.max(1, Math.ceil((albumsData?.count ?? 0) / 24));
   const { isGuestSaved } = useGuestSaves();
 
   const displayedAlbums = useMemo(() => {
@@ -273,6 +282,12 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
             </Link>
           }
         />
+      )}
+
+      {totalPages > 1 && (
+        <div className="mt-8 flex justify-center">
+          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+        </div>
       )}
     </div>
   );

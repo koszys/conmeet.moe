@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
+import type { PaginatedResponse } from '@/shared/types/pagination';
 import type {
   ArtistAlleySettings,
   ArtistEntry,
@@ -41,12 +42,14 @@ export function useConventionArtists(conventionSlug: string, filters: ArtistFilt
       if (filters.q) searchParams.set('q', filters.q);
       if (filters.tag) searchParams.set('tag', filters.tag);
       if (filters.tab && filters.tab !== 'all') searchParams.set('tab', filters.tab);
+      if (filters.page) searchParams.set('page', String(filters.page));
+      if (filters.page_size) searchParams.set('page_size', String(filters.page_size));
 
       const queryStr = searchParams.toString();
       const basePath = `api/v1/conventions/${conventionSlug}/artist-alley/`;
       const endpoint = queryStr ? `${basePath}?${queryStr}` : basePath;
 
-      return api.get(endpoint).json<ArtistEntry[]>();
+      return api.get(endpoint).json<PaginatedResponse<ArtistEntry>>();
     },
     enabled: Boolean(conventionSlug),
   });

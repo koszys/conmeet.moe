@@ -144,3 +144,37 @@ class ContactMessage(models.Model):
 
     def __str__(self) -> str:
         return f"[{self.get_topic_display()}] {self.name} ({self.get_status_display()})"
+
+
+class LoginAttempt(models.Model):
+    """Audit log of authentication attempts (admin and OAuth) for security monitoring."""
+
+    STATUS_SUCCESS = "success"
+    STATUS_FAILED = "failed"
+    STATUS_LOCKED = "locked"
+    STATUS_CHOICES = [
+        (STATUS_SUCCESS, "Success"),
+        (STATUS_FAILED, "Failed"),
+        (STATUS_LOCKED, "Locked Out"),
+    ]
+
+    username = models.CharField(max_length=150, blank=True, db_index=True)
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="login_attempts",
+    )
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, db_index=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True, db_index=True)
+    user_agent = models.CharField(max_length=512, blank=True)
+    path = models.CharField(max_length=255, blank=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        actor = self.username or (self.user.username if self.user else "unknown")
+        return f"[{self.get_status_display()}] {actor} ({self.ip_address or 'unknown IP'})"

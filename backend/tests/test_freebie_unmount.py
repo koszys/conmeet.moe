@@ -84,7 +84,7 @@ def test_specific_freebie_unmount(
     # Public list contains only good freebie
     resp = auth_client.get(f"/api/v1/freebies/?convention={convention.slug}")
     assert resp.status_code == status.HTTP_200_OK
-    names = [f["name"] for f in resp.json()]
+    names = [f["name"] for f in resp.json()["results"]]
     assert "Cool Sticker" in names
     assert "Scam Token" not in names
 
@@ -121,10 +121,10 @@ def test_convention_level_freebie_unmount(
     convention.unmount_freebies = True
     convention.save()
 
-    # GET returns []
+    # GET returns empty paginated results
     resp = auth_client.get(f"/api/v1/freebies/?convention={convention.slug}")
     assert resp.status_code == status.HTTP_200_OK
-    assert resp.json() == []
+    assert resp.json()["results"] == []
 
     # POST returns 403 Forbidden
     img = _create_test_image()
@@ -143,7 +143,7 @@ def test_convention_level_freebie_unmount(
     # Other con is unaffected
     resp2 = auth_client.get(f"/api/v1/freebies/?convention={con2.slug}")
     assert resp2.status_code == status.HTTP_200_OK
-    assert len(resp2.json()) == 1
+    assert len(resp2.json()["results"]) == 1
 
 
 def test_sitewide_freebie_unmount(auth_client: APIClient, convention: Convention, vendor: Vendor):
@@ -153,10 +153,10 @@ def test_sitewide_freebie_unmount(auth_client: APIClient, convention: Convention
     setting.unmount_all_freebies = True
     setting.save()
 
-    # All lists return []
+    # All lists return empty paginated results
     resp = auth_client.get(f"/api/v1/freebies/?convention={convention.slug}")
     assert resp.status_code == status.HTTP_200_OK
-    assert resp.json() == []
+    assert resp.json()["results"] == []
 
     # POST returns 403
     img = _create_test_image()

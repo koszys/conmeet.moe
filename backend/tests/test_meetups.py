@@ -73,7 +73,7 @@ def test_list_convention_meetups_unauthenticated(
     client = APIClient()
     resp = client.get(f"/api/v1/conventions/{convention.slug}/meetups/")
     assert resp.status_code == status.HTTP_200_OK
-    data = resp.json()
+    data = resp.json()["results"]
     assert len(data) == 1
     assert data[0]["name"] == "Genshin Impact Gathering"
     assert data[0]["convention_slug"] == convention.slug
@@ -107,20 +107,20 @@ def test_filter_meetups_by_date_official_and_search(
     # Filter official
     resp_official = client.get(f"/api/v1/conventions/{convention.slug}/meetups/?official=true")
     assert resp_official.status_code == status.HTTP_200_OK
-    assert len(resp_official.json()) == 1
-    assert resp_official.json()[0]["id"] == m1.id
+    assert len(resp_official.json()["results"]) == 1
+    assert resp_official.json()["results"][0]["id"] == m1.id
 
     # Filter date
     resp_date = client.get(f"/api/v1/conventions/{convention.slug}/meetups/?date=2027-07-03")
     assert resp_date.status_code == status.HTTP_200_OK
-    assert len(resp_date.json()) == 1
-    assert resp_date.json()[0]["id"] == m2.id
+    assert len(resp_date.json()["results"]) == 1
+    assert resp_date.json()["results"][0]["id"] == m2.id
 
     # Search query
     resp_search = client.get(f"/api/v1/conventions/{convention.slug}/meetups/?q=Frieren")
     assert resp_search.status_code == status.HTTP_200_OK
-    assert len(resp_search.json()) == 1
-    assert resp_search.json()[0]["id"] == m2.id
+    assert len(resp_search.json()["results"]) == 1
+    assert resp_search.json()["results"][0]["id"] == m2.id
 
 
 def test_create_meetup_requires_authentication(convention: Convention) -> None:
@@ -291,8 +291,8 @@ def test_toggle_save_meetup(convention: Convention, regular_user: User) -> None:
 
     # In list endpoint, is_saved is True
     resp_list = client.get(f"/api/v1/conventions/{convention.slug}/meetups/")
-    assert resp_list.json()[0]["is_saved"] is True
-    assert resp_list.json()[0]["save_count"] == 1
+    assert resp_list.json()["results"][0]["is_saved"] is True
+    assert resp_list.json()["results"][0]["save_count"] == 1
 
     # Second toggle: Unsave
     resp2 = client.post(f"/api/v1/meetups/{meetup.id}/save/")
@@ -319,8 +319,8 @@ def test_toggle_going_meetup(convention: Convention, regular_user: User) -> None
 
     # In list endpoint, is_going is True
     resp_list = client.get(f"/api/v1/conventions/{convention.slug}/meetups/")
-    assert resp_list.json()[0]["is_going"] is True
-    assert resp_list.json()[0]["going_count"] == 1
+    assert resp_list.json()["results"][0]["is_going"] is True
+    assert resp_list.json()["results"][0]["going_count"] == 1
 
     # Second toggle: Not going
     resp2 = client.post(f"/api/v1/meetups/{meetup.id}/going/")
@@ -352,7 +352,7 @@ def test_filter_saved_meetups(convention: Convention, regular_user: User) -> Non
     # Query with ?saved=true
     resp = client.get(f"/api/v1/conventions/{convention.slug}/meetups/?saved=true")
     assert resp.status_code == status.HTTP_200_OK
-    data = resp.json()
+    data = resp.json()["results"]
     assert len(data) == 1
     assert data[0]["id"] == m1.id
 
@@ -457,7 +457,7 @@ def test_save_and_going_multi_user_isolation(
 
     # Check from user 1's view
     resp1 = client1.get(f"/api/v1/conventions/{convention.slug}/meetups/")
-    data1 = resp1.json()[0]
+    data1 = resp1.json()["results"][0]
     assert data1["save_count"] == 2
     assert data1["going_count"] == 1
     assert data1["is_saved"] is True
@@ -465,7 +465,7 @@ def test_save_and_going_multi_user_isolation(
 
     # Check from user 2's view
     resp2 = client2.get(f"/api/v1/conventions/{convention.slug}/meetups/")
-    data2 = resp2.json()[0]
+    data2 = resp2.json()["results"][0]
     assert data2["save_count"] == 2
     assert data2["going_count"] == 1
     assert data2["is_saved"] is True

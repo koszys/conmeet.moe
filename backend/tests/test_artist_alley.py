@@ -91,13 +91,13 @@ def test_create_list_filter_artist_entries() -> None:
     guest_client = APIClient()
     q_resp = guest_client.get(f"/api/v1/conventions/{con.slug}/artist-alley/?q=A-12")
     assert q_resp.status_code == status.HTTP_200_OK
-    assert [row["name"] for row in q_resp.data] == ["Miku Studio"]
-    assert len(q_resp.data[0]["preview_photos"]) == 2
+    assert [row["name"] for row in q_resp.data["results"]] == ["Miku Studio"]
+    assert len(q_resp.data["results"][0]["preview_photos"]) == 2
 
     # Filter by tag
     tag_resp = guest_client.get(f"/api/v1/conventions/{con.slug}/artist-alley/?tag=Plushies")
     assert tag_resp.status_code == status.HTTP_200_OK
-    assert [row["name"] for row in tag_resp.data] == ["Plushie Corner"]
+    assert [row["name"] for row in tag_resp.data["results"]] == ["Plushie Corner"]
 
 
 def test_artist_favorite_and_saved_tab() -> None:
@@ -116,7 +116,7 @@ def test_artist_favorite_and_saved_tab() -> None:
 
     saved_resp = client.get(f"/api/v1/conventions/{con.slug}/artist-alley/?tab=saved")
     assert saved_resp.status_code == status.HTTP_200_OK
-    assert [row["name"] for row in saved_resp.data] == ["Alpha Art"]
+    assert [row["name"] for row in saved_resp.data["results"]] == ["Alpha Art"]
 
     # Unfavorite
     toggle_off = client.post(f"/api/v1/artist-alley/{e1.id}/favorite/")
@@ -180,7 +180,7 @@ def test_artist_unmount_flags() -> None:
     client = APIClient()
     con.unmount_artist_alley = True
     con.save()
-    assert client.get(f"/api/v1/conventions/{con.slug}/artist-alley/").data == []
+    assert client.get(f"/api/v1/conventions/{con.slug}/artist-alley/").data["results"] == []
     assert client.get(f"/api/v1/artist-alley/{entry.id}/").status_code == status.HTTP_404_NOT_FOUND
 
     con.unmount_artist_alley = False
@@ -188,7 +188,7 @@ def test_artist_unmount_flags() -> None:
     settings = ArtistAlleySetting.get_settings()
     settings.unmount_all_artist_alley = True
     settings.save()
-    assert client.get(f"/api/v1/conventions/{con.slug}/artist-alley/").data == []
+    assert client.get(f"/api/v1/conventions/{con.slug}/artist-alley/").data["results"] == []
 
 
 def test_artist_comments_and_guest_sync() -> None:

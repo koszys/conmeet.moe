@@ -32,6 +32,9 @@ export interface FreebieBoardState {
   isLoading: boolean;
   isFetching: boolean;
   isError: boolean;
+  page: number;
+  setPage: (page: number) => void;
+  totalPages: number;
   refreshStatus: BoardRefreshStatus;
   refreshBoard: () => Promise<void>;
   // Partitions

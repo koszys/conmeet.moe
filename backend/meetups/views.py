@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from config.pagination import StandardResultsSetPagination, empty_paginated_response
 from config.utils import get_object_by_pk_or_slug, parse_int_id_list
 from config.validators import validate_uploaded_images
 from conventions.models import Convention
@@ -40,6 +41,8 @@ from .serializers import (
 
 
 class ConventionMeetupListCreateView(generics.ListCreateAPIView):
+    pagination_class = StandardResultsSetPagination
+
     def get_permissions(self):
         if self.request.method == "POST":
             return [permissions.IsAuthenticated()]
@@ -265,6 +268,8 @@ class MeetupSettingsView(APIView):
 
 
 class MeetupAlbumListCreateView(generics.ListCreateAPIView):
+    pagination_class = StandardResultsSetPagination
+
     def get_permissions(self):
         if self.request.method == "POST":
             return [permissions.IsAuthenticated()]
@@ -274,7 +279,7 @@ class MeetupAlbumListCreateView(generics.ListCreateAPIView):
         meetup = self.get_meetup()
         settings = MeetupSetting.get_settings()
         if settings.unmount_all_albums or meetup.unmount_albums:
-            return Response([])
+            return empty_paginated_response()
         return super().get(request, *args, **kwargs)
 
     def get_serializer_class(self):

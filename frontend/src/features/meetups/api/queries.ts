@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
+import type { PaginatedResponse } from '@/shared/types/pagination';
 import type {
   AlbumSortOption,
   Meetup,
@@ -43,6 +44,8 @@ export function useMeetups(filters: MeetupFilters = {}) {
       }
       if (filters.saved) searchParams.set('saved', 'true');
       if (filters.q) searchParams.set('q', filters.q);
+      if (filters.page) searchParams.set('page', String(filters.page));
+      if (filters.page_size) searchParams.set('page_size', String(filters.page_size));
 
       const queryStr = searchParams.toString();
       const basePath = filters.conventionSlug
@@ -50,7 +53,7 @@ export function useMeetups(filters: MeetupFilters = {}) {
         : 'api/v1/meetups/';
       const endpoint = queryStr ? `${basePath}?${queryStr}` : basePath;
 
-      return api.get(endpoint).json<Meetup[]>();
+      return api.get(endpoint).json<PaginatedResponse<Meetup>>();
     },
     enabled: Boolean(filters.conventionSlug),
   });
@@ -69,17 +72,30 @@ export function useMeetup(id: number | string) {
 export const albumKeys = {
   all: ['albums'] as const,
   lists: () => [...albumKeys.all, 'list'] as const,
-  list: (meetupId: number | string, sort: AlbumSortOption = 'newest') =>
-    [...albumKeys.lists(), String(meetupId), sort] as const,
+  list: (
+    meetupId: number | string,
+    sort: AlbumSortOption = 'newest',
+    options?: { page?: number; page_size?: number }
+  ) => [...albumKeys.lists(), String(meetupId), sort, options ?? {}] as const,
   details: () => [...albumKeys.all, 'detail'] as const,
   detail: (id: number | string) => [...albumKeys.details(), String(id)] as const,
 };
 
-export function useMeetupAlbums(meetupId: number | string, sort: AlbumSortOption = 'all') {
+export function useMeetupAlbums(
+  meetupId: number | string,
+  sort: AlbumSortOption = 'all',
+  options?: { page?: number; page_size?: number }
+) {
   return useQuery({
-    queryKey: albumKeys.list(meetupId, sort),
+    queryKey: albumKeys.list(meetupId, sort, options),
+    placeholderData: keepPreviousData,
     queryFn: async () => {
-      return api.get(`api/v1/meetups/${meetupId}/albums/?sort=${sort}`).json<MeetupAlbum[]>();
+      const searchParams = new URLSearchParams({ sort });
+      if (options?.page) searchParams.set('page', String(options.page));
+      if (options?.page_size) searchParams.set('page_size', String(options.page_size));
+      return api
+        .get(`api/v1/meetups/${meetupId}/albums/?${searchParams.toString()}`)
+        .json<PaginatedResponse<MeetupAlbum>>();
     },
     enabled: Boolean(meetupId),
     refetchOnMount: 'always',

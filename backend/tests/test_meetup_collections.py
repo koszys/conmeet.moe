@@ -85,7 +85,7 @@ def test_list_albums_empty(meetup: Meetup):
     url = f"/api/v1/meetups/{meetup.id}/albums/"
     res = client.get(url)
     assert res.status_code == status.HTTP_200_OK
-    assert res.data == []
+    assert res.data["results"] == []
 
 
 def test_create_album_requires_auth(meetup: Meetup):
@@ -282,14 +282,14 @@ def test_album_sorting(meetup: Meetup, regular_user: User):
     # Sort popular
     res = client.get(f"/api/v1/meetups/{meetup.id}/albums/?sort=popular")
     assert res.status_code == status.HTTP_200_OK
-    assert res.data[0]["id"] == a2.id
-    assert res.data[1]["id"] == a1.id
+    assert res.data["results"][0]["id"] == a2.id
+    assert res.data["results"][1]["id"] == a1.id
 
     # Sort photos
     res = client.get(f"/api/v1/meetups/{meetup.id}/albums/?sort=photos")
     assert res.status_code == status.HTTP_200_OK
-    assert res.data[0]["id"] == a1.id
-    assert res.data[1]["id"] == a2.id
+    assert res.data["results"][0]["id"] == a1.id
+    assert res.data["results"][1]["id"] == a2.id
 
 
 def test_album_saved_filtering(meetup: Meetup, regular_user: User):
@@ -306,20 +306,20 @@ def test_album_saved_filtering(meetup: Meetup, regular_user: User):
     # Anonymous user gets empty list when requesting saved
     anon_res = client.get(f"/api/v1/meetups/{meetup.id}/albums/?sort=saved")
     assert anon_res.status_code == status.HTTP_200_OK
-    assert len(anon_res.data) == 0
+    assert len(anon_res.data["results"]) == 0
 
     # Authenticated user gets only saved albums
     client.force_authenticate(user=regular_user)
     auth_res = client.get(f"/api/v1/meetups/{meetup.id}/albums/?sort=saved")
     assert auth_res.status_code == status.HTTP_200_OK
-    assert len(auth_res.data) == 1
-    assert auth_res.data[0]["id"] == a1.id
+    assert len(auth_res.data["results"]) == 1
+    assert auth_res.data["results"][0]["id"] == a1.id
 
     # Also test with saved=true query param
     param_res = client.get(f"/api/v1/meetups/{meetup.id}/albums/?saved=true")
     assert param_res.status_code == status.HTTP_200_OK
-    assert len(param_res.data) == 1
-    assert param_res.data[0]["id"] == a1.id
+    assert len(param_res.data["results"]) == 1
+    assert param_res.data["results"][0]["id"] == a1.id
 
 
 def test_meetup_photo_upload_path_and_cleanup(auth_client: APIClient, meetup: Meetup):

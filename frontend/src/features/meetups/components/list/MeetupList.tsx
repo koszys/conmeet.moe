@@ -6,7 +6,7 @@ import { RotateCw } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { useConvention } from '@/features/conventions/data/api';
 import { MikuLoader } from '@/shared/components/miku';
-import { ScrollableCardGrid, type RefreshStatus } from '@/shared/components/ui';
+import { Pagination, ScrollableCardGrid, type RefreshStatus } from '@/shared/components/ui';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
 import { meetupKeys, useMeetups } from '../../api';
@@ -25,14 +25,26 @@ export function MeetupList({ conventionSlug }: MeetupListProps) {
   const { data: convention } = useConvention(conventionSlug);
 
   const [activeTab, setActiveTab] = useState<TabType>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDate, setSelectedDate] = useState<string | undefined>(undefined);
+  const [searchQuery, setSearchQueryState] = useState('');
+  const [selectedDate, setSelectedDateState] = useState<string | undefined>(undefined);
+  const [page, setPage] = useState(1);
   const [refreshStatus, setRefreshStatus] = useState<RefreshStatus>('idle');
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { isGuestSaved } = useGuestSaves();
 
   function handleTabChange(tab: TabType) {
     setActiveTab(tab);
+    setPage(1);
+  }
+
+  function setSearchQuery(q: string) {
+    setSearchQueryState(q);
+    setPage(1);
+  }
+
+  function setSelectedDate(date: string | undefined) {
+    setSelectedDateState(date);
+    setPage(1);
   }
 
   // Compute filters for the API query
@@ -43,10 +55,13 @@ export function MeetupList({ conventionSlug }: MeetupListProps) {
       official: activeTab === 'official' ? true : activeTab === 'community' ? false : undefined,
       saved: user && activeTab === 'saved' ? true : undefined,
       q: searchQuery.trim() || undefined,
+      page,
     };
-  }, [conventionSlug, selectedDate, activeTab, searchQuery, user]);
+  }, [conventionSlug, selectedDate, activeTab, searchQuery, user, page]);
 
-  const { data: meetups, isLoading, isError, refetch, isFetching } = useMeetups(queryFilters);
+  const { data: meetupsData, isLoading, isError, refetch, isFetching } = useMeetups(queryFilters);
+  const meetups = meetupsData?.results;
+  const totalPages = Math.max(1, Math.ceil((meetupsData?.count ?? 0) / 24));
 
   const displayedMeetups = useMemo(() => {
     if (!meetups) return [];
@@ -149,6 +164,12 @@ export function MeetupList({ conventionSlug }: MeetupListProps) {
           onBrowseAll={() => setActiveTab('all')}
           conventionSlug={conventionSlug}
         />
+      )}
+
+      {!isError && totalPages > 1 && (
+        <div className="mt-8 flex justify-center">
+          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+        </div>
       )}
     </div>
   );

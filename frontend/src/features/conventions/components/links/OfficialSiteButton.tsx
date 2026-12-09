@@ -63,7 +63,8 @@ export function OfficialSiteButton({
       aria-label={title}
       title={title}
       className={cn(
-        'border-ink bg-accent hover:bg-accent-pop flex h-9 w-9 cursor-pointer items-center justify-center border-2 text-white shadow-[1px_1px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none dark:text-zinc-950 dark:hover:text-white',
+        CONBLOCK_PRIMARY,
+        'flex h-9 w-9 shrink-0 items-center justify-center shadow-[1px_1px_0_var(--ink)]',
         className
       )}
     >

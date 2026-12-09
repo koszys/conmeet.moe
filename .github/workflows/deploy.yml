@@ -135,9 +135,10 @@ jobs:
           IMAGE_LATEST: ${{ env.AR_HOST }}/${{ vars.GCP_PROJECT_ID }}/conmeet/frontend:latest
         run: |
           docker build \
+            -f ./frontend/Dockerfile \
             --build-arg NEXT_PUBLIC_API_URL=https://api.conmeet.moe \
             -t "$IMAGE" -t "$IMAGE_LATEST" \
-            ./frontend
+            .
           docker push "$IMAGE"
           docker push "$IMAGE_LATEST"
 

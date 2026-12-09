@@ -3,7 +3,7 @@
 import { RotateCw } from 'lucide-react';
 import { useConvention } from '@/features/conventions/data/api';
 import { MikuLoader } from '@/shared/components/miku';
-import { BackLink, EmptyState } from '@/shared/components/ui';
+import { BackLink, EmptyState, Pagination } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
 import { useFreebieSettings } from '../../api';
 import { useFreebieBoardState } from './useFreebieBoardState';
@@ -83,6 +83,16 @@ export function FreebieBoard({ conventionSlug, conventionName }: FreebieBoardPro
         <BoardUploadedTab state={state} conventionSlug={conventionSlug} />
       ) : (
         <BoardSavedTab state={state} />
+      )}
+
+      {!state.isError && state.totalPages > 1 && (
+        <div className="mt-8 flex justify-center">
+          <Pagination
+            currentPage={state.page}
+            totalPages={state.totalPages}
+            onPageChange={state.setPage}
+          />
+        </div>
       )}
 
       {state.selectedFreebie && (

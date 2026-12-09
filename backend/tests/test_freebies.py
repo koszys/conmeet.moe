@@ -56,7 +56,10 @@ def test_list_freebies_public() -> None:
     resp = client.get("/api/v1/freebies/")
 
     assert resp.status_code == status.HTTP_200_OK
-    data = resp.json()
+    payload = resp.json()
+    assert payload["count"] == 1
+    assert payload["next"] is None
+    data = payload["results"]
     assert len(data) == 1
     item = data[0]
     assert item["id"] == freebie.id
@@ -66,6 +69,27 @@ def test_list_freebies_public() -> None:
     assert item["is_saved"] is False
     assert item["is_claimed"] is False
     assert item["save_count"] == 0
+
+
+def test_list_freebies_pagination() -> None:
+    con = _make_con()
+    for i in range(3):
+        _make_freebie(f"Swag {i}", con=con)
+
+    client = APIClient()
+    page1 = client.get(f"/api/v1/freebies/?convention={con.slug}&page=1&page_size=2")
+    assert page1.status_code == status.HTTP_200_OK
+    p1 = page1.json()
+    assert p1["count"] == 3
+    assert p1["next"] is not None
+    assert len(p1["results"]) == 2
+
+    page2 = client.get(f"/api/v1/freebies/?convention={con.slug}&page=2&page_size=2")
+    assert page2.status_code == status.HTTP_200_OK
+    p2 = page2.json()
+    assert p2["count"] == 3
+    assert p2["next"] is None
+    assert len(p2["results"]) == 1
 
 
 def test_filter_freebies_by_convention() -> None:
@@ -79,7 +103,10 @@ def test_filter_freebies_by_convention() -> None:
     resp = client.get("/api/v1/freebies/?convention=anime-nyc")
 
     assert resp.status_code == status.HTTP_200_OK
-    data = resp.json()
+    payload = resp.json()
+    assert payload["count"] == 1
+    assert payload["next"] is None
+    data = payload["results"]
     assert len(data) == 1
     assert data[0]["name"] == "NYC Swag"
 
@@ -94,14 +121,14 @@ def test_search_freebies() -> None:
     # Search by vendor
     resp = client.get("/api/v1/freebies/?q=kadokawa")
     assert resp.status_code == status.HTTP_200_OK
-    assert len(resp.json()) == 1
-    assert resp.json()[0]["name"] == "Special Poster"
+    assert len(resp.json()["results"]) == 1
+    assert resp.json()["results"][0]["name"] == "Special Poster"
 
     # Search by location
     resp = client.get("/api/v1/freebies/?q=800")
     assert resp.status_code == status.HTTP_200_OK
-    assert len(resp.json()) == 1
-    assert resp.json()[0]["name"] == "Keycap"
+    assert len(resp.json()["results"]) == 1
+    assert resp.json()["results"][0]["name"] == "Keycap"
 
 
 def test_create_freebie_authenticated() -> None:
@@ -229,17 +256,17 @@ def test_filter_saved_and_unclaimed() -> None:
     # Saved filter returns f1 and f2
     resp_saved = client.get(f"/api/v1/freebies/?convention={con.slug}&saved=true")
     assert resp_saved.status_code == status.HTTP_200_OK
-    assert {x["name"] for x in resp_saved.json()} == {"Swag 1", "Swag 2"}
+    assert {x["name"] for x in resp_saved.json()["results"]} == {"Swag 1", "Swag 2"}
 
     # Unclaimed filter returns only f1
     resp_unclaimed = client.get(f"/api/v1/freebies/?convention={con.slug}&unclaimed=true")
     assert resp_unclaimed.status_code == status.HTTP_200_OK
-    assert [x["name"] for x in resp_unclaimed.json()] == ["Swag 1"]
+    assert [x["name"] for x in resp_unclaimed.json()["results"]] == ["Swag 1"]
 
     # Claimed filter returns only f2
     resp_claimed = client.get(f"/api/v1/freebies/?convention={con.slug}&claimed=true")
     assert resp_claimed.status_code == status.HTTP_200_OK
-    assert [x["name"] for x in resp_claimed.json()] == ["Swag 2"]
+    assert [x["name"] for x in resp_claimed.json()["results"]] == ["Swag 2"]
 
 
 def test_vendor_list_filtered_by_convention() -> None:

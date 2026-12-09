@@ -23,11 +23,14 @@ export function ConventionSections({
   className,
 }: ConventionSectionsProps) {
   const router = useRouter();
-  const { data: freebies } = useFreebies({ convention: convention.slug });
+  const { data: freebiesData } = useFreebies({ convention: convention.slug, page_size: 9 });
   const { data: freebieSettings } = useFreebieSettings();
-  const { data: meetups } = useMeetups({ conventionSlug: convention.slug });
-  const { data: artists } = useConventionArtists(convention.slug);
+  const { data: meetupsData } = useMeetups({ conventionSlug: convention.slug, page_size: 6 });
+  const { data: artistsData } = useConventionArtists(convention.slug, { page_size: 6 });
   const { data: artistSettings } = useArtistAlleySettings();
+  const freebies = freebiesData?.results;
+  const meetups = meetupsData?.results;
+  const artists = artistsData?.results;
 
   const isFreebiesUnmounted =
     Boolean(convention.unmount_freebies) || Boolean(freebieSettings?.unmount_all_freebies);
@@ -67,7 +70,7 @@ export function ConventionSections({
               <OverviewShowcaseSection
                 key={section.id}
                 section={section}
-                count={freebies ? allActiveFreebies.length : undefined}
+                count={freebiesData ? freebiesData.count : undefined}
                 isEmpty={activeFreebies.length === 0}
               >
                 <ScrollableCardGrid
@@ -100,7 +103,7 @@ export function ConventionSections({
               <OverviewShowcaseSection
                 key={section.id}
                 section={section}
-                count={meetups ? meetups.length : undefined}
+                count={meetupsData ? meetupsData.count : undefined}
                 isEmpty={featuredMeetups.length === 0}
               >
                 <ScrollableCardGrid count={featuredMeetups.length} className="mt-5">
@@ -117,7 +120,7 @@ export function ConventionSections({
               <OverviewShowcaseSection
                 key={section.id}
                 section={section}
-                count={artists ? artists.length : undefined}
+                count={artistsData ? artistsData.count : undefined}
                 isEmpty={featuredArtists.length === 0}
               >
                 <ScrollableCardGrid count={featuredArtists.length} className="mt-5">

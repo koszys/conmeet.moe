@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
+import type { PaginatedResponse } from '@/shared/types/pagination';
 import { albumKeys, meetupKeys } from './queries';
 import type {
   AlbumFavoriteToggleResponse,
@@ -25,20 +26,26 @@ export function useToggleSaveMeetup() {
     onMutate: async (meetupId: number) => {
       await queryClient.cancelQueries({ queryKey: meetupKeys.all });
 
-      queryClient.setQueriesData<Meetup[]>({ queryKey: meetupKeys.lists() }, (old) => {
-        if (!old) return old;
-        return old.map((item) => {
-          if (item.id === meetupId) {
-            const nextIsSaved = !item.is_saved;
-            return {
-              ...item,
-              is_saved: nextIsSaved,
-              save_count: nextIsSaved ? item.save_count + 1 : Math.max(0, item.save_count - 1),
-            };
-          }
-          return item;
-        });
-      });
+      queryClient.setQueriesData<PaginatedResponse<Meetup>>(
+        { queryKey: meetupKeys.lists() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            results: old.results.map((item) => {
+              if (item.id === meetupId) {
+                const nextIsSaved = !item.is_saved;
+                return {
+                  ...item,
+                  is_saved: nextIsSaved,
+                  save_count: nextIsSaved ? item.save_count + 1 : Math.max(0, item.save_count - 1),
+                };
+              }
+              return item;
+            }),
+          };
+        }
+      );
 
       queryClient.setQueryData<MeetupDetail>(meetupKeys.detail(meetupId), (old) => {
         if (!old) return old;
@@ -66,20 +73,28 @@ export function useToggleGoingMeetup() {
     onMutate: async (meetupId: number) => {
       await queryClient.cancelQueries({ queryKey: meetupKeys.all });
 
-      queryClient.setQueriesData<Meetup[]>({ queryKey: meetupKeys.lists() }, (old) => {
-        if (!old) return old;
-        return old.map((item) => {
-          if (item.id === meetupId) {
-            const nextIsGoing = !item.is_going;
-            return {
-              ...item,
-              is_going: nextIsGoing,
-              going_count: nextIsGoing ? item.going_count + 1 : Math.max(0, item.going_count - 1),
-            };
-          }
-          return item;
-        });
-      });
+      queryClient.setQueriesData<PaginatedResponse<Meetup>>(
+        { queryKey: meetupKeys.lists() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            results: old.results.map((item) => {
+              if (item.id === meetupId) {
+                const nextIsGoing = !item.is_going;
+                return {
+                  ...item,
+                  is_going: nextIsGoing,
+                  going_count: nextIsGoing
+                    ? item.going_count + 1
+                    : Math.max(0, item.going_count - 1),
+                };
+              }
+              return item;
+            }),
+          };
+        }
+      );
 
       queryClient.setQueryData<MeetupDetail>(meetupKeys.detail(meetupId), (old) => {
         if (!old) return old;
@@ -210,20 +225,28 @@ export function useToggleLikeAlbum() {
     onMutate: async (albumId: number) => {
       await queryClient.cancelQueries({ queryKey: albumKeys.all });
 
-      queryClient.setQueriesData<MeetupAlbum[]>({ queryKey: albumKeys.lists() }, (old) => {
-        if (!old) return old;
-        return old.map((item) => {
-          if (item.id === albumId) {
-            const nextIsLiked = !item.is_liked;
-            return {
-              ...item,
-              is_liked: nextIsLiked,
-              likes_count: nextIsLiked ? item.likes_count + 1 : Math.max(0, item.likes_count - 1),
-            };
-          }
-          return item;
-        });
-      });
+      queryClient.setQueriesData<PaginatedResponse<MeetupAlbum>>(
+        { queryKey: albumKeys.lists() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            results: old.results.map((item) => {
+              if (item.id === albumId) {
+                const nextIsLiked = !item.is_liked;
+                return {
+                  ...item,
+                  is_liked: nextIsLiked,
+                  likes_count: nextIsLiked
+                    ? item.likes_count + 1
+                    : Math.max(0, item.likes_count - 1),
+                };
+              }
+              return item;
+            }),
+          };
+        }
+      );
 
       queryClient.setQueryData<MeetupAlbumDetail>(albumKeys.detail(albumId), (old) => {
         if (!old) return old;
@@ -252,22 +275,28 @@ export function useToggleFavoriteAlbum() {
     onMutate: async (albumId: number) => {
       await queryClient.cancelQueries({ queryKey: albumKeys.all });
 
-      queryClient.setQueriesData<MeetupAlbum[]>({ queryKey: albumKeys.lists() }, (old) => {
-        if (!old) return old;
-        return old.map((item) => {
-          if (item.id === albumId) {
-            const nextIsFavorited = !item.is_favorited;
-            return {
-              ...item,
-              is_favorited: nextIsFavorited,
-              favorites_count: nextIsFavorited
-                ? item.favorites_count + 1
-                : Math.max(0, item.favorites_count - 1),
-            };
-          }
-          return item;
-        });
-      });
+      queryClient.setQueriesData<PaginatedResponse<MeetupAlbum>>(
+        { queryKey: albumKeys.lists() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            results: old.results.map((item) => {
+              if (item.id === albumId) {
+                const nextIsFavorited = !item.is_favorited;
+                return {
+                  ...item,
+                  is_favorited: nextIsFavorited,
+                  favorites_count: nextIsFavorited
+                    ? item.favorites_count + 1
+                    : Math.max(0, item.favorites_count - 1),
+                };
+              }
+              return item;
+            }),
+          };
+        }
+      );
 
       queryClient.setQueryData<MeetupAlbumDetail>(albumKeys.detail(albumId), (old) => {
         if (!old) return old;

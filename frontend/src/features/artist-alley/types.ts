@@ -82,6 +82,8 @@ export interface ArtistFilters {
   q?: string;
   tag?: string;
   tab?: ArtistTabOption;
+  page?: number;
+  page_size?: number;
 }
 
 export interface ArtistFavoriteToggleResponse {

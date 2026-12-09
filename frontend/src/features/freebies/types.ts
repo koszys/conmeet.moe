@@ -38,6 +38,8 @@ export interface FreebieFilters {
   unclaimed?: boolean;
   claimed?: boolean;
   q?: string;
+  page?: number;
+  page_size?: number;
 }
 
 export interface SaveToggleResponse {

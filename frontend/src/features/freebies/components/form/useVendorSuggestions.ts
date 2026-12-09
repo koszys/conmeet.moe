@@ -47,10 +47,13 @@ export function useVendorSuggestions({
   } = useVendors(undefined, { staleTime: 0, refetchOnMount: 'always' });
 
   const {
-    data: conventionFreebies,
+    data: conventionFreebiesData,
     refetch: refetchConventionFreebies,
     isFetching: isFetchingConventionFreebies,
-  } = useFreebies(conventionSlug ? { convention: conventionSlug } : undefined);
+  } = useFreebies(
+    conventionSlug ? { convention: conventionSlug, page_size: 100 } : { page_size: 100 }
+  );
+  const conventionFreebies = conventionFreebiesData?.results;
 
   async function refreshVendors() {
     if (refreshStatus !== 'idle') return;

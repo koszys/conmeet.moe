@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
+import type { PaginatedResponse } from '@/shared/types/pagination';
 import { artistKeys } from './queries';
 import type {
   ArtistEntry,
@@ -65,22 +66,28 @@ export function useToggleFavoriteArtist() {
     onMutate: async (artistId: number) => {
       await queryClient.cancelQueries({ queryKey: artistKeys.all });
 
-      queryClient.setQueriesData<ArtistEntry[]>({ queryKey: artistKeys.lists() }, (old) => {
-        if (!old) return old;
-        return old.map((item) => {
-          if (item.id === artistId) {
-            const nextFav = !item.is_favorited;
-            return {
-              ...item,
-              is_favorited: nextFav,
-              favorites_count: nextFav
-                ? item.favorites_count + 1
-                : Math.max(0, item.favorites_count - 1),
-            };
-          }
-          return item;
-        });
-      });
+      queryClient.setQueriesData<PaginatedResponse<ArtistEntry>>(
+        { queryKey: artistKeys.lists() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            results: old.results.map((item) => {
+              if (item.id === artistId) {
+                const nextFav = !item.is_favorited;
+                return {
+                  ...item,
+                  is_favorited: nextFav,
+                  favorites_count: nextFav
+                    ? item.favorites_count + 1
+                    : Math.max(0, item.favorites_count - 1),
+                };
+              }
+              return item;
+            }),
+          };
+        }
+      );
 
       queryClient.setQueryData<ArtistEntryDetail>(artistKeys.detail(artistId), (old) => {
         if (!old) return old;

@@ -19,8 +19,9 @@ export function useFreebieBoardState(conventionSlug: string): FreebieBoardState 
   const { isGuestSaved, isGuestClaimed } = useGuestSaves();
 
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
-  const [selectedVendor, setSelectedVendor] = useState<number | undefined>(undefined);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedVendor, setSelectedVendorState] = useState<number | undefined>(undefined);
+  const [searchQuery, setSearchQueryState] = useState('');
+  const [page, setPage] = useState(1);
   const [allCondensed, setAllCondensed] = useState(false);
   const [cardOverrides, setCardOverrides] = useState<Record<number, boolean>>({});
   const [isAvailableCollapsed, setIsAvailableCollapsed] = useState(false);
@@ -78,9 +79,19 @@ export function useFreebieBoardState(conventionSlug: string): FreebieBoardState 
     });
   }
 
+  const setSelectedVendor = (vendor: number | undefined) => {
+    setSelectedVendorState(vendor);
+    setPage(1);
+  };
+
+  const setSearchQuery = (query: string) => {
+    setSearchQueryState(query);
+    setPage(1);
+  };
+
   // Queries
   const {
-    data: allFreebies,
+    data: freebiesData,
     isLoading,
     isFetching,
     isError,
@@ -89,7 +100,10 @@ export function useFreebieBoardState(conventionSlug: string): FreebieBoardState 
     convention: conventionSlug,
     vendor: selectedVendor,
     q: debouncedSearch.trim() || undefined,
+    page,
   });
+  const allFreebies = freebiesData?.results;
+  const totalPages = Math.max(1, Math.ceil((freebiesData?.count ?? 0) / 24));
 
   const { data: vendors, refetch: refetchVendors } = useVendors(conventionSlug);
 
@@ -145,6 +159,7 @@ export function useFreebieBoardState(conventionSlug: string): FreebieBoardState 
       return;
     }
     setActiveTab(tab);
+    setPage(1);
   }
 
   const counts = useMemo(() => {
@@ -230,6 +245,9 @@ export function useFreebieBoardState(conventionSlug: string): FreebieBoardState 
     isLoading,
     isFetching,
     isError,
+    page,
+    setPage,
+    totalPages,
     refreshStatus,
     refreshBoard,
     allDrops,

@@ -59,10 +59,11 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
   const isGalleryUnmounted =
     Boolean(meetup?.unmount_albums) || Boolean(meetupSettings?.unmount_all_albums);
   const {
-    data: albums,
+    data: albumsData,
     isLoading: isAlbumsLoading,
     refetch: refetchAlbums,
-  } = useMeetupAlbums(meetupId, 'popular');
+  } = useMeetupAlbums(meetupId, 'popular', { page_size: 6 });
+  const albums = albumsData?.results;
   const { refreshStatus, triggerRefresh: handleRefreshAlbums } = useRefreshAction(() =>
     Promise.all([queryClient.invalidateQueries({ queryKey: albumKeys.all }), refetchAlbums()])
   );
@@ -405,7 +406,7 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
               <Link href={galleryHref} className="group inline-flex items-center gap-2">
                 <Camera className="text-accent-pop h-5 w-5 transition-transform group-hover:scale-105" />
                 <h2 className="font-display group-hover:text-accent-pop text-base font-bold tracking-wider uppercase transition-colors sm:text-lg">
-                  Photo Gallery{albums && albums.length > 0 ? ` (${albums.length})` : ''}
+                  Photo Gallery{albumsData && albumsData.count > 0 ? ` (${albumsData.count})` : ''}
                 </h2>
               </Link>
               <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">

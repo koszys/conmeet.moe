@@ -1,3 +1,4 @@
+from config.pagination import StandardResultsSetPagination, empty_paginated_response
 from conventions.models import Convention
 from django.db.models import Count, Q
 from django.http import Http404
@@ -29,6 +30,8 @@ class FreebieSettingsView(APIView):
 
 
 class FreebieListCreateView(generics.ListCreateAPIView):
+    pagination_class = StandardResultsSetPagination
+
     def get_permissions(self):
         if self.request.method == "POST":
             return [permissions.IsAuthenticated()]
@@ -42,7 +45,7 @@ class FreebieListCreateView(generics.ListCreateAPIView):
     def get(self, request, *args, **kwargs):
         settings = FreebieSetting.get_settings()
         if settings.unmount_all_freebies:
-            return Response([])
+            return empty_paginated_response()
 
         convention_param = request.query_params.get("convention")
         if convention_param:
@@ -51,8 +54,18 @@ class FreebieListCreateView(generics.ListCreateAPIView):
             )
             con = con_qs.first()
             if con and con.unmount_freebies:
-                return Response([])
+                return empty_paginated_response()
         return super().get(request, *args, **kwargs)
+
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
+        if page is not None:
+            self._paginator_page = page
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
     def get_queryset(self):
         qs = (

@@ -2,6 +2,7 @@
 
 import { keepPreviousData, useQuery, type UseQueryOptions } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
+import type { PaginatedResponse } from '@/shared/types/pagination';
 import type { Freebie, FreebieFilters, FreebieSettings, Vendor } from '../types';
 
 export const freebieKeys = {
@@ -27,10 +28,12 @@ export function useFreebies(filters: FreebieFilters = {}) {
       if (filters.unclaimed) searchParams.set('unclaimed', 'true');
       if (filters.claimed) searchParams.set('claimed', 'true');
       if (filters.q) searchParams.set('q', filters.q);
+      if (filters.page) searchParams.set('page', String(filters.page));
+      if (filters.page_size) searchParams.set('page_size', String(filters.page_size));
 
       const queryStr = searchParams.toString();
       const endpoint = queryStr ? `api/v1/freebies/?${queryStr}` : 'api/v1/freebies/';
-      return api.get(endpoint).json<Freebie[]>();
+      return api.get(endpoint).json<PaginatedResponse<Freebie>>();
     },
   });
 }

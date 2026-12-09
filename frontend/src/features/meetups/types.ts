@@ -39,6 +39,8 @@ export interface MeetupFilters {
   official?: boolean;
   saved?: boolean;
   q?: string;
+  page?: number;
+  page_size?: number;
 }
 
 export interface SaveMeetupToggleResponse {

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
+import type { PaginatedResponse } from '@/shared/types/pagination';
 import { freebieKeys } from './queries';
 import type { ClaimToggleResponse, Freebie, SaveToggleResponse } from '../types';
 
@@ -15,20 +16,26 @@ export function useToggleSaveFreebie() {
     onMutate: async (freebieId: number) => {
       await queryClient.cancelQueries({ queryKey: freebieKeys.all });
 
-      queryClient.setQueriesData<Freebie[]>({ queryKey: freebieKeys.lists() }, (old) => {
-        if (!old) return old;
-        return old.map((item) => {
-          if (item.id === freebieId) {
-            const nextIsSaved = !item.is_saved;
-            return {
-              ...item,
-              is_saved: nextIsSaved,
-              save_count: nextIsSaved ? item.save_count + 1 : Math.max(0, item.save_count - 1),
-            };
-          }
-          return item;
-        });
-      });
+      queryClient.setQueriesData<PaginatedResponse<Freebie>>(
+        { queryKey: freebieKeys.lists() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            results: old.results.map((item) => {
+              if (item.id === freebieId) {
+                const nextIsSaved = !item.is_saved;
+                return {
+                  ...item,
+                  is_saved: nextIsSaved,
+                  save_count: nextIsSaved ? item.save_count + 1 : Math.max(0, item.save_count - 1),
+                };
+              }
+              return item;
+            }),
+          };
+        }
+      );
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: freebieKeys.all });
@@ -46,21 +53,27 @@ export function useToggleClaimFreebie() {
     onMutate: async (freebieId: number) => {
       await queryClient.cancelQueries({ queryKey: freebieKeys.all });
 
-      queryClient.setQueriesData<Freebie[]>({ queryKey: freebieKeys.lists() }, (old) => {
-        if (!old) return old;
-        return old.map((item) => {
-          if (item.id === freebieId) {
-            const nextClaimed = !item.is_claimed;
-            return {
-              ...item,
-              is_claimed: nextClaimed,
-              claimed_at: nextClaimed ? new Date().toISOString() : null,
-              is_saved: true,
-            };
-          }
-          return item;
-        });
-      });
+      queryClient.setQueriesData<PaginatedResponse<Freebie>>(
+        { queryKey: freebieKeys.lists() },
+        (old) => {
+          if (!old) return old;
+          return {
+            ...old,
+            results: old.results.map((item) => {
+              if (item.id === freebieId) {
+                const nextClaimed = !item.is_claimed;
+                return {
+                  ...item,
+                  is_claimed: nextClaimed,
+                  claimed_at: nextClaimed ? new Date().toISOString() : null,
+                  is_saved: true,
+                };
+              }
+              return item;
+            }),
+          };
+        }
+      );
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: freebieKeys.all });

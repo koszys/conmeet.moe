@@ -66,7 +66,7 @@ export function Header() {
             href="/"
             onClick={SCROLL_TO_TOP}
             className={cn(
-              'group flex items-center gap-1.5 min-[380px]:gap-3',
+              'group flex touch-manipulation items-center gap-1.5 min-[380px]:gap-3',
               isConventionPage && 'max-[900px]:hidden'
             )}
           >
@@ -79,13 +79,13 @@ export function Header() {
             >
               <span
                 className={cn(
-                  'font-display inline-block text-sm tracking-tight transition-all duration-200 [text-shadow:2px_2px_0_color-mix(in_srgb,var(--ink)_22%,transparent)] group-hover:translate-y-0.5 group-hover:[text-shadow:1px_1px_0_color-mix(in_srgb,var(--ink)_22%,transparent)] min-[380px]:text-base min-[380px]:tracking-wide sm:text-2xl',
+                  'font-display inline-block text-sm tracking-tight transition-all duration-200 [text-shadow:2px_2px_0_color-mix(in_srgb,var(--ink)_22%,transparent)] group-hover:translate-y-0.5 group-hover:[text-shadow:1px_1px_0_color-mix(in_srgb,var(--ink)_22%,transparent)] group-active:translate-y-0.5 group-active:[text-shadow:1px_1px_0_color-mix(in_srgb,var(--ink)_22%,transparent)] min-[380px]:text-base min-[380px]:tracking-wide sm:text-2xl',
                   nav?.isMounted && 'transition-opacity duration-150 ease-in-out',
                   isConventionPage && nav?.sidebarCollapsed ? 'opacity-0' : 'opacity-100 delay-300'
                 )}
               >
                 conmeet
-                <span className="text-accent group-hover:text-accent-pop transition-colors duration-200">
+                <span className="text-accent group-hover:text-accent-pop group-active:text-accent-pop transition-colors duration-200">
                   .moe
                 </span>
               </span>

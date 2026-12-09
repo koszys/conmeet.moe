@@ -35,7 +35,7 @@ export function BrandMark({
     <span className={cn('flex items-center', className)}>
       <span
         className={cn(
-          'border-ink bg-accent flex -rotate-6 items-center justify-center overflow-hidden rounded-sm border-2 shadow-[2px_2px_0_var(--ink)] transition-transform group-hover:-rotate-12',
+          'border-ink bg-accent flex -rotate-6 items-center justify-center overflow-hidden rounded-sm border-2 shadow-[2px_2px_0_var(--ink)] transition-transform group-hover:-rotate-12 group-active:-rotate-12',
           BRAND_BOX[size],
           boxClassName
         )}
@@ -45,7 +45,7 @@ export function BrandMark({
       {withSparkles && (
         <Sparkles
           className={cn(
-            'text-accent hidden rotate-12 transition-transform group-hover:rotate-45 min-[390px]:inline-block',
+            'text-accent hidden rotate-12 transition-transform group-hover:rotate-45 group-active:rotate-45 min-[390px]:inline-block',
             BRAND_SPARKLE[size]
           )}
         />

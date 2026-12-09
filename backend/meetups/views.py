@@ -366,6 +366,8 @@ class AlbumDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         qs = MeetupAlbum.objects.select_related("meetup", "created_by", "cover_photo")
+        if self.request.method in permissions.SAFE_METHODS:
+            qs = qs.prefetch_related("photos")
         user = self.request.user
         if not user or not user.is_staff:
             settings = MeetupSetting.get_settings()

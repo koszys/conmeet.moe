@@ -414,11 +414,6 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
             </div>
 
             <div className="flex items-center gap-2 sm:shrink-0">
-              <RefreshButton
-                status={refreshStatus}
-                onRefresh={handleRefreshAlbums}
-                entityName="photo gallery"
-              />
               <Link
                 href={galleryHref}
                 className={cn(

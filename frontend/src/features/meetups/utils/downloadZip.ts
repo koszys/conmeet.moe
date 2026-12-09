@@ -1,5 +1,3 @@
-import JSZip from 'jszip';
-
 export interface PhotoDownloadItem {
   id: number;
   url: string;
@@ -27,6 +25,7 @@ export async function downloadPhotosAsZip({
 }): Promise<void> {
   if (!photos.length) return;
 
+  const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
   const total = photos.length;
 

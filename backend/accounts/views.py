@@ -5,6 +5,7 @@ from allauth.socialaccount.models import SocialAccount
 from django.conf import settings
 from django.core import signing
 from django.db import transaction
+from django.db.models import prefetch_related_objects
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.views import View
 from rest_framework import status
@@ -33,6 +34,7 @@ class MeView(APIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get(self, request: Request) -> Response:
+        prefetch_related_objects([request.user], "socialaccount_set")
         serializer = UserSerializer(request.user)
         return Response(serializer.data)
 
@@ -40,6 +42,7 @@ class MeView(APIView):
         serializer = UserUpdateSerializer(request.user, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
+            prefetch_related_objects([request.user], "socialaccount_set")
             return Response(UserSerializer(request.user).data, status=status.HTTP_200_OK)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 

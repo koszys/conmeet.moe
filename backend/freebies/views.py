@@ -120,8 +120,14 @@ class FreebieListCreateView(generics.ListCreateAPIView):
         user = self.request.user
         if user.is_authenticated:
             page = getattr(self, "_paginator_page", None)
-            freebie_ids = [f.id for f in (page if page is not None else self.get_queryset())]
-            user_freebies = UserFreebie.objects.filter(user=user, freebie_id__in=freebie_ids)
+            if page is not None:
+                user_freebies = UserFreebie.objects.filter(
+                    user=user, freebie_id__in=[f.id for f in page]
+                )
+            else:
+                user_freebies = UserFreebie.objects.filter(
+                    user=user, freebie_id__in=self.get_queryset().values("id")
+                )
             context["user_freebies_map"] = {uf.freebie_id: uf for uf in user_freebies}
         return context
 

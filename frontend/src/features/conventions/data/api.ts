@@ -9,6 +9,8 @@ export function useConventions() {
   return useQuery({
     queryKey: apiTags.conventions,
     queryFn: async () => api.get('api/v1/conventions/').json<Convention[]>(),
+    staleTime: 5 * 60_000,
+    refetchOnWindowFocus: false,
   });
 }
 

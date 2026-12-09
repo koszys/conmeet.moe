@@ -113,10 +113,14 @@ ASGI_APPLICATION = "config.asgi.application"
 
 # Database
 DATABASES = {
-    "default": env.db(
-        "DATABASE_URL",
-        default="postgres://conmeet:conmeet@localhost:5433/conmeet",
-    )
+    "default": {
+        **env.db(
+            "DATABASE_URL",
+            default="postgres://conmeet:conmeet@localhost:5433/conmeet",
+        ),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+    }
 }
 
 # Auth

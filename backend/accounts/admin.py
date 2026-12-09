@@ -13,7 +13,7 @@ from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import action, display
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
-from .models import ContactMessage, User
+from .models import ContactMessage, LoginAttempt, User
 
 # Unregister default allauth admins to replace them with Unfold-enhanced admins
 admin.site.unregister(EmailAddress)
@@ -195,3 +195,49 @@ class ContactMessageAdmin(ModelAdmin):
             status=ContactMessage.STATUS_RESOLVED
         )
         self.message_user(request, f"{updated} contact message(s) marked as resolved.", messages.SUCCESS)
+
+
+@admin.register(LoginAttempt)
+class LoginAttemptAdmin(ModelAdmin):
+    list_display = (
+        "created_at",
+        "status_badge",
+        "username",
+        "ip_address",
+        "path",
+        "user",
+    )
+    list_filter = ("status", "path", "created_at")
+    search_fields = ("username", "ip_address", "user__username", "user__email", "user_agent")
+    readonly_fields = (
+        "created_at",
+        "status",
+        "username",
+        "user",
+        "ip_address",
+        "path",
+        "user_agent",
+    )
+    ordering = ("-created_at",)
+    list_per_page = 50
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj=None) -> bool:
+        return False
+
+    @display(description="Status")
+    def status_badge(self, obj: LoginAttempt):
+        colors = {
+            LoginAttempt.STATUS_SUCCESS: "background-color: #bbf7d0; color: #166534;",
+            LoginAttempt.STATUS_FAILED: "background-color: #fecaca; color: #991b1b;",
+            LoginAttempt.STATUS_LOCKED: "background-color: #fed7aa; color: #9a3412;",
+        }
+        style = colors.get(obj.status, "")
+        return format_html(
+            '<span style="padding: 2px 8px; border-radius: 4px; font-weight: bold; '
+            'font-size: 11px; text-transform: uppercase; {}">{}</span>',
+            style,
+            obj.get_status_display(),
+        )

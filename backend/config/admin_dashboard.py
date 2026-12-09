@@ -1,9 +1,11 @@
+from datetime import timedelta
 from typing import Any
 
-from accounts.models import ContactMessage
+from accounts.models import ContactMessage, LoginAttempt
 from conventions.models import ConventionRequest
 from django.http import HttpRequest
 from django.urls import reverse
+from django.utils import timezone
 from meetups.models import MeetupDeletionRequest
 
 
@@ -21,6 +23,15 @@ def pending_meetup_deletions_badge(request: HttpRequest) -> str:
 
 def pending_contact_messages_badge(request: HttpRequest) -> str:
     count = ContactMessage.objects.filter(status=ContactMessage.STATUS_PENDING).count()
+    return str(count) if count > 0 else ""
+
+
+def failed_logins_24h_badge(request: HttpRequest) -> str:
+    cutoff = timezone.now() - timedelta(hours=24)
+    count = LoginAttempt.objects.filter(
+        status__in=[LoginAttempt.STATUS_FAILED, LoginAttempt.STATUS_LOCKED],
+        created_at__gte=cutoff,
+    ).count()
     return str(count) if count > 0 else ""
 
 

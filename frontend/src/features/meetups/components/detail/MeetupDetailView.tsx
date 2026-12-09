@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, Camera, Clock, MapPin, Trash2, Users } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
@@ -22,12 +23,20 @@ import {
   EditButton,
   EmptyState,
   ExpandableImage,
+  RefreshButton,
   ScrollableCardGrid,
 } from '@/shared/components/ui';
+import { useRefreshAction } from '@/shared/hooks';
 import { formatMeetupTimeRange } from '@/shared/lib/dates';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
-import { useMeetup, useMeetupAlbums, useMeetupSettings, useToggleSaveMeetup } from '../../api';
+import {
+  albumKeys,
+  useMeetup,
+  useMeetupAlbums,
+  useMeetupSettings,
+  useToggleSaveMeetup,
+} from '../../api';
 import { AlbumCard, AlbumCardSkeleton } from '../gallery';
 import { GoingButton } from '../GoingButton';
 import { MeetupForm } from '../form';
@@ -42,12 +51,20 @@ interface MeetupDetailViewProps {
 
 export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: meetup, isLoading, isError } = useMeetup(meetupId);
   const { data: meetupSettings } = useMeetupSettings();
   const isGalleryUnmounted =
     Boolean(meetup?.unmount_albums) || Boolean(meetupSettings?.unmount_all_albums);
-  const { data: albums, isLoading: isAlbumsLoading } = useMeetupAlbums(meetupId, 'popular');
+  const {
+    data: albums,
+    isLoading: isAlbumsLoading,
+    refetch: refetchAlbums,
+  } = useMeetupAlbums(meetupId, 'popular');
+  const { refreshStatus, triggerRefresh: handleRefreshAlbums } = useRefreshAction(() =>
+    Promise.all([queryClient.invalidateQueries({ queryKey: albumKeys.all }), refetchAlbums()])
+  );
   const toggleSave = useToggleSaveMeetup();
   const { isGuestSaved, toggleGuestSave } = useGuestSaves();
 
@@ -396,6 +413,11 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
             </div>
 
             <div className="flex items-center gap-2 sm:shrink-0">
+              <RefreshButton
+                status={refreshStatus}
+                onRefresh={handleRefreshAlbums}
+                entityName="photo gallery"
+              />
               <Link
                 href={galleryHref}
                 className={cn(

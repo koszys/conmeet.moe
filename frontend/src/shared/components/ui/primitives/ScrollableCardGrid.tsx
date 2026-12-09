@@ -59,7 +59,7 @@ export function ScrollableCardGrid({
     updateScroll();
     window.addEventListener('resize', updateScroll);
     return () => window.removeEventListener('resize', updateScroll);
-  }, [updateScroll]);
+  }, [updateScroll, count]);
 
   const containerClass = isSliderEnabled
     ? cn(

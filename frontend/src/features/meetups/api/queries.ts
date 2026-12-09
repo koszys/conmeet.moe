@@ -82,6 +82,7 @@ export function useMeetupAlbums(meetupId: number | string, sort: AlbumSortOption
       return api.get(`api/v1/meetups/${meetupId}/albums/?sort=${sort}`).json<MeetupAlbum[]>();
     },
     enabled: Boolean(meetupId),
+    refetchOnMount: 'always',
   });
 }
 

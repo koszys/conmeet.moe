@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import DOMPurify from 'isomorphic-dompurify';
 import { ArrowRight, Camera, Clock, MapPin, Trash2, Users } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
@@ -391,7 +392,7 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
           </h2>
           <div
             className="[&_a]:text-accent mt-4 space-y-4 text-sm leading-relaxed text-zinc-700 sm:text-base dark:text-zinc-200 [&_a]:underline [&_a]:decoration-dotted [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
-            dangerouslySetInnerHTML={{ __html: meetup.description }}
+            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(meetup.description) }}
           />
         </section>
       )}

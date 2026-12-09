@@ -1,5 +1,6 @@
 'use client';
 
+import DOMPurify from 'isomorphic-dompurify';
 import { MapPin } from 'lucide-react';
 import { formatDateRange } from '@/shared/lib/dates';
 import { CONBLOCK_PRIMARY, CopyLinkButton } from '@/shared/components/ui';
@@ -171,7 +172,7 @@ export function ConventionDetail({
 
                 <div
                   className="[&_a]:text-accent space-y-4 text-base leading-relaxed text-zinc-700 lg:text-lg dark:text-zinc-200 [&_a]:underline [&_a]:decoration-dotted [&_a]:underline-offset-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
-                  dangerouslySetInnerHTML={{ __html: convention.description }}
+                  dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(convention.description) }}
                 />
               </section>
             )}

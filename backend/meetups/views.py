@@ -1,6 +1,7 @@
 from datetime import timedelta
 
 from config.utils import get_object_by_pk_or_slug, parse_int_id_list
+from config.validators import validate_uploaded_images
 from conventions.models import Convention
 from django.db import transaction
 from django.db.models import Count, Q
@@ -344,6 +345,8 @@ class MeetupAlbumListCreateView(generics.ListCreateAPIView):
         if len(photos) > 30:
             raise ValidationError({"photos": "You can upload a maximum of 30 photos per album."})
 
+        validate_uploaded_images(photos, field_name="photos")
+
         album = serializer.save(meetup=meetup, created_by=self.request.user)
 
         first_photo = None
@@ -398,6 +401,7 @@ class AlbumDetailView(generics.RetrieveUpdateDestroyAPIView):
                         )
                     }
                 )
+            validate_uploaded_images(new_photos, field_name="photos")
             for idx, file in enumerate(new_photos):
                 MeetupPhoto.objects.create(album=album, image=file, order=current_count + idx)
 

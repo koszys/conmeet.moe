@@ -1,24 +1,31 @@
 import type { NextConfig } from 'next';
 
+const isDev = process.env.NODE_ENV !== 'production';
+
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   experimental: {
     agentUpgrade: 'security',
   },
   images: {
     remotePatterns: [
-      {
-        protocol: 'http',
-        hostname: 'localhost',
-        port: '8000',
-        pathname: '/media/**',
-      },
-      {
-        protocol: 'http',
-        hostname: '127.0.0.1',
-        port: '8000',
-        pathname: '/media/**',
-      },
+      ...(isDev
+        ? [
+            {
+              protocol: 'http' as const,
+              hostname: 'localhost',
+              port: '8000',
+              pathname: '/media/**',
+            },
+            {
+              protocol: 'http' as const,
+              hostname: '127.0.0.1',
+              port: '8000',
+              pathname: '/media/**',
+            },
+          ]
+        : []),
       {
         protocol: 'https',
         hostname: '*.r2.dev',
@@ -40,6 +47,22 @@ const nextConfig: NextConfig = {
         pathname: '/**',
       },
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
+        ],
+      },
+    ];
   },
   async redirects() {
     return [

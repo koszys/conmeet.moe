@@ -46,7 +46,10 @@ function LoginContent() {
 
   const rawRedirect = searchParams.get('redirect') || searchParams.get('next');
   const hasReturnTarget = Boolean(
-    rawRedirect && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')
+    rawRedirect &&
+    rawRedirect.startsWith('/') &&
+    !rawRedirect.startsWith('//') &&
+    !rawRedirect.startsWith('/\\')
   );
   const safeReturnUrl = hasReturnTarget ? rawRedirect! : '/';
   const returnLabel = hasReturnTarget ? 'Go back' : 'Back to home';
@@ -56,7 +59,8 @@ function LoginContent() {
       try {
         localStorage.setItem('auth_redirect', safeReturnUrl);
         sessionStorage.setItem('auth_redirect', safeReturnUrl);
-        document.cookie = `auth_redirect=${encodeURIComponent(safeReturnUrl)}; path=/; max-age=600; SameSite=Lax`;
+        const secureFlag = window.location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = `auth_redirect=${encodeURIComponent(safeReturnUrl)}; path=/; max-age=600; SameSite=Lax${secureFlag}`;
       } catch {
         // Ignore storage errors
       }

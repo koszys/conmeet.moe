@@ -51,7 +51,10 @@ export default function AuthCallbackPage() {
 
     const nextCandidate = nextFromQuery || storedRedirect;
     let safeTarget =
-      nextCandidate && nextCandidate.startsWith('/') && !nextCandidate.startsWith('//')
+      nextCandidate &&
+      nextCandidate.startsWith('/') &&
+      !nextCandidate.startsWith('//') &&
+      !nextCandidate.startsWith('/\\')
         ? nextCandidate
         : '/settings';
 

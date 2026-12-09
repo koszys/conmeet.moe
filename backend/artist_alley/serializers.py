@@ -1,6 +1,7 @@
 import json
 
 from config.utils import clean_social_links
+from config.validators import validate_uploaded_image
 from rest_framework import serializers
 
 from .models import (
@@ -265,6 +266,12 @@ class ArtistEntryCreateUpdateSerializer(_ArtistCommonWriteMixin):
         allow_null=True,
     )
 
+    def validate_cover_image(self, value):
+        return validate_uploaded_image(value)
+
+    def validate_infographic_image(self, value):
+        return validate_uploaded_image(value)
+
     class Meta:
         model = ArtistEntry
         fields = [
@@ -391,6 +398,9 @@ class ArtistTemplateCreateUpdateSerializer(_ArtistCommonWriteMixin):
     social_links = serializers.JSONField(required=False, default=dict)
     cover_image = serializers.ImageField(required=False, allow_null=True)
     clear_cover_image = serializers.BooleanField(write_only=True, required=False, default=False)
+
+    def validate_cover_image(self, value):
+        return validate_uploaded_image(value)
 
     class Meta:
         model = ArtistTemplate

@@ -164,7 +164,7 @@ export function GalleryLightbox<T extends GalleryLightboxPhoto>({
       window.URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Failed to download photo:', err);
-      window.open(activePhoto.image, '_blank');
+      window.open(activePhoto.image, '_blank', 'noopener,noreferrer');
     }
   };
 

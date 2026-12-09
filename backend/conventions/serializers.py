@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from config.validators import validate_uploaded_image
 from .models import Convention, ConventionRequest
 
 
@@ -72,6 +73,9 @@ class ConventionRequestCreateSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "status", "created_at"]
+
+    def validate_banner(self, value):
+        return validate_uploaded_image(value)
 
     def validate(self, attrs):
         starts_at = attrs.get("starts_at")

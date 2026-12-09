@@ -1,6 +1,7 @@
 import json
 
 from config.utils import clean_social_links
+from config.validators import validate_uploaded_image
 from conventions.models import Convention
 from rest_framework import serializers
 
@@ -240,6 +241,9 @@ class MeetupCreateSerializer(serializers.ModelSerializer):
                 return obj.image.url
         return None
 
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
+
     def validate(self, attrs):
         starts_at = attrs.get("starts_at")
         ends_at = attrs.get("ends_at")
@@ -261,6 +265,9 @@ class MeetupUpdateSerializer(serializers.ModelSerializer):
     image = serializers.ImageField(required=False, allow_null=True)
     clear_image = serializers.BooleanField(write_only=True, required=False, default=False)
     is_official = serializers.BooleanField(required=False)
+
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
 
     class Meta:
         model = Meetup

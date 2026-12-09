@@ -6,7 +6,7 @@ import { useConventions } from '@/features/conventions/data/api';
 import { isFeaturedVisible } from '@/features/conventions';
 
 export function Hero() {
-  const { data = [] } = useConventions();
+  const { data = [], isLoading } = useConventions();
   const hasFeatured = data.some((convention) => isFeaturedVisible(convention));
 
   function scrollToSection(id: string) {
@@ -15,7 +15,6 @@ export function Hero() {
       const element = document.getElementById(id);
       if (element) {
         element.scrollIntoView({ behavior: 'smooth' });
-        window.history.pushState(null, '', `#${id}`);
       }
     };
   }
@@ -61,7 +60,15 @@ export function Hero() {
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:mt-10 sm:gap-5">
-          {hasFeatured ? (
+          {isLoading ? (
+            <div
+              aria-hidden
+              className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5"
+            >
+              <div className="border-ink/30 bg-accent/20 h-[52px] w-48 animate-pulse border-2 sm:h-[56px]" />
+              <div className="border-ink/30 h-[52px] w-44 animate-pulse border-2 bg-white/60 sm:h-[56px] dark:bg-zinc-900/60" />
+            </div>
+          ) : hasFeatured ? (
             <>
               <div className="flex flex-col items-center justify-center gap-4 sm:flex-row sm:gap-5">
                 <a

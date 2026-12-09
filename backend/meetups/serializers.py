@@ -1,6 +1,7 @@
 import json
 
 from config.utils import clean_social_links
+from config.validators import validate_uploaded_image
 from conventions.models import Convention
 from rest_framework import serializers
 
@@ -240,6 +241,9 @@ class MeetupCreateSerializer(serializers.ModelSerializer):
                 return obj.image.url
         return None
 
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
+
     def validate(self, attrs):
         starts_at = attrs.get("starts_at")
         ends_at = attrs.get("ends_at")
@@ -261,6 +265,9 @@ class MeetupUpdateSerializer(serializers.ModelSerializer):
     image = serializers.ImageField(required=False, allow_null=True)
     clear_image = serializers.BooleanField(write_only=True, required=False, default=False)
     is_official = serializers.BooleanField(required=False)
+
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
 
     class Meta:
         model = Meetup
@@ -386,13 +393,13 @@ class MeetupAlbumListSerializer(serializers.ModelSerializer):
         first_photo = getattr(obj, "_first_photo", None)
         if first_photo and first_photo.image:
             return first_photo.image.url
-        first = obj.photos.first()
+        first = next(iter(obj.photos.all()), None)
         return first.image.url if first and first.image else None
 
     def get_cover_thumb_url(self, obj: MeetupAlbum) -> str | None:
         target = obj.cover_photo or getattr(obj, "_first_photo", None)
         if not target:
-            target = obj.photos.first()
+            target = next(iter(obj.photos.all()), None)
         if target and target.image:
             try:
                 return target.image_thumb.url
@@ -404,7 +411,7 @@ class MeetupAlbumListSerializer(serializers.ModelSerializer):
         previews = []
         photos = getattr(obj, "_prefetched_photos", None)
         if photos is None:
-            photos = obj.photos.all()[:4]
+            photos = list(obj.photos.all())[:4]
         for p in photos[:4]:
             if p.image:
                 try:
@@ -453,7 +460,7 @@ class MeetupAlbumDetailSerializer(MeetupAlbumListSerializer):
         fields = MeetupAlbumListSerializer.Meta.fields + ["photos"]
 
     def get_photos(self, obj: MeetupAlbum):
-        photos_qs = obj.photos.all().order_by("order", "created_at")
+        photos_qs = sorted(obj.photos.all(), key=lambda p: (p.order, p.created_at))
         context = self.context.copy()
         user = context.get("request").user if context.get("request") else None
         if user and user.is_authenticated and "liked_photos_set" not in context:

@@ -1,5 +1,6 @@
 from rest_framework.generics import CreateAPIView, ListAPIView, RetrieveAPIView
 from rest_framework.permissions import AllowAny
+from rest_framework.throttling import ScopedRateThrottle
 
 from .models import Convention, ConventionRequest
 from .serializers import (
@@ -24,6 +25,8 @@ class ConventionRequestCreateView(CreateAPIView):
     queryset = ConventionRequest.objects.all()
     serializer_class = ConventionRequestCreateSerializer
     permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "convention_request"
 
     def perform_create(self, serializer):
         user = self.request.user if self.request.user.is_authenticated else None

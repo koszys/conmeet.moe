@@ -54,11 +54,11 @@ class UserSerializer(serializers.ModelSerializer):
         return mask_email(obj.email or "")
 
     def get_providers(self, obj: User) -> list[str]:
-        return sorted(SocialAccount.objects.filter(user=obj).values_list("provider", flat=True))
+        return sorted(account.provider for account in obj.socialaccount_set.all())
 
     def get_provider_emails(self, obj: User) -> dict[str, str]:
         emails: dict[str, str] = {}
-        for account in SocialAccount.objects.filter(user=obj):
+        for account in obj.socialaccount_set.all():
             email = (account.extra_data or {}).get("email")
             if isinstance(email, str) and email:
                 emails[account.provider] = mask_email(email)

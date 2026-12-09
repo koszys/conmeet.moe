@@ -1,6 +1,7 @@
 import json
 
 from config.utils import clean_social_links
+from config.validators import validate_uploaded_image
 from rest_framework import serializers
 
 from .models import (
@@ -159,7 +160,7 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
             return obj.cover_image.url
         if obj.cover_photo and obj.cover_photo.image:
             return obj.cover_photo.image.url
-        first = obj.photos.first()
+        first = next(iter(obj.photos.all()), None)
         return first.image.url if first and first.image else None
 
     def get_cover_thumb_url(self, obj: ArtistEntry) -> str | None:
@@ -168,7 +169,7 @@ class ArtistEntryListSerializer(serializers.ModelSerializer):
                 return obj.cover_image_thumb.url
             except Exception:
                 return obj.cover_image.url
-        target = obj.cover_photo or obj.photos.first()
+        target = obj.cover_photo or next(iter(obj.photos.all()), None)
         if target and target.image:
             try:
                 return target.image_thumb.url
@@ -232,12 +233,12 @@ class ArtistEntryDetailSerializer(ArtistEntryListSerializer):
         fields = ArtistEntryListSerializer.Meta.fields + ["photos", "infographics"]
 
     def get_photos(self, obj: ArtistEntry):
-        photos_qs = obj.photos.all().order_by("order", "created_at")
-        return ArtistPhotoSerializer(photos_qs, many=True, context=self.context).data
+        photos = sorted(obj.photos.all(), key=lambda p: (p.order, p.created_at))
+        return ArtistPhotoSerializer(photos, many=True, context=self.context).data
 
     def get_infographics(self, obj: ArtistEntry):
-        qs = obj.infographics.all().order_by("order", "created_at")
-        return ArtistInfographicSerializer(qs, many=True, context=self.context).data
+        items = sorted(obj.infographics.all(), key=lambda i: (i.order, i.created_at))
+        return ArtistInfographicSerializer(items, many=True, context=self.context).data
 
 
 class _ArtistCommonWriteMixin(serializers.ModelSerializer):
@@ -264,6 +265,12 @@ class ArtistEntryCreateUpdateSerializer(_ArtistCommonWriteMixin):
         required=False,
         allow_null=True,
     )
+
+    def validate_cover_image(self, value):
+        return validate_uploaded_image(value)
+
+    def validate_infographic_image(self, value):
+        return validate_uploaded_image(value)
 
     class Meta:
         model = ArtistEntry
@@ -369,18 +376,18 @@ class ArtistTemplateSerializer(serializers.ModelSerializer):
         return _safe_thumb_url(obj, "cover_image", "cover_image_thumb")
 
     def get_photos(self, obj: ArtistTemplate):
-        qs = obj.photos.all().order_by("order", "id")
-        return ArtistTemplatePhotoSerializer(qs, many=True, context=self.context).data
+        photos = sorted(obj.photos.all(), key=lambda p: (p.order, p.id))
+        return ArtistTemplatePhotoSerializer(photos, many=True, context=self.context).data
 
     def get_infographics(self, obj: ArtistTemplate):
-        qs = obj.infographics.all().order_by("order", "id")
-        return ArtistTemplateInfographicSerializer(qs, many=True, context=self.context).data
+        items = sorted(obj.infographics.all(), key=lambda i: (i.order, i.id))
+        return ArtistTemplateInfographicSerializer(items, many=True, context=self.context).data
 
     def get_photos_count(self, obj: ArtistTemplate) -> int:
-        return obj.photos.count()
+        return len(obj.photos.all())
 
     def get_infographics_count(self, obj: ArtistTemplate) -> int:
-        return obj.infographics.count()
+        return len(obj.infographics.all())
 
 
 class ArtistTemplateCreateUpdateSerializer(_ArtistCommonWriteMixin):
@@ -391,6 +398,9 @@ class ArtistTemplateCreateUpdateSerializer(_ArtistCommonWriteMixin):
     social_links = serializers.JSONField(required=False, default=dict)
     cover_image = serializers.ImageField(required=False, allow_null=True)
     clear_cover_image = serializers.BooleanField(write_only=True, required=False, default=False)
+
+    def validate_cover_image(self, value):
+        return validate_uploaded_image(value)
 
     class Meta:
         model = ArtistTemplate

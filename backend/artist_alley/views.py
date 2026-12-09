@@ -1,6 +1,7 @@
 import json
 
 from config.utils import get_object_by_pk_or_slug, parse_int_id_list
+from config.validators import validate_uploaded_images
 from conventions.models import Convention
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -172,6 +173,7 @@ def _apply_media_updates(
                     )
                 }
             )
+        validate_uploaded_images(new_photos, field_name="photos")
         captions = _parse_captions(request.data.get("captions"))
         for idx, file in enumerate(new_photos):
             caption = captions[idx] if idx < len(captions) else ""
@@ -202,6 +204,7 @@ def _apply_media_updates(
                     )
                 }
             )
+        validate_uploaded_images(new_infographics, field_name="infographics")
         for idx, file in enumerate(new_infographics):
             infographic_model.objects.create(
                 **{parent_kwarg: parent},
@@ -313,6 +316,8 @@ class ConventionArtistListCreateView(generics.ListCreateAPIView):
 
         photos = self.request.FILES.getlist("photos")
         infographics = self.request.FILES.getlist("infographics")
+        validate_uploaded_images(photos, field_name="photos")
+        validate_uploaded_images(infographics, field_name="infographics")
 
         template = None
         kept_template_photos: list[ArtistTemplatePhoto] = []
@@ -560,6 +565,9 @@ class ArtistTemplateListCreateView(generics.ListCreateAPIView):
                     )
                 }
             )
+
+        validate_uploaded_images(photos, field_name="photos")
+        validate_uploaded_images(infographics, field_name="infographics")
 
         template = serializer.save(created_by=request.user)
 

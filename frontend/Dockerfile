@@ -26,9 +26,11 @@ ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
     PORT=8080
 
-COPY --from=builder /app/frontend/.next/standalone ./
-COPY --from=builder /app/frontend/.next/static ./frontend/.next/static
-COPY --from=builder /app/frontend/public ./frontend/public
+COPY --from=builder --chown=node:node /app/frontend/.next/standalone ./
+COPY --from=builder --chown=node:node /app/frontend/.next/static ./frontend/.next/static
+COPY --from=builder --chown=node:node /app/frontend/public ./frontend/public
+
+USER node
 
 EXPOSE 8080
 CMD ["node", "frontend/server.js"]

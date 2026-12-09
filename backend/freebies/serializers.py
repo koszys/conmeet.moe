@@ -1,3 +1,4 @@
+from config.validators import validate_uploaded_image
 from conventions.models import Convention
 from rest_framework import serializers
 
@@ -123,6 +124,9 @@ class FreebieUpdateSerializer(serializers.ModelSerializer):
             "vendor_name",
         ]
 
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
+
     def update(self, instance: Freebie, validated_data: dict) -> Freebie:
         if validated_data.pop("clear_image", False):
             instance.image = None
@@ -164,6 +168,9 @@ class FreebieCreateSerializer(serializers.ModelSerializer):
         extra_kwargs = {
             "convention": {"required": False, "allow_null": True},
         }
+
+    def validate_image(self, value):
+        return validate_uploaded_image(value)
 
     def validate_convention_slug(self, value: str | None) -> Convention | None:
         if not value:

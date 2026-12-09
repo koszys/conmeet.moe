@@ -24,7 +24,12 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PORT=8080
 
-COPY --from=builder /app /app
+RUN addgroup --system --gid 1001 appgroup && \
+    adduser --system --uid 1001 --gid 1001 --no-create-home appuser
+
+COPY --from=builder --chown=appuser:appgroup /app /app
+
+USER appuser
 
 EXPOSE 8080
-CMD ["sh", "-c", "gunicorn config.asgi:application -k uvicorn.workers.UvicornWorker --workers 2 --bind 0.0.0.0:${PORT}"]
+CMD ["sh", "-c", "gunicorn config.asgi:application -k uvicorn.workers.UvicornWorker --workers 2 --max-requests 1000 --max-requests-jitter 100 --timeout 60 --bind 0.0.0.0:${PORT}"]

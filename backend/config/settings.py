@@ -4,6 +4,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import environ
+from django.core.exceptions import ImproperlyConfigured
 from django.urls import reverse_lazy
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,16 +23,24 @@ env = environ.Env(
 environ.Env.read_env(BASE_DIR / ".env")
 
 # Security
+_DEV_SECRET_KEY = "dev-secret-change-me-to-32-plus-bytes-e4a1f9c2"
 SECRET_KEY = env(
     "DJANGO_SECRET_KEY",
-    default="dev-secret-change-me-to-32-plus-bytes-e4a1f9c2",
+    default=_DEV_SECRET_KEY,
 )
 DEBUG = env("DEBUG")
 MAINTENANCE_MODE = env("MAINTENANCE_MODE")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 if not DEBUG:
+    if SECRET_KEY == _DEV_SECRET_KEY:
+        raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set when DEBUG is False.")
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     USE_X_FORWARDED_HOST = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # Application definition
 INSTALLED_APPS = [
@@ -104,10 +113,14 @@ ASGI_APPLICATION = "config.asgi.application"
 
 # Database
 DATABASES = {
-    "default": env.db(
-        "DATABASE_URL",
-        default="postgres://conmeet:conmeet@localhost:5433/conmeet",
-    )
+    "default": {
+        **env.db(
+            "DATABASE_URL",
+            default="postgres://conmeet:conmeet@localhost:5433/conmeet",
+        ),
+        "CONN_MAX_AGE": 60,
+        "CONN_HEALTH_CHECKS": True,
+    }
 }
 
 # Auth
@@ -204,8 +217,15 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.AllowAny",),
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ),
     "DEFAULT_THROTTLE_RATES": {
+        "anon": "120/min",
+        "user": "300/min",
         "contact": "5/hour",
+        "convention_request": "5/hour",
     },
 }
 SIMPLE_JWT = {

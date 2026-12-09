@@ -7,6 +7,6 @@ import type { Convention, ConventionSectionConfig } from '../types';
  */
 export function getDefaultConventionSections(convention: Convention): ConventionSectionConfig[] {
   return CONVENTION_PAGES.flatMap((page) =>
-    page.getOverviewSection ? [page.getOverviewSection(convention)] : []
+    page.status !== 'soon' && page.getOverviewSection ? [page.getOverviewSection(convention)] : []
   );
 }

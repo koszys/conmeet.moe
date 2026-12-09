@@ -17,6 +17,7 @@ const pressStart2P = Press_Start_2P({
   variable: '--font-display',
   subsets: ['latin'],
   weight: '400',
+  display: 'block',
 });
 
 const SITE_DESCRIPTION = 'Meetups, artist alley, freebies, and more for convention goers.';

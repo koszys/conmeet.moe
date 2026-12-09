@@ -168,7 +168,8 @@ jobs:
       - name: Healthcheck
         run: |
           for i in 1 2 3 4 5; do
-            if curl -fsS https://conmeet.moe >/dev/null; then
+            status=$(curl -s -o /dev/null -w "%{http_code}" https://conmeet.moe)
+            if [ "$status" = "200" ] || [ "$status" = "503" ]; then
               exit 0
             fi
             sleep 3

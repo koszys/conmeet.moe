@@ -10,12 +10,13 @@ from django.views import View
 from rest_framework import status
 from rest_framework.decorators import api_view
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .serializers import UserSerializer, UserUpdateSerializer
+from .serializers import ContactMessageCreateSerializer, UserSerializer, UserUpdateSerializer
 
 SUPPORTED_PROVIDERS = ("discord", "google")
 LINK_TOKEN_SALT = "social-account-link"
@@ -170,3 +171,24 @@ class ProviderConnectRedirectView(View):
 
         next_url = payload.get("next") or "/settings"
         return HttpResponseRedirect(f"/accounts/{provider}/login/?next={quote(next_url)}")
+
+
+class ContactMessageCreateView(APIView):
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "contact"
+
+    def post(self, request: Request) -> Response:
+        serializer = ContactMessageCreateSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+
+        # Honeypot filled by bots -> silently pretend success without persisting
+        if serializer.validated_data.get("website"):
+            return Response({"status": "ok"}, status=status.HTTP_201_CREATED)
+
+        serializer.validated_data.pop("website", None)
+        user = request.user if request.user.is_authenticated else None
+        serializer.save(submitted_by=user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)

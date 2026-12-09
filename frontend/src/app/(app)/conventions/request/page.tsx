@@ -8,12 +8,22 @@ export const metadata: Metadata = {
   description: 'Submit a new convention request to be listed on conmeet.moe.',
 };
 
-export default function ConventionRequestPage() {
+interface ConventionRequestPageProps {
+  searchParams?: Promise<{ from?: string }>;
+}
+
+export default async function ConventionRequestPage({ searchParams }: ConventionRequestPageProps) {
+  const params = await searchParams;
+  const fromHome = params?.from === 'home';
+  const backHref = fromHome ? '/' : '/conventions';
+  const backLabel = fromHome ? 'Back to Home' : 'Back to Conventions';
+  const successActionLabel = fromHome ? 'Back to Home' : 'Browse Conventions';
+
   return (
     <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 md:py-12">
       {/* Back link */}
-      <BackLink href="/conventions" className="mb-6">
-        Back to Conventions
+      <BackLink href={backHref} className="mb-6">
+        {backLabel}
       </BackLink>
 
       {/* Header */}
@@ -37,7 +47,7 @@ export default function ConventionRequestPage() {
       </div>
 
       {/* Form */}
-      <ConventionRequestForm />
+      <ConventionRequestForm backHref={backHref} successActionLabel={successActionLabel} />
     </main>
   );
 }

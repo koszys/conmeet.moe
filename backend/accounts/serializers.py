@@ -1,7 +1,7 @@
 from allauth.socialaccount.models import SocialAccount
 from rest_framework import serializers
 
-from .models import User
+from .models import ContactMessage, User
 
 RESERVED_USERNAMES = {
     "admin",
@@ -146,3 +146,56 @@ class UserUpdateSerializer(serializers.ModelSerializer):
 
         instance.save()
         return instance
+
+
+class ContactMessageCreateSerializer(serializers.ModelSerializer):
+    name = serializers.CharField(max_length=80, min_length=1, trim_whitespace=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    discord_handle = serializers.CharField(
+        max_length=40, required=False, allow_blank=True, trim_whitespace=True
+    )
+    topic = serializers.ChoiceField(
+        choices=ContactMessage.TOPIC_CHOICES,
+        default=ContactMessage.TOPIC_GENERAL,
+    )
+    message = serializers.CharField(max_length=2000, min_length=1, trim_whitespace=True)
+    website = serializers.CharField(required=False, allow_blank=True, write_only=True)
+
+    class Meta:
+        model = ContactMessage
+        fields = [
+            "id",
+            "name",
+            "email",
+            "discord_handle",
+            "topic",
+            "message",
+            "website",
+            "status",
+            "created_at",
+        ]
+        read_only_fields = ["id", "status", "created_at"]
+
+    def validate(self, attrs: dict) -> dict:
+        if attrs.get("website"):
+            return attrs
+
+        request = self.context.get("request")
+        user = request.user if request and request.user.is_authenticated else None
+        email = (attrs.get("email") or "").strip()
+        discord = (attrs.get("discord_handle") or "").strip()
+
+        if not email and not discord:
+            if user and user.email:
+                attrs["email"] = user.email
+            else:
+                raise serializers.ValidationError(
+                    "Please provide an email address or Discord handle so we can reply."
+                )
+
+        if not (attrs.get("name") or "").strip():
+            raise serializers.ValidationError({"name": "Name cannot be blank."})
+        if not (attrs.get("message") or "").strip():
+            raise serializers.ValidationError({"message": "Message cannot be blank."})
+
+        return attrs

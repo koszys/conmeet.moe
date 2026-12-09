@@ -12,7 +12,7 @@
     {% if pending_requests %}
         <div class="mb-6">
             {% component "unfold/components/card.html" with title="Pending Requests" %}
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div class="border border-base-200 dark:border-base-800 rounded-default p-4 flex flex-col gap-3">
                         <div class="flex items-center justify-between gap-3">
                             <div>
@@ -77,6 +77,40 @@
                         {% else %}
                             <p class="text-xs text-font-subtle-light dark:text-font-subtle-dark">
                                 No pending meetup deletion requests.
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <div class="border border-base-200 dark:border-base-800 rounded-default p-4 flex flex-col gap-3">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-semibold uppercase tracking-wider text-font-subtle-light dark:text-font-subtle-dark">
+                                    Contact Messages
+                                </p>
+                                <p class="mt-1 text-2xl font-bold text-font-important-light dark:text-font-important-dark">
+                                    {{ pending_requests.contact_count }}
+                                </p>
+                            </div>
+                            <a href="{{ pending_requests.contact_changelist_url }}" class="bg-primary-600 hover:bg-primary-500 text-white text-xs font-medium px-3 py-2 rounded-default transition-colors">
+                                View Queue
+                            </a>
+                        </div>
+                        {% if pending_requests.recent_contacts %}
+                            <ul class="divide-y divide-base-200 dark:divide-base-800 text-sm">
+                                {% for msg in pending_requests.recent_contacts %}
+                                    <li class="py-2 flex items-center justify-between gap-2">
+                                        <a href="{% url 'admin:accounts_contactmessage_change' msg.pk %}" class="font-medium text-primary-600 dark:text-primary-400 hover:underline truncate">
+                                            {{ msg.name }} — {{ msg.get_topic_display }}
+                                        </a>
+                                        <span class="text-xs text-font-subtle-light dark:text-font-subtle-dark shrink-0">
+                                            {{ msg.created_at|date:"M j" }}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-xs text-font-subtle-light dark:text-font-subtle-dark">
+                                No pending contact messages.
                             </p>
                         {% endif %}
                     </div>

@@ -9,6 +9,10 @@ from .models import Notification
 from .serializers import NotificationSerializer
 
 
+class NotificationPagination(StandardResultsSetPagination):
+    page_size = 10
+
+
 class NotificationListView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
@@ -17,7 +21,7 @@ class NotificationListView(APIView):
         if request.query_params.get("unread") in {"1", "true", "True"}:
             queryset = queryset.filter(is_read=False)
 
-        paginator = StandardResultsSetPagination()
+        paginator = NotificationPagination()
         page = paginator.paginate_queryset(queryset, request, view=self)
         serializer = NotificationSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)

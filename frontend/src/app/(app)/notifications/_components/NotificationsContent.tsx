@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import {
   NotificationItem,
@@ -11,11 +11,14 @@ import {
 } from '@/features/notifications';
 import { Button, EmptyState, FilterTab, Pagination } from '@/shared/components/ui';
 
-const PAGE_SIZE = 24;
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+const PAGE_SIZE = 10;
 
 export function NotificationsContent() {
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [page, setPage] = useState(1);
+  const paginationRef = useRef<HTMLElement>(null);
+  const paginationPosRef = useRef<number | null>(null);
 
   const { data, isLoading, isError } = useNotifications({ page, unreadOnly });
   const { data: unreadData } = useUnreadNotificationCount();
@@ -25,12 +28,32 @@ export function NotificationsContent() {
   const unreadCount = unreadData?.unread_count ?? 0;
   const totalCount = data?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
   const notifications = data?.results ?? [];
 
   const handleTabChange = (nextUnreadOnly: boolean) => {
     setUnreadOnly(nextUnreadOnly);
     setPage(1);
   };
+
+  const handlePageChange = (newPage: number) => {
+    if (paginationRef.current) {
+      paginationPosRef.current = paginationRef.current.getBoundingClientRect().top;
+    }
+    setPage(newPage);
+  };
+
+  useIsomorphicLayoutEffect(() => {
+    if (paginationPosRef.current !== null && paginationRef.current) {
+      const prevTop = paginationPosRef.current;
+      paginationPosRef.current = null;
+      const currentTop = paginationRef.current.getBoundingClientRect().top;
+      const delta = currentTop - prevTop;
+      if (Math.abs(delta) > 0.5) {
+        window.scrollBy({ top: delta, behavior: 'instant' });
+      }
+    }
+  }, [page]);
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
@@ -112,13 +135,13 @@ export function NotificationsContent() {
       )}
 
       {totalPages > 1 && (
-        <div className="mt-6 flex justify-center">
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            onPageChange={(nextPage) => setPage(nextPage)}
-          />
-        </div>
+        <Pagination
+          ref={paginationRef}
+          currentPage={safePage}
+          totalPages={totalPages}
+          onPageChange={handlePageChange}
+          className="mt-6"
+        />
       )}
     </div>
   );

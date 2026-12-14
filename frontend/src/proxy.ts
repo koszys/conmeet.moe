@@ -1,6 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-const BYPASS_PREFIXES = ['/_next', '/maintenance', '/favicon.ico', '/icon.svg', '/apple-icon.png'];
+const BYPASS_PREFIXES = [
+  '/_next',
+  '/maintenance',
+  '/favicon.ico',
+  '/icon.svg',
+  '/icon-48.png',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/apple-icon.png',
+  '/manifest.webmanifest',
+  '/robots.txt',
+  '/sitemap.xml',
+];
 const STATIC_EXT_RE = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff2?)$/i;
 
 export function proxy(request: NextRequest) {

@@ -19,3 +19,16 @@ export async function getConventionServer(slug: string): Promise<Convention | nu
     return null;
   }
 }
+
+export async function getConventionsServer(): Promise<Convention[]> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/conventions/`, {
+      next: { revalidate: 300 },
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}

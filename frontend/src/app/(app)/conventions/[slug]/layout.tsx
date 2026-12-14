@@ -23,6 +23,9 @@ export async function generateMetadata({
       template: `%s | ${conventionName}`,
     },
     description,
+    alternates: {
+      canonical: `/conventions/${slug}`,
+    },
     openGraph: {
       title: ogTitle,
       description,
@@ -45,9 +48,43 @@ export default async function ConventionLayout({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const convention = await getConventionServer(slug);
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://conmeet.moe').replace(/\/$/, '');
+
+  const eventJsonLd = convention
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'Event',
+        name: convention.name,
+        startDate: convention.starts_at,
+        endDate: convention.ends_at,
+        url: `${siteUrl}/conventions/${convention.slug}`,
+        description: convention.description || `Explore ${convention.name} on conmeet.moe.`,
+        ...(convention.banner ? { image: [convention.banner] } : {}),
+        ...(convention.venue_name || convention.city || convention.country
+          ? {
+              location: {
+                '@type': 'Place',
+                name: convention.venue_name || convention.name,
+                address: {
+                  '@type': 'PostalAddress',
+                  addressLocality: convention.city || undefined,
+                  addressCountry: convention.country || undefined,
+                },
+              },
+            }
+          : {}),
+      }
+    : null;
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] w-full flex-1 flex-col min-[900px]:flex-row">
+      {eventJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(eventJsonLd) }}
+        />
+      )}
       <ConventionSidebar slug={slug} />
       <div className="flex min-w-0 flex-1 flex-col justify-between">
         <div className="flex-1">{children}</div>

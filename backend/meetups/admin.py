@@ -11,6 +11,7 @@ from django.http import HttpRequest, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.html import format_html
+from notifications.services import notify_meetup_deletion_status
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import action, display
 
@@ -335,9 +336,24 @@ class MeetupDeletionRequestAdmin(ModelAdmin):
             obj.get_status_display(),
         )
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "status" in getattr(form, "changed_data", []):
+            if obj.status == MeetupDeletionRequest.STATUS_APPROVED:
+                notify_meetup_deletion_status(
+                    obj, approved=True, actor=getattr(request, "user", None)
+                )
+            elif obj.status == MeetupDeletionRequest.STATUS_REJECTED:
+                notify_meetup_deletion_status(
+                    obj, approved=False, actor=getattr(request, "user", None)
+                )
+
     def _approve_and_delete(self, request: HttpRequest, req_obj: MeetupDeletionRequest) -> None:
         with transaction.atomic():
             meetup = req_obj.meetup
+            notify_meetup_deletion_status(
+                req_obj, approved=True, actor=getattr(request, "user", None)
+            )
             req_obj.status = MeetupDeletionRequest.STATUS_APPROVED
             req_obj.reviewed_by = request.user
             req_obj.meetup = None
@@ -372,6 +388,9 @@ class MeetupDeletionRequestAdmin(ModelAdmin):
             req_obj.status = MeetupDeletionRequest.STATUS_REJECTED
             req_obj.reviewed_by = request.user
             req_obj.save(update_fields=["status", "reviewed_by", "updated_at"])
+            notify_meetup_deletion_status(
+                req_obj, approved=False, actor=getattr(request, "user", None)
+            )
             self.message_user(
                 request,
                 f"Deletion request for '{req_obj.meetup_name}' rejected.",
@@ -397,9 +416,18 @@ class MeetupDeletionRequestAdmin(ModelAdmin):
 
     @admin.action(description="Reject selected deletion requests")
     def reject_selected(self, request: HttpRequest, queryset):
+        pending = list(
+            queryset.filter(status=MeetupDeletionRequest.STATUS_PENDING).select_related(
+                "meetup__convention", "requested_by"
+            )
+        )
         updated = queryset.filter(status=MeetupDeletionRequest.STATUS_PENDING).update(
             status=MeetupDeletionRequest.STATUS_REJECTED,
             reviewed_by=request.user,
         )
+        for req_obj in pending:
+            notify_meetup_deletion_status(
+                req_obj, approved=False, actor=getattr(request, "user", None)
+            )
         self.message_user(request, f"{updated} deletion request(s) rejected.", messages.WARNING)
 

@@ -31,7 +31,7 @@ from conventions.views import (
     ConventionListView,
     ConventionRequestCreateView,
 )
-from django.urls import path
+from django.urls import include, path
 from freebies.views import (
     FreebieClaimToggleView,
     FreebieDetailView,
@@ -146,4 +146,6 @@ urlpatterns = [
         name="artist-comment-list-create",
     ),
     path("comments/<int:pk>/", CommentDeleteView.as_view(), name="comment-delete"),
+    # Notifications
+    path("notifications/", include("notifications.urls")),
 ]

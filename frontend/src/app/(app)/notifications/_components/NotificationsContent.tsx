@@ -9,7 +9,7 @@ import {
   useNotifications,
   useUnreadNotificationCount,
 } from '@/features/notifications';
-import { BackLink, Button, EmptyState, FilterTab, Pagination } from '@/shared/components/ui';
+import { Button, EmptyState, FilterTab, Pagination } from '@/shared/components/ui';
 
 const PAGE_SIZE = 24;
 
@@ -34,10 +34,6 @@ export function NotificationsContent() {
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
-      <BackLink href="/conventions" className="mb-4">
-        Back to conventions
-      </BackLink>
-
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight uppercase sm:text-3xl">

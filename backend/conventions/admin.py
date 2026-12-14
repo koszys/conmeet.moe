@@ -236,6 +236,23 @@ class ConventionRequestAdmin(R2AdminMediaMixin, ModelAdmin):
             reverse("admin:conventions_convention_add") + f"?from_request={object_id}"
         )
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "status" in getattr(form, "changed_data", []):
+            if obj.status == ConventionRequest.STATUS_APPROVED:
+                notify_convention_request_status(
+                    obj,
+                    approved=True,
+                    convention=obj.created_convention,
+                    actor=getattr(request, "user", None),
+                )
+            elif obj.status == ConventionRequest.STATUS_REJECTED:
+                notify_convention_request_status(
+                    obj,
+                    approved=False,
+                    actor=getattr(request, "user", None),
+                )
+
     @action(description="Reject Request", url_path="reject")
     def reject_request_action(self, request: HttpRequest, object_id: int):
         req = get_object_or_404(ConventionRequest, pk=object_id)

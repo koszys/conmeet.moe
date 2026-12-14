@@ -336,6 +336,18 @@ class MeetupDeletionRequestAdmin(ModelAdmin):
             obj.get_status_display(),
         )
 
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and "status" in getattr(form, "changed_data", []):
+            if obj.status == MeetupDeletionRequest.STATUS_APPROVED:
+                notify_meetup_deletion_status(
+                    obj, approved=True, actor=getattr(request, "user", None)
+                )
+            elif obj.status == MeetupDeletionRequest.STATUS_REJECTED:
+                notify_meetup_deletion_status(
+                    obj, approved=False, actor=getattr(request, "user", None)
+                )
+
     def _approve_and_delete(self, request: HttpRequest, req_obj: MeetupDeletionRequest) -> None:
         with transaction.atomic():
             meetup = req_obj.meetup

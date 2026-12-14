@@ -19,10 +19,11 @@ def create_notification(
     title: str = "",
     body: str = "",
     link: str = "",
+    allow_self: bool = False,
 ) -> Notification | None:
     if user is None:
         return None
-    if actor is not None and user.pk == actor.pk:
+    if not allow_self and actor is not None and user.pk == actor.pk:
         return None
 
     content_type = ContentType.objects.get_for_model(target) if target is not None else None
@@ -125,6 +126,7 @@ def notify_convention_request_status(
             title=f"Convention request approved: {req.name}",
             body="Your requested convention is now live on ConMeet.",
             link=link,
+            allow_self=True,
         )
 
     return create_notification(
@@ -135,6 +137,7 @@ def notify_convention_request_status(
         title=f"Convention request rejected: {req.name}",
         body="Your convention request was not approved.",
         link="/conventions/request",
+        allow_self=True,
     )
 
 
@@ -158,6 +161,7 @@ def notify_meetup_deletion_status(
             title=f"Meetup deletion approved: {req_obj.meetup_name}",
             body="Your meetup deletion request was approved and the meetup was removed.",
             link=link,
+            allow_self=True,
         )
 
     if meetup is not None:
@@ -174,4 +178,5 @@ def notify_meetup_deletion_status(
         title=f"Meetup deletion rejected: {req_obj.meetup_name}",
         body="Your meetup deletion request was rejected.",
         link=link,
+        allow_self=True,
     )

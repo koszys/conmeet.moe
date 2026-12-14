@@ -107,6 +107,11 @@ class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
         link_data = request.session.pop("pending_social_link", None)
         if not link_data or link_data.get("provider") != sociallogin.account.provider:
             return
+        expected_nonce = link_data.get("nonce")
+        if expected_nonce:
+            state_next = (getattr(sociallogin, "state", None) or {}).get("next") or ""
+            if f"_link={expected_nonce}" not in state_next:
+                return
 
         target_user = User.objects.filter(id=link_data.get("user_id")).first()
         if not target_user:

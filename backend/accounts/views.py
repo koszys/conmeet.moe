@@ -1,3 +1,4 @@
+import secrets
 from urllib.parse import quote
 
 from allauth.account.models import EmailAddress
@@ -56,6 +57,7 @@ class LogoutView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request: Request) -> Response:
+        request.session.pop("pending_social_link", None)
         return Response(status=204)
 
 
@@ -168,12 +170,15 @@ class ProviderConnectRedirectView(View):
         if provider not in SUPPORTED_PROVIDERS:
             return HttpResponseRedirect(f"{settings.FRONTEND_URL}/settings?link_error=invalid")
 
-        request.session["pending_social_link"] = payload
+        nonce = secrets.token_urlsafe(12)
+        request.session["pending_social_link"] = {**payload, "nonce": nonce}
         request.session.modified = True
         request.session.save()
 
         next_url = payload.get("next") or "/settings"
-        return HttpResponseRedirect(f"/accounts/{provider}/login/?next={quote(next_url)}")
+        sep = "&" if "?" in next_url else "?"
+        oauth_next = f"{next_url}{sep}_link={nonce}"
+        return HttpResponseRedirect(f"/accounts/{provider}/login/?next={quote(oauth_next)}")
 
 
 class ContactMessageCreateView(APIView):

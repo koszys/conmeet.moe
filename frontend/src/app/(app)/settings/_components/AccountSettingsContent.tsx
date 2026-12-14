@@ -206,6 +206,16 @@ export function AccountSettingsContent() {
     setIsEditing(false);
   }
 
+  useEffect(() => {
+    function handlePageShow(event: PageTransitionEvent) {
+      if (event.persisted) {
+        setPendingProvider(null);
+      }
+    }
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
+
   async function handleLinkProvider(provider: OAuthProvider, mode: 'connect' | 'relink') {
     setProviderMessage(null);
     setPendingProvider(provider);

@@ -129,13 +129,19 @@ def notify_convention_request_status(
             allow_self=True,
         )
 
+    rejection_reason = (getattr(req, "rejection_reason", "") or "").strip()
+    body = (
+        _snippet(f"Reason: {rejection_reason}", limit=500)
+        if rejection_reason
+        else "Your convention request was not approved."
+    )
     return create_notification(
         user=req.submitted_by,
         type=NotificationType.CONVENTION_REQUEST_REJECTED,
         actor=actor,
         target=req,
         title=f"Convention request rejected: {req.name}",
-        body="Your convention request was not approved.",
+        body=body,
         link="/conventions/request",
         allow_self=True,
     )
@@ -170,13 +176,19 @@ def notify_meetup_deletion_status(
     else:
         link = "/conventions"
 
+    admin_notes = (getattr(req_obj, "admin_notes", "") or "").strip()
+    body = (
+        _snippet(f"Reason: {admin_notes}", limit=500)
+        if admin_notes
+        else "Your meetup deletion request was rejected."
+    )
     return create_notification(
         user=req_obj.requested_by,
         type=NotificationType.MEETUP_DELETION_REJECTED,
         actor=actor,
         target=meetup or req_obj,
         title=f"Meetup deletion rejected: {req_obj.meetup_name}",
-        body="Your meetup deletion request was rejected.",
+        body=body,
         link=link,
         allow_self=True,
     )

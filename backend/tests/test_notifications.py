@@ -189,6 +189,7 @@ def test_convention_request_admin_actions_notify_submitter(
         starts_at="2027-05-01",
         ends_at="2027-05-03",
         submitted_by=regular_user,
+        rejection_reason="Already listed on ConMeet.",
     )
 
     model_admin = ConventionRequestAdmin(ConventionRequest, admin.site)
@@ -208,6 +209,7 @@ def test_convention_request_admin_actions_notify_submitter(
         user=regular_user, type=NotificationType.CONVENTION_REQUEST_REJECTED
     )
     assert rejected.link == "/conventions/request"
+    assert rejected.body == "Reason: Already listed on ConMeet."
 
 
 def test_meetup_deletion_admin_actions_notify_requester(
@@ -219,6 +221,7 @@ def test_meetup_deletion_admin_actions_notify_requester(
         convention_name=convention.name,
         requested_by=regular_user,
         reason="Mistake",
+        admin_notes="Meetup still has active attendees.",
     )
     model_admin = MeetupDeletionRequestAdmin(MeetupDeletionRequest, admin.site)
     req = _admin_request(staff_user)
@@ -228,6 +231,7 @@ def test_meetup_deletion_admin_actions_notify_requester(
         user=regular_user, type=NotificationType.MEETUP_DELETION_REJECTED
     )
     assert rejected.link == f"/conventions/{convention.slug}/meetups/{meetup.slug}"
+    assert rejected.body == "Reason: Meetup still has active attendees."
 
     del_approve = MeetupDeletionRequest.objects.create(
         meetup=meetup,

@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from meetups.models import MeetupAlbum
 from meetups.views import get_meetup_by_pk_or_slug
+from notifications.services import notify_comment_created
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -117,6 +118,7 @@ class MeetupCommentListCreateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         comment = serializer.save(author=request.user, meetup=meetup)
+        notify_comment_created(comment)
         output_serializer = CommentSerializer(
             comment,
             context={"request": request, "meetup": meetup, "replies_by_parent": {}},
@@ -160,7 +162,9 @@ class AlbumCommentListCreateView(APIView):
         return Response(serializer.data)
 
     def post(self, request, album_id):
-        album = get_object_or_404(MeetupAlbum.objects.select_related("meetup"), pk=album_id)
+        album = get_object_or_404(
+            MeetupAlbum.objects.select_related("meetup__convention"), pk=album_id
+        )
         if not request.user.is_staff and (album.unmount_album or album.meetup.unmount_albums):
             raise Http404
 
@@ -182,6 +186,7 @@ class AlbumCommentListCreateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         comment = serializer.save(author=request.user, album=album)
+        notify_comment_created(comment)
         output_serializer = CommentSerializer(
             comment,
             context={"request": request, "album": album, "replies_by_parent": {}},
@@ -256,6 +261,7 @@ class ArtistCommentListCreateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         comment = serializer.save(author=request.user, artist=artist)
+        notify_comment_created(comment)
         output_serializer = CommentSerializer(
             comment,
             context={"request": request, "artist": artist, "replies_by_parent": {}},

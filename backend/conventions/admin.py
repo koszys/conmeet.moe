@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.text import slugify
 from meetups.models import Meetup
+from notifications.services import notify_convention_request_status
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import action, display
 
@@ -115,6 +116,9 @@ class ConventionAdmin(R2AdminMediaMixin, ModelAdmin):
                     obj.banner = req.banner
                     obj.save(update_fields=["banner"])
                 req.save(update_fields=["status", "created_convention", "updated_at"])
+                notify_convention_request_status(
+                    req, approved=True, convention=obj, actor=getattr(request, "user", None)
+                )
                 self.message_user(
                     request,
                     (
@@ -235,8 +239,12 @@ class ConventionRequestAdmin(R2AdminMediaMixin, ModelAdmin):
     @action(description="Reject Request", url_path="reject")
     def reject_request_action(self, request: HttpRequest, object_id: int):
         req = get_object_or_404(ConventionRequest, pk=object_id)
-        req.status = ConventionRequest.STATUS_REJECTED
-        req.save(update_fields=["status", "updated_at"])
+        if req.status != ConventionRequest.STATUS_REJECTED:
+            req.status = ConventionRequest.STATUS_REJECTED
+            req.save(update_fields=["status", "updated_at"])
+            notify_convention_request_status(
+                req, approved=False, actor=getattr(request, "user", None)
+            )
         self.message_user(request, f"Request '{req.name}' marked as rejected.", messages.WARNING)
         return HttpResponseRedirect(
             request.META.get(
@@ -246,7 +254,17 @@ class ConventionRequestAdmin(R2AdminMediaMixin, ModelAdmin):
 
     @admin.action(description="Mark selected requests as Rejected")
     def reject_selected_requests(self, request, queryset):
-        updated = queryset.update(status=ConventionRequest.STATUS_REJECTED)
+        pending_qs = queryset.exclude(status=ConventionRequest.STATUS_REJECTED).select_related(
+            "submitted_by"
+        )
+        reqs = list(pending_qs)
+        updated = queryset.exclude(status=ConventionRequest.STATUS_REJECTED).update(
+            status=ConventionRequest.STATUS_REJECTED
+        )
+        for req in reqs:
+            notify_convention_request_status(
+                req, approved=False, actor=getattr(request, "user", None)
+            )
         self.message_user(request, f"{updated} request(s) marked as rejected.", messages.WARNING)
 
     @admin.action(description="Quick-approve selected requests as Conventions")
@@ -275,5 +293,8 @@ class ConventionRequestAdmin(R2AdminMediaMixin, ModelAdmin):
             req.status = ConventionRequest.STATUS_APPROVED
             req.created_convention = con
             req.save(update_fields=["status", "created_convention", "updated_at"])
+            notify_convention_request_status(
+                req, approved=True, convention=con, actor=getattr(request, "user", None)
+            )
             count += 1
         self.message_user(request, f"{count} convention(s) created and approved.", messages.SUCCESS)

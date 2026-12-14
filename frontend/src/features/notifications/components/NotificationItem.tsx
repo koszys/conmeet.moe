@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { Check, CheckCircle2, MessageSquare, Reply, XCircle } from 'lucide-react';
+import { IconButton } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
 
 import type { Notification, NotificationType } from '../types';
@@ -116,16 +117,15 @@ export function NotificationItem({
       )}
 
       {!notification.is_read && (
-        <button
-          type="button"
+        <IconButton
           onClick={() => onMarkRead(notification.id)}
           disabled={marking}
           aria-label="Mark as read"
           title="Mark as read"
-          className="hover:text-accent-pop shrink-0 cursor-pointer border-2 border-zinc-900 bg-white p-1.5 text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-100 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          className="h-8 w-8 shrink-0 disabled:opacity-50"
         >
           <Check className="h-3.5 w-3.5" />
-        </button>
+        </IconButton>
       )}
     </div>
   );

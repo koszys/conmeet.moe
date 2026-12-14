@@ -9,6 +9,7 @@ import { ConventionNavProvider, isConventionDetailPath } from '@/features/conven
 import { Header } from '@/shared/components/layout/Header';
 import { Footer } from '@/shared/components/layout/Footer';
 import { ScrollToTopButton } from '@/shared/components/layout/ScrollToTopButton';
+import { VersionUpdateToast } from '@/shared/components/layout/VersionUpdateToast';
 import { apiTags } from '@/shared/lib/api';
 import { ThemeProvider } from './ThemeProvider';
 
@@ -47,9 +48,11 @@ function ScrollToTop() {
 export function Providers({
   children,
   isMaintenance = false,
+  appVersion = 'dev',
 }: {
   children: ReactNode;
   isMaintenance?: boolean;
+  appVersion?: string;
 }) {
   const pathname = usePathname();
   const hideChrome = isMaintenance || pathname === '/maintenance';
@@ -126,6 +129,7 @@ export function Providers({
               {!hideChrome && !isConventionPage && <Footer />}
             </div>
             {!hideChrome && <ScrollToTopButton />}
+            <VersionUpdateToast initialVersion={appVersion} />
           </ConventionNavProvider>
         </AuthProvider>
       </QueryClientProvider>

@@ -8,6 +8,7 @@ from django.core import signing
 from django.db import transaction
 from django.db.models import prefetch_related_objects
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from django.views import View
 from rest_framework import status
 from rest_framework.decorators import api_view
@@ -18,7 +19,14 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from .serializers import ContactMessageCreateSerializer, UserSerializer, UserUpdateSerializer
+from .models import User
+from .serializers import (
+    ContactMessageCreateSerializer,
+    PublicUserProfileSerializer,
+    ReportCreateSerializer,
+    UserSerializer,
+    UserUpdateSerializer,
+)
 
 SUPPORTED_PROVIDERS = ("discord", "google")
 LINK_TOKEN_SALT = "social-account-link"
@@ -200,3 +208,29 @@ class ContactMessageCreateView(APIView):
         user = request.user if request.user.is_authenticated else None
         serializer.save(submitted_by=user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class PublicUserProfileView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request: Request, identifier: str) -> Response:
+        filters = {"pk": int(identifier)} if identifier.isdigit() else {"username__iexact": identifier}
+        user = get_object_or_404(
+            User, **filters, is_active=True, is_banned=False, is_guest=False
+        )
+        return Response(PublicUserProfileSerializer(user).data)
+
+
+class ReportCreateView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "reports"
+
+    def post(self, request: Request) -> Response:
+        serializer = ReportCreateSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        report = serializer.save()
+        return Response(
+            {"id": report.id, "status": report.status},
+            status=status.HTTP_201_CREATED,
+        )

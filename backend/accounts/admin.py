@@ -8,12 +8,13 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.http import HttpRequest, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import action, display
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
-from .models import ContactMessage, LoginAttempt, User
+from .models import ContactMessage, LoginAttempt, Report, User
 
 # Unregister default allauth admins to replace them with Unfold-enhanced admins
 admin.site.unregister(EmailAddress)
@@ -53,11 +54,12 @@ class UserAdmin(R2AdminMediaMixin, ModelAdmin, DjangoUserAdmin):
         "email",
         "display_name",
         "role_badge",
+        "ban_status_badge",
         "is_active",
         "is_staff",
         "date_joined",
     )
-    list_filter = ("role", "is_staff", "is_active", "is_guest")
+    list_filter = ("role", "is_banned", "is_staff", "is_active", "is_guest")
     ordering = ("-date_joined",)
     search_fields = ("username", "email", "display_name")
     fieldsets = DjangoUserAdmin.fieldsets + (
@@ -71,13 +73,26 @@ class UserAdmin(R2AdminMediaMixin, ModelAdmin, DjangoUserAdmin):
                     "avatar_url",
                     "banner",
                     "banner_preview",
+                    "social_links",
                     "role",
                     "is_guest",
                 )
             },
         ),
+        (
+            "Moderation / Ban",
+            {
+                "fields": (
+                    "is_banned",
+                    "ban_reason",
+                    "banned_until",
+                    "banned_at",
+                    "banned_by",
+                )
+            },
+        ),
     )
-    readonly_fields = ("avatar_preview", "banner_preview")
+    readonly_fields = ("avatar_preview", "banner_preview", "banned_at", "banned_by")
 
     @display(
         description="Role",
@@ -105,13 +120,52 @@ class UserAdmin(R2AdminMediaMixin, ModelAdmin, DjangoUserAdmin):
             return format_html('<img src="{}" width="200" class="rounded" />', obj.banner.url)
         return "-"
 
+    @display(description="Moderation")
+    def ban_status_badge(self, obj: User):
+        if obj.is_banned:
+            label = "Suspended" if obj.banned_until else "Banned"
+            return format_html(
+                '<span style="padding: 2px 8px; border-radius: 4px; font-weight: bold; '
+                'font-size: 11px; text-transform: uppercase; background-color: #fecaca; color: #991b1b;">{}</span>',
+                label,
+            )
+        return format_html(
+            '<span style="padding: 2px 8px; border-radius: 4px; font-weight: bold; '
+            'font-size: 11px; text-transform: uppercase; background-color: #bbf7d0; color: #166534;">Active</span>'
+        )
+
+    def save_model(self, request, obj: User, form, change) -> None:
+        if change and "is_banned" in getattr(form, "changed_data", []):
+            if obj.is_banned:
+                obj.is_active = False
+                obj.banned_at = obj.banned_at or timezone.now()
+                obj.banned_by = getattr(request, "user", None)
+            else:
+                obj.is_active = True
+                obj.ban_reason = ""
+                obj.banned_at = None
+                obj.banned_until = None
+                obj.banned_by = None
+        super().save_model(request, obj, form, change)
+
     @admin.action(description="Ban selected users")
     def ban_users(self, request, queryset) -> None:
-        queryset.update(is_active=False)
+        actor = getattr(request, "user", None)
+        count = 0
+        for u in queryset:
+            if actor and u.pk == actor.pk:
+                continue
+            u.ban(reason=u.ban_reason or "Banned by moderator", by=actor)
+            count += 1
+        self.message_user(request, f"{count} user(s) banned.", messages.WARNING)
 
     @admin.action(description="Unban selected users")
     def unban_users(self, request, queryset) -> None:
-        queryset.update(is_active=True)
+        count = 0
+        for u in queryset:
+            u.unban()
+            count += 1
+        self.message_user(request, f"{count} user(s) unbanned.", messages.SUCCESS)
 
     actions = (ban_users, unban_users)
 
@@ -179,6 +233,7 @@ class ContactMessageAdmin(ModelAdmin):
             obj.get_status_display(),
         )
 
+
     @action(description="Mark Resolved", url_path="resolve")
     def resolve_action(self, request: HttpRequest, object_id: int):
         msg = get_object_or_404(ContactMessage, pk=object_id)
@@ -240,4 +295,198 @@ class LoginAttemptAdmin(ModelAdmin):
             'font-size: 11px; text-transform: uppercase; {}">{}</span>',
             style,
             obj.get_status_display(),
+        )
+
+
+@admin.register(Report)
+class ReportAdmin(ModelAdmin):
+    list_display = (
+        "reported_user",
+        "reason",
+        "target_summary",
+        "reporter",
+        "status_badge",
+        "created_at",
+    )
+    list_filter = ("status", "reason", "created_at")
+    search_fields = (
+        "reported_user__username",
+        "reporter__username",
+        "details",
+        "admin_notes",
+    )
+    readonly_fields = (
+        "reporter",
+        "reported_user",
+        "content_type",
+        "object_id",
+        "target_summary",
+        "reason",
+        "details",
+        "reviewed_by",
+        "created_at",
+        "updated_at",
+    )
+    fieldsets = (
+        (
+            "Report Details",
+            {
+                "fields": (
+                    "status",
+                    "reported_user",
+                    "reporter",
+                    "reason",
+                    "details",
+                    "target_summary",
+                )
+            },
+        ),
+        (
+            "Moderation Review",
+            {"fields": ("reviewed_by", "admin_notes", "created_at", "updated_at")},
+        ),
+    )
+    actions = (
+        "resolve_selected",
+        "dismiss_selected",
+        "ban_reported_users",
+        "delete_reported_content_and_resolve",
+    )
+    actions_detail = (
+        "resolve_action",
+        "dismiss_action",
+        "ban_reported_user_action",
+        "delete_content_action",
+    )
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    @display(description="Target")
+    def target_summary(self, obj: Report) -> str:
+        if obj.target is not None:
+            return f"{obj.content_type.model}: {obj.target}"
+        if obj.content_type and obj.object_id:
+            return f"{obj.content_type.model} #{obj.object_id} (deleted)"
+        return "User profile"
+
+    @display(description="Status")
+    def status_badge(self, obj: Report):
+        colors = {
+            Report.STATUS_PENDING: "background-color: #fef08a; color: #854d0e;",
+            Report.STATUS_RESOLVED: "background-color: #bbf7d0; color: #166534;",
+            Report.STATUS_DISMISSED: "background-color: #e4e4e7; color: #3f3f46;",
+        }
+        style = colors.get(obj.status, "")
+        return format_html(
+            '<span style="padding: 2px 8px; border-radius: 4px; font-weight: bold; '
+            'font-size: 11px; text-transform: uppercase; {}">{}</span>',
+            style,
+            obj.get_status_display(),
+        )
+
+    def _redirect_back(self, request: HttpRequest):
+        return HttpResponseRedirect(
+            request.META.get("HTTP_REFERER", reverse("admin:accounts_report_changelist"))
+        )
+
+    @action(description="Mark Resolved", url_path="resolve")
+    def resolve_action(self, request: HttpRequest, object_id: int):
+        report = get_object_or_404(Report, pk=object_id)
+        report.status = Report.STATUS_RESOLVED
+        report.reviewed_by = getattr(request, "user", None)
+        report.save(update_fields=["status", "reviewed_by", "updated_at"])
+        self.message_user(request, "Report marked as resolved.", messages.SUCCESS)
+        return self._redirect_back(request)
+
+    @action(description="Dismiss Report", url_path="dismiss")
+    def dismiss_action(self, request: HttpRequest, object_id: int):
+        report = get_object_or_404(Report, pk=object_id)
+        report.status = Report.STATUS_DISMISSED
+        report.reviewed_by = getattr(request, "user", None)
+        report.save(update_fields=["status", "reviewed_by", "updated_at"])
+        self.message_user(request, "Report dismissed.", messages.INFO)
+        return self._redirect_back(request)
+
+    @action(description="Ban Reported User", url_path="ban-user")
+    def ban_reported_user_action(self, request: HttpRequest, object_id: int):
+        report = get_object_or_404(Report.objects.select_related("reported_user"), pk=object_id)
+        actor = getattr(request, "user", None)
+        if actor and report.reported_user_id == actor.pk:
+            self.message_user(request, "You cannot ban yourself.", messages.ERROR)
+        else:
+            report.reported_user.ban(
+                reason=f"Report ({report.get_reason_display()})",
+                by=actor,
+            )
+            report.status = Report.STATUS_RESOLVED
+            report.reviewed_by = actor
+            report.save(update_fields=["status", "reviewed_by", "updated_at"])
+            self.message_user(
+                request,
+                f"User '{report.reported_user.username}' banned and report resolved.",
+                messages.WARNING,
+            )
+        return self._redirect_back(request)
+
+    @action(description="Delete Reported Content & Resolve", url_path="delete-content")
+    def delete_content_action(self, request: HttpRequest, object_id: int):
+        report = get_object_or_404(Report, pk=object_id)
+        target = report.target
+        if target is None:
+            self.message_user(request, "No target content to delete.", messages.WARNING)
+        else:
+            target.delete()
+            report.status = Report.STATUS_RESOLVED
+            report.reviewed_by = getattr(request, "user", None)
+            report.save(update_fields=["status", "reviewed_by", "updated_at"])
+            self.message_user(request, "Reported content deleted and report resolved.", messages.SUCCESS)
+        return self._redirect_back(request)
+
+    @admin.action(description="Mark selected reports as Resolved")
+    def resolve_selected(self, request: HttpRequest, queryset):
+        updated = queryset.update(
+            status=Report.STATUS_RESOLVED, reviewed_by=getattr(request, "user", None)
+        )
+        self.message_user(request, f"{updated} report(s) marked as resolved.", messages.SUCCESS)
+
+    @admin.action(description="Dismiss selected reports")
+    def dismiss_selected(self, request: HttpRequest, queryset):
+        updated = queryset.update(
+            status=Report.STATUS_DISMISSED, reviewed_by=getattr(request, "user", None)
+        )
+        self.message_user(request, f"{updated} report(s) dismissed.", messages.INFO)
+
+    @admin.action(description="Ban reported users & resolve")
+    def ban_reported_users(self, request: HttpRequest, queryset):
+        actor = getattr(request, "user", None)
+        count = 0
+        for report in queryset.select_related("reported_user"):
+            if actor and report.reported_user_id == actor.pk:
+                continue
+            report.reported_user.ban(
+                reason=f"Report ({report.get_reason_display()})",
+                by=actor,
+            )
+            report.status = Report.STATUS_RESOLVED
+            report.reviewed_by = actor
+            report.save(update_fields=["status", "reviewed_by", "updated_at"])
+            count += 1
+        self.message_user(request, f"{count} user(s) banned and report(s) resolved.", messages.WARNING)
+
+    @admin.action(description="Delete reported content & resolve")
+    def delete_reported_content_and_resolve(self, request: HttpRequest, queryset):
+        actor = getattr(request, "user", None)
+        count = 0
+        for report in queryset:
+            if report.target is not None:
+                report.target.delete()
+                count += 1
+            report.status = Report.STATUS_RESOLVED
+            report.reviewed_by = actor
+            report.save(update_fields=["status", "reviewed_by", "updated_at"])
+        self.message_user(
+            request,
+            f"{count} reported item(s) deleted and reports resolved.",
+            messages.SUCCESS,
         )

@@ -1,7 +1,9 @@
 from allauth.socialaccount.models import SocialAccount
+from config.utils import clean_social_links
+from django.contrib.contenttypes.models import ContentType
 from rest_framework import serializers
 
-from .models import ContactMessage, User
+from .models import ContactMessage, Report, User
 
 RESERVED_USERNAMES = {
     "admin",
@@ -42,6 +44,7 @@ class UserSerializer(serializers.ModelSerializer):
             "display_name",
             "avatar_url",
             "has_custom_avatar",
+            "social_links",
             "role",
             "date_joined",
             "last_login",
@@ -91,6 +94,7 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         required=False,
         default=False,
     )
+    social_links = serializers.JSONField(required=False)
 
     class Meta:
         model = User
@@ -99,7 +103,11 @@ class UserUpdateSerializer(serializers.ModelSerializer):
             "display_name",
             "avatar",
             "remove_avatar",
+            "social_links",
         ]
+
+    def validate_social_links(self, value):
+        return clean_social_links(value)
 
     def validate_username(self, value: str) -> str:
         cleaned = value.strip()
@@ -144,8 +152,134 @@ class UserUpdateSerializer(serializers.ModelSerializer):
         if "display_name" in validated_data:
             instance.display_name = validated_data["display_name"]
 
+        if "social_links" in validated_data:
+            instance.social_links = validated_data["social_links"]
+
         instance.save()
         return instance
+
+
+class PublicUserProfileSerializer(serializers.ModelSerializer):
+    avatar_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "username",
+            "display_name",
+            "avatar_url",
+            "social_links",
+        ]
+        read_only_fields = fields
+
+    def get_avatar_url(self, obj: User) -> str:
+        return obj.effective_avatar_url
+
+
+class ReportCreateSerializer(serializers.Serializer):
+    TARGET_TYPES = ("user", "meetup", "comment", "album", "artist", "freebie")
+
+    reported_user_id = serializers.IntegerField(required=False, allow_null=True)
+    target_type = serializers.ChoiceField(
+        choices=TARGET_TYPES, required=False, default="user"
+    )
+    target_id = serializers.IntegerField(required=False, allow_null=True)
+    reason = serializers.ChoiceField(choices=Report.REASON_CHOICES)
+    details = serializers.CharField(
+        max_length=1000, required=False, allow_blank=True, default=""
+    )
+
+    def validate(self, attrs: dict) -> dict:
+        request = self.context["request"]
+        target_type = attrs.get("target_type") or "user"
+        target_id = attrs.get("target_id")
+        reported_user_id = attrs.get("reported_user_id")
+
+        target_obj = None
+        reported_user = None
+
+        if target_type != "user" and target_id is not None:
+            if target_type == "comment":
+                from comments.models import Comment
+
+                target_obj = Comment.objects.select_related("author").filter(pk=target_id).first()
+                reported_user = target_obj.author if target_obj else None
+            elif target_type == "meetup":
+                from meetups.models import Meetup
+
+                target_obj = (
+                    Meetup.objects.select_related("created_by").filter(pk=target_id).first()
+                )
+                reported_user = target_obj.created_by if target_obj else None
+            elif target_type == "album":
+                from meetups.models import MeetupAlbum
+
+                target_obj = (
+                    MeetupAlbum.objects.select_related("created_by").filter(pk=target_id).first()
+                )
+                reported_user = target_obj.created_by if target_obj else None
+            elif target_type == "artist":
+                from artist_alley.models import ArtistEntry
+
+                target_obj = (
+                    ArtistEntry.objects.select_related("created_by").filter(pk=target_id).first()
+                )
+                reported_user = target_obj.created_by if target_obj else None
+            elif target_type == "freebie":
+                from freebies.models import Freebie
+
+                target_obj = (
+                    Freebie.objects.select_related("created_by").filter(pk=target_id).first()
+                )
+                reported_user = target_obj.created_by if target_obj else None
+
+            if target_obj is None:
+                raise serializers.ValidationError("The reported item could not be found.")
+
+        if reported_user is None and reported_user_id is not None:
+            reported_user = User.objects.filter(pk=reported_user_id).first()
+
+        if reported_user is None:
+            raise serializers.ValidationError("Reported user could not be found.")
+
+        if reported_user.pk == request.user.pk:
+            raise serializers.ValidationError("You cannot report yourself.")
+
+        content_type = (
+            ContentType.objects.get_for_model(target_obj) if target_obj is not None else None
+        )
+        duplicate_qs = Report.objects.filter(
+            reporter=request.user,
+            reported_user=reported_user,
+            status=Report.STATUS_PENDING,
+        )
+        if content_type is not None and target_obj is not None:
+            duplicate_qs = duplicate_qs.filter(
+                content_type=content_type, object_id=target_obj.pk
+            )
+        else:
+            duplicate_qs = duplicate_qs.filter(content_type__isnull=True)
+
+        if duplicate_qs.exists():
+            raise serializers.ValidationError(
+                "You already have a pending report for this user or item."
+            )
+
+        attrs["reported_user"] = reported_user
+        attrs["content_type"] = content_type
+        attrs["object_id"] = target_obj.pk if target_obj is not None else None
+        return attrs
+
+    def create(self, validated_data: dict) -> Report:
+        return Report.objects.create(
+            reporter=self.context["request"].user,
+            reported_user=validated_data["reported_user"],
+            content_type=validated_data["content_type"],
+            object_id=validated_data["object_id"],
+            reason=validated_data["reason"],
+            details=(validated_data.get("details") or "").strip(),
+        )
 
 
 class ContactMessageCreateSerializer(serializers.ModelSerializer):

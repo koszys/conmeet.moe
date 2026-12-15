@@ -7,6 +7,8 @@ from accounts.views import (
     ProviderConnectRedirectView,
     ProviderLinkStartView,
     ProviderUnlinkView,
+    PublicUserProfileView,
+    ReportCreateView,
     health,
 )
 from accounts.views_sync import SyncGuestSavesView
@@ -58,6 +60,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 urlpatterns = [
     path("health/", health, name="health"),
     path("contact/", ContactMessageCreateView.as_view(), name="contact-create"),
+    path("reports/", ReportCreateView.as_view(), name="report-create"),
+    path("users/<str:identifier>/", PublicUserProfileView.as_view(), name="public-user-profile"),
     path("auth/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("auth/me/", MeView.as_view(), name="me"),
     path("auth/providers/link/", ProviderLinkStartView.as_view(), name="provider-link-start"),

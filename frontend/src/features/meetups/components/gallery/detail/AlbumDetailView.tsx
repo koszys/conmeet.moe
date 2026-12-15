@@ -23,6 +23,7 @@ import { MikuLoader } from '@/shared/components/miku';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/features/auth';
+import { UserProfileTrigger } from '@/features/profiles';
 import { CommentSection } from '@/features/comments';
 import {
   useAlbumDetail,
@@ -272,14 +273,22 @@ export function AlbumDetailView({ conventionSlug, meetupId, albumId }: AlbumDeta
           </h1>
 
           <div className="mt-2 flex flex-wrap items-center gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-200">
-            <CreatorCredit
-              show={true}
-              name={album.created_by_name}
-              fallback="Anonymous Attendee"
-              prefix=""
-              showAtPrefix={false}
-              size="sm"
-            />
+            <UserProfileTrigger
+              userId={album.created_by}
+              displayName={album.created_by_name}
+              targetType="album"
+              targetId={album.id}
+              className="hover:text-accent-pop"
+            >
+              <CreatorCredit
+                show={true}
+                name={album.created_by_name}
+                fallback="Anonymous Attendee"
+                prefix=""
+                showAtPrefix={false}
+                size="sm"
+              />
+            </UserProfileTrigger>
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-zinc-500 dark:text-zinc-300" />
               <span>

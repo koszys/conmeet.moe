@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { CornerDownRight, Trash2 } from 'lucide-react';
 import { useAuth } from '@/features/auth';
+import { UserProfileTrigger } from '@/features/profiles';
 import { CONBLOCK_SECONDARY, ConfirmDeleteModal } from '@/shared/components/ui';
 import { parseDate } from '@/shared/lib/dates';
 import { cn } from '@/shared/lib/utils';
@@ -146,12 +147,22 @@ export function CommentItem({
       <div className="flex gap-2">
         {/* Left Rail */}
         <div className="flex w-7 shrink-0 flex-col items-center">
-          <CommentAvatar
-            avatarUrl={comment.author?.avatar_url}
+          <UserProfileTrigger
+            userId={comment.author?.id}
+            username={comment.author?.username}
             displayName={displayName}
-            avatarLetter={avatarLetter}
-            isDeleted={comment.is_deleted}
-          />
+            avatarUrl={comment.author?.avatar_url}
+            targetType="comment"
+            targetId={comment.id}
+            className="rounded-full"
+          >
+            <CommentAvatar
+              avatarUrl={comment.author?.avatar_url}
+              displayName={displayName}
+              avatarLetter={avatarLetter}
+              isDeleted={comment.is_deleted}
+            />
+          </UserProfileTrigger>
           {hasReplies && (
             <ThreadStem
               isInteractive={!isInModal}
@@ -167,16 +178,25 @@ export function CommentItem({
           {/* Author Header */}
           <div className="flex min-h-7 items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span
-                className={cn(
-                  'font-display truncate text-xs font-bold tracking-wider uppercase',
-                  comment.is_deleted || isAuthorDeleted
-                    ? 'text-zinc-500 dark:text-zinc-300'
-                    : 'text-zinc-900 dark:text-zinc-100'
-                )}
+              <UserProfileTrigger
+                userId={comment.author?.id}
+                username={comment.author?.username}
+                displayName={displayName}
+                avatarUrl={comment.author?.avatar_url}
+                targetType="comment"
+                targetId={comment.id}
               >
-                {comment.is_deleted ? '[deleted]' : displayName}
-              </span>
+                <span
+                  className={cn(
+                    'font-display truncate text-xs font-bold tracking-wider uppercase',
+                    comment.is_deleted || isAuthorDeleted
+                      ? 'text-zinc-500 dark:text-zinc-300'
+                      : 'hover:text-accent-pop text-zinc-900 dark:text-zinc-100'
+                  )}
+                >
+                  {comment.is_deleted ? '[deleted]' : displayName}
+                </span>
+              </UserProfileTrigger>
               {formattedTime && (
                 <span className="text-[10px] text-zinc-500 dark:text-zinc-300">
                   · {formattedTime}

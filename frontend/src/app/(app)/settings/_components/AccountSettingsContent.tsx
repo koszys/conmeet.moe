@@ -31,9 +31,11 @@ import {
   EditButton,
   FormActions,
   FormField,
+  SocialLinksField,
   StatusBanner,
   TextInput,
   UserAvatar,
+  type SocialLinks,
 } from '@/shared/components/ui';
 import { type OAuthProvider } from '@/shared/lib/api';
 import { parseDate } from '@/shared/lib/dates';
@@ -53,6 +55,7 @@ export function AccountSettingsContent() {
 
   const [username, setUsername] = useState(user?.username || '');
   const [displayName, setDisplayName] = useState(user?.display_name || '');
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>(user?.social_links || {});
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -74,6 +77,7 @@ export function AccountSettingsContent() {
     if (user) {
       setUsername(user.username);
       setDisplayName(user.display_name || '');
+      setSocialLinks(user.social_links || {});
     }
   }, [user]);
 
@@ -165,6 +169,7 @@ export function AccountSettingsContent() {
     const formData = new FormData();
     formData.append('username', trimmedUsername);
     formData.append('display_name', trimmedDisplayName);
+    formData.append('social_links', JSON.stringify(socialLinks));
 
     if (selectedFile) {
       formData.append('avatar', selectedFile);
@@ -195,6 +200,7 @@ export function AccountSettingsContent() {
     if (user) {
       setUsername(user.username);
       setDisplayName(user.display_name || '');
+      setSocialLinks(user.social_links || {});
     }
     setSelectedFile(null);
     if (previewUrl) {
@@ -485,6 +491,10 @@ export function AccountSettingsContent() {
                   error={Boolean(formErrors.display_name)}
                 />
               </FormField>
+
+              <div>
+                <SocialLinksField value={socialLinks} onChange={setSocialLinks} />
+              </div>
             </div>
 
             {/* Submit Actions */}

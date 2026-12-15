@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/shared/lib/api';
-import type { CommentItemData, CommentSettings } from '../types';
+import type { CommentItemData, CommentSettings, CommentThreadResponse } from '../types';
 
 export const commentKeys = {
   all: ['comments'] as const,
@@ -10,6 +10,7 @@ export const commentKeys = {
   meetup: (id: string | number) => [...commentKeys.all, 'meetup', String(id)] as const,
   album: (id: string | number) => [...commentKeys.all, 'album', String(id)] as const,
   artist: (id: string | number) => [...commentKeys.all, 'artist', String(id)] as const,
+  thread: (id: string | number) => [...commentKeys.all, 'thread', String(id)] as const,
 };
 
 export function useCommentSettings() {
@@ -49,5 +50,15 @@ export function useArtistComments(artistId: string | number, enabled = true) {
       return api.get(`api/v1/artist-alley/${artistId}/comments/`).json<CommentItemData[]>();
     },
     enabled: Boolean(artistId) && enabled,
+  });
+}
+
+export function useCommentThread(commentId: string | number, enabled = true) {
+  return useQuery({
+    queryKey: commentKeys.thread(commentId),
+    queryFn: async () => {
+      return api.get(`api/v1/comments/${commentId}/thread/`).json<CommentThreadResponse>();
+    },
+    enabled: Boolean(commentId) && enabled,
   });
 }

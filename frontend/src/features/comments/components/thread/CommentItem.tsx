@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { CornerDownRight, Trash2 } from 'lucide-react';
@@ -14,7 +15,6 @@ import { CommentAvatar } from './CommentAvatar';
 import { ThreadStem } from './ThreadStem';
 import { ThreadBranch } from './ThreadBranch';
 import { CollapsedCommentCard } from './CollapsedCommentCard';
-import { DeepThreadModal } from './DeepThreadModal';
 import type { CommentItemData } from '../../types';
 
 export interface CommentItemProps {
@@ -24,7 +24,6 @@ export interface CommentItemProps {
   isReply?: boolean;
   depth?: number;
   className?: string;
-  isInModal?: boolean;
 }
 
 function countDescendants(item: CommentItemData): number {
@@ -41,7 +40,6 @@ export function CommentItem({
   onDelete,
   depth = 0,
   className,
-  isInModal = false,
 }: CommentItemProps) {
   const { user } = useAuth();
   const router = useRouter();
@@ -51,7 +49,6 @@ export function CommentItem({
   const [isReplying, setIsReplying] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isThreadModalOpen, setIsThreadModalOpen] = useState(false);
   const [isSubmittingReply, setIsSubmittingReply] = useState(false);
   const [isLineHovered, setIsLineHovered] = useState(false);
 
@@ -114,7 +111,7 @@ export function CommentItem({
   // ---------------------------------------------------------------------------
   // Collapsed / Condensed View (Reddit-style, disabled inside modal)
   // ---------------------------------------------------------------------------
-  if (!isInModal && isCollapsed) {
+  if (isCollapsed) {
     return (
       <CollapsedCommentCard
         depth={depth}
@@ -165,7 +162,7 @@ export function CommentItem({
           </UserProfileTrigger>
           {hasReplies && (
             <ThreadStem
-              isInteractive={!isInModal}
+              isInteractive
               isHovered={isLineHovered}
               onCollapse={handleCollapse}
               onHoverChange={setIsLineHovered}
@@ -281,12 +278,15 @@ export function CommentItem({
         </div>
       </div>
 
-      {/* Mobile "Continue (count)" Drill-Down Button for Deep Nesting */}
-      {!isInModal && depth >= 2 && hasReplies && (
+      {/* Mobile "Continue (count)" Drill-Down Link for Deep Nesting */}
+      {depth >= 2 && hasReplies && (
         <div className="mt-2 sm:hidden">
-          <button
-            type="button"
-            onClick={() => setIsThreadModalOpen(true)}
+          <Link
+            href={
+              pathname && !pathname.startsWith('/comments/')
+                ? `/comments/${comment.id}?back=${encodeURIComponent(pathname)}`
+                : `/comments/${comment.id}`
+            }
             className={cn(
               CONBLOCK_SECONDARY,
               'text-accent-pop hover:text-accent-pop/80 inline-flex h-6 items-center gap-1 px-2 text-[10px] font-bold tracking-wider uppercase'
@@ -294,18 +294,13 @@ export function CommentItem({
           >
             <CornerDownRight className="h-3 w-3" />
             <span>Continue ({totalDescendants})</span>
-          </button>
+          </Link>
         </div>
       )}
 
       {/* Nested Child Replies */}
       {hasReplies && (
-        <div
-          className={cn(
-            'mt-2.5 ml-[14px] space-y-2',
-            !isInModal && depth >= 2 && 'hidden sm:block'
-          )}
-        >
+        <div className={cn('mt-2.5 ml-[14px] space-y-2', depth >= 2 && 'hidden sm:block')}>
           {comment.replies!.map((reply, index) => {
             const isLast = index === comment.replies!.length - 1;
             return (
@@ -313,7 +308,7 @@ export function CommentItem({
                 <ThreadBranch
                   isLast={isLast}
                   index={index}
-                  isInteractive={!isInModal}
+                  isInteractive
                   isHovered={isLineHovered}
                   onCollapse={handleCollapse}
                   onHoverChange={setIsLineHovered}
@@ -323,7 +318,6 @@ export function CommentItem({
                   onReply={onReply}
                   onDelete={onDelete}
                   depth={depth + 1}
-                  isInModal={isInModal}
                   className="ml-2.5"
                 />
               </div>
@@ -345,33 +339,6 @@ export function CommentItem({
           confirmText="Delete Comment"
           confirmTextMobile="Delete"
           isPending={isDeleting}
-        />
-      )}
-
-      {/* Mobile Deep Thread Drill-Down Modal */}
-      {depth >= 2 && hasReplies && (
-        <DeepThreadModal
-          isOpen={isThreadModalOpen}
-          onClose={() => setIsThreadModalOpen(false)}
-          comment={comment}
-          displayName={displayName}
-          avatarLetter={avatarLetter}
-          formattedTime={formattedTime}
-          canReply={canReply}
-          depth={depth}
-          hasReplies={hasReplies}
-          onReply={onReply}
-          renderChildItem={(reply, childDepth) => (
-            <CommentItem
-              key={reply.id}
-              comment={reply}
-              onReply={onReply}
-              onDelete={onDelete}
-              depth={childDepth}
-              isInModal
-              className="ml-2.5"
-            />
-          )}
         />
       )}
     </div>

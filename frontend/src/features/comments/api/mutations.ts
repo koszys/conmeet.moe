@@ -35,6 +35,7 @@ export function useCreateComment(targetType: CommentTargetType, targetId: string
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: targetKey });
+      queryClient.invalidateQueries({ queryKey: [...commentKeys.all, 'thread'] });
     },
   });
 }
@@ -49,6 +50,7 @@ export function useDeleteComment(targetType: CommentTargetType, targetId: string
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: targetKey });
+      queryClient.invalidateQueries({ queryKey: [...commentKeys.all, 'thread'] });
     },
   });
 }

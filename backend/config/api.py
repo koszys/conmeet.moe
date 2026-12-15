@@ -26,6 +26,7 @@ from comments.views import (
     ArtistCommentListCreateView,
     CommentDeleteView,
     CommentSettingsView,
+    CommentThreadView,
     MeetupCommentListCreateView,
 )
 from conventions.views import (
@@ -150,6 +151,7 @@ urlpatterns = [
         name="artist-comment-list-create",
     ),
     path("comments/<int:pk>/", CommentDeleteView.as_view(), name="comment-delete"),
+    path("comments/<int:pk>/thread/", CommentThreadView.as_view(), name="comment-thread"),
     # Notifications
     path("notifications/", include("notifications.urls")),
 ]

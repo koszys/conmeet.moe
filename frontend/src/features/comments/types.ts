@@ -31,4 +31,11 @@ export interface CreateCommentInput {
   parent?: number | null;
 }
 
+export interface CommentThreadResponse {
+  target_type: CommentTargetType;
+  target_id: string;
+  back_url: string;
+  comment: CommentItemData;
+}
+
 export type CommentTargetType = 'meetup' | 'album' | 'artist';

@@ -42,7 +42,11 @@ async function refreshAccessToken(): Promise<boolean> {
 export const api = ky.create({
   prefixUrl: API_BASE,
   timeout: 15000,
-  retry: { limit: 2, methods: ['get', 'put', 'patch', 'delete'] },
+  retry: {
+    limit: 2,
+    methods: ['get', 'put', 'patch', 'delete'],
+    statusCodes: [401, 408, 413, 429, 500, 502, 503, 504],
+  },
   hooks: {
     beforeRequest: [
       (request) => {
@@ -57,6 +61,8 @@ export const api = ky.create({
         const token = getAccessToken();
         if (refreshed && token) {
           request.headers.set('Authorization', `Bearer ${token}`);
+        } else {
+          request.headers.delete('Authorization');
         }
       },
     ],

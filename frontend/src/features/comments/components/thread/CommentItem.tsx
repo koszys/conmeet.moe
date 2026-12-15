@@ -188,7 +188,7 @@ export function CommentItem({
               >
                 <span
                   className={cn(
-                    'font-display truncate text-xs font-bold tracking-wider uppercase',
+                    'font-display max-w-[140px] truncate text-xs font-bold tracking-wider uppercase sm:max-w-[260px]',
                     comment.is_deleted || isAuthorDeleted
                       ? 'text-zinc-500 dark:text-zinc-300'
                       : 'hover:text-accent-pop text-zinc-900 dark:text-zinc-100'

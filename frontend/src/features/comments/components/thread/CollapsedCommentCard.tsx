@@ -60,7 +60,7 @@ export function CollapsedCommentCard({
 
       <span
         className={cn(
-          'font-display truncate text-xs font-bold tracking-wider uppercase',
+          'font-display max-w-[140px] truncate text-xs font-bold tracking-wider uppercase sm:max-w-[260px]',
           isDeleted ? 'text-zinc-500 dark:text-zinc-300' : 'text-zinc-900 dark:text-zinc-100'
         )}
       >

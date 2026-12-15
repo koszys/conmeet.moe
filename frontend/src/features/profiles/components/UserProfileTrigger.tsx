@@ -40,7 +40,7 @@ export function UserProfileTrigger({
           setIsOpen(true);
         }}
         className={cn(
-          'inline-flex cursor-pointer items-center text-left transition-opacity hover:opacity-80',
+          'inline-flex max-w-full min-w-0 cursor-pointer items-center text-left transition-opacity hover:opacity-80',
           className
         )}
       >

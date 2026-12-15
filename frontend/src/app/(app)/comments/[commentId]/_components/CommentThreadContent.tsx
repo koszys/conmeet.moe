@@ -28,7 +28,8 @@ function CommentThreadBody({
   const createComment = useCreateComment(targetType, targetId);
   const deleteComment = useDeleteComment(targetType, targetId);
 
-  const backHref = isSafeRelativePath(backParam) ? backParam : data?.back_url || '/conventions';
+  const rawBack = isSafeRelativePath(backParam) ? backParam : data?.back_url || '/conventions';
+  const backHref = rawBack.includes('#') ? rawBack : `${rawBack}#comments`;
 
   const handleReply = async (parentId: number, body: string) => {
     await createComment.mutateAsync({ body, parent: parentId });

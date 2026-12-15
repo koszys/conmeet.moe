@@ -31,6 +31,7 @@ import {
   EditButton,
   FormActions,
   FormField,
+  ImageLightbox,
   SocialLinksField,
   StatusBanner,
   TextInput,
@@ -75,6 +76,7 @@ export function AccountSettingsContent() {
   const [isSavingSocial, setIsSavingSocial] = useState(false);
   const [pendingProvider, setPendingProvider] = useState<OAuthProvider | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isAvatarExpanded, setIsAvatarExpanded] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Sync initial user data
@@ -393,6 +395,20 @@ export function AccountSettingsContent() {
                       Change
                     </span>
                   </div>
+                </button>
+              ) : currentAvatarUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setIsAvatarExpanded(true)}
+                  aria-label="Expand profile picture"
+                  className="shrink-0 cursor-zoom-in transition-transform hover:scale-[1.03]"
+                >
+                  <UserAvatar
+                    src={currentAvatarUrl}
+                    alt="Profile Avatar"
+                    size="xl"
+                    className="h-20 w-20 shadow-[3px_3px_0_var(--ink)] sm:h-24 sm:w-24"
+                  />
                 </button>
               ) : (
                 <UserAvatar
@@ -745,6 +761,17 @@ export function AccountSettingsContent() {
         isPending={deleteAccountMutation.isPending}
         error={deleteError}
       />
+
+      {currentAvatarUrl && (
+        <ImageLightbox
+          isOpen={isAvatarExpanded}
+          onClose={() => setIsAvatarExpanded(false)}
+          src={currentAvatarUrl}
+          alt={user?.display_name || user?.username || 'Profile Avatar'}
+          title={user?.display_name || user?.username}
+          subtitle={user?.username ? `@${user.username}` : undefined}
+        />
+      )}
     </main>
   );
 }

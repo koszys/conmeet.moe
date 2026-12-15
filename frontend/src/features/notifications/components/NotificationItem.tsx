@@ -88,22 +88,22 @@ export function NotificationItem({
           </p>
         )}
 
-        <p className="mt-1.5 text-[11px] font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
-          {formatRelativeTime(notification.created_at)}
-        </p>
+        <div className="mt-1.5 flex items-center gap-2">
+          <p className="text-[11px] font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
+            {formatRelativeTime(notification.created_at)}
+          </p>
+          {!notification.is_read && (
+            <span className="border-ink bg-accent-pop border px-1.5 py-0.5 text-[9px] leading-none font-bold tracking-wider text-white uppercase">
+              Unread
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
 
   return (
-    <div
-      className={cn(
-        'flex items-start justify-between gap-3 border-2 p-3.5 transition-colors',
-        notification.is_read
-          ? 'border-zinc-300 bg-white dark:border-zinc-700 dark:bg-zinc-900'
-          : 'border-zinc-900 bg-zinc-50 shadow-[3px_3px_0_0_#18181b] dark:border-zinc-100 dark:bg-zinc-800/80 dark:shadow-[3px_3px_0_0_#f4f4f5]'
-      )}
-    >
+    <div className="border-ink flex items-start justify-between gap-3 border-2 bg-white p-3.5 shadow-[3px_3px_0_var(--ink)] transition-colors dark:bg-zinc-900">
       {notification.link ? (
         <Link
           href={notification.link}

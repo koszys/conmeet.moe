@@ -1,4 +1,5 @@
 import ky, { HTTPError } from 'ky';
+import type { SocialLinks } from '@/shared/types/social';
 import { clearTokens, getAccessToken, getRefreshToken, setAccessToken } from './tokens';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
@@ -10,6 +11,7 @@ export interface MeUser {
   display_name: string;
   avatar_url: string;
   has_custom_avatar?: boolean;
+  social_links?: SocialLinks;
   role: string;
   date_joined: string;
   last_login: string | null;

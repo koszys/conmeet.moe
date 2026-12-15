@@ -22,7 +22,7 @@ class CommentAuthorSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ["id", "username", "display_name", "avatar_url"]
+        fields = ["id", "username", "display_name", "avatar_url", "role"]
         read_only_fields = fields
 
     def get_avatar_url(self, obj: User) -> str | None:

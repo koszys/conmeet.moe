@@ -127,6 +127,7 @@ function ActiveCommentSection({
 
   return (
     <section
+      id="comments"
       className={cn('border-ink border-t-2 pt-8 dark:border-zinc-800', className)}
       aria-label="Comments"
     >

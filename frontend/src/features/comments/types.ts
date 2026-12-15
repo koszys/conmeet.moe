@@ -3,6 +3,7 @@ export interface CommentAuthor {
   username: string;
   display_name: string;
   avatar_url?: string | null;
+  role?: string;
 }
 
 export interface CommentItemData {
@@ -28,6 +29,13 @@ export interface CommentSettings {
 export interface CreateCommentInput {
   body: string;
   parent?: number | null;
+}
+
+export interface CommentThreadResponse {
+  target_type: CommentTargetType;
+  target_id: string;
+  back_url: string;
+  comment: CommentItemData;
 }
 
 export type CommentTargetType = 'meetup' | 'album' | 'artist';

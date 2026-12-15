@@ -227,6 +227,7 @@ REST_FRAMEWORK = {
         "user": "300/min",
         "contact": "5/hour",
         "convention_request": "5/hour",
+        "reports": "10/hour",
     },
 }
 SIMPLE_JWT = {
@@ -284,7 +285,7 @@ LOGGING = {
 UNFOLD = {
     "SITE_TITLE": "conmeet Admin",
     "SITE_HEADER": "conmeet",
-    "SITE_URL": "/",
+    "SITE_URL": FRONTEND_URL,
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": True,
     "COLORS": {
@@ -355,6 +356,13 @@ UNFOLD = {
                         "link": reverse_lazy("admin:accounts_contactmessage_changelist"),
                         "badge": "config.admin_dashboard.pending_contact_messages_badge",
                         "badge_variant": "info",
+                    },
+                    {
+                        "title": "User Reports",
+                        "icon": "flag",
+                        "link": reverse_lazy("admin:accounts_report_changelist"),
+                        "badge": "config.admin_dashboard.pending_reports_badge",
+                        "badge_variant": "danger",
                     },
                 ],
             },

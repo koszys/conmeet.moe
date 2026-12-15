@@ -31,9 +31,12 @@ import {
   EditButton,
   FormActions,
   FormField,
+  ImageLightbox,
+  SocialLinksField,
   StatusBanner,
   TextInput,
   UserAvatar,
+  type SocialLinks,
 } from '@/shared/components/ui';
 import { type OAuthProvider } from '@/shared/lib/api';
 import { parseDate } from '@/shared/lib/dates';
@@ -53,6 +56,7 @@ export function AccountSettingsContent() {
 
   const [username, setUsername] = useState(user?.username || '');
   const [displayName, setDisplayName] = useState(user?.display_name || '');
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>(user?.social_links || {});
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -65,8 +69,14 @@ export function AccountSettingsContent() {
     type: 'success' | 'error';
     text: string;
   } | null>(null);
+  const [socialMessage, setSocialMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
+  const [isSavingSocial, setIsSavingSocial] = useState(false);
   const [pendingProvider, setPendingProvider] = useState<OAuthProvider | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isAvatarExpanded, setIsAvatarExpanded] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Sync initial user data
@@ -74,6 +84,7 @@ export function AccountSettingsContent() {
     if (user) {
       setUsername(user.username);
       setDisplayName(user.display_name || '');
+      setSocialLinks(user.social_links || {});
     }
   }, [user]);
 
@@ -216,6 +227,34 @@ export function AccountSettingsContent() {
     return () => window.removeEventListener('pageshow', handlePageShow);
   }, []);
 
+  const savedSocial = user?.social_links ?? {};
+  const hasSocialChanges = Array.from(
+    new Set([...Object.keys(savedSocial), ...Object.keys(socialLinks)])
+  ).some(
+    (k) =>
+      (savedSocial[k as keyof SocialLinks] ?? '').trim() !==
+      (socialLinks[k as keyof SocialLinks] ?? '').trim()
+  );
+
+  async function handleSaveSocialLinks() {
+    setSocialMessage(null);
+    setIsSavingSocial(true);
+    try {
+      const formData = new FormData();
+      formData.append('social_links', JSON.stringify(socialLinks));
+      await updateMutation.mutateAsync(formData);
+      setSocialMessage({ type: 'success', text: 'Social links updated!' });
+    } catch (err: unknown) {
+      const parsed = await parseApiFieldErrors(err, 'Failed to update social links.');
+      setSocialMessage({
+        type: 'error',
+        text: parsed.social_links || parsed.non_field_errors || 'Failed to update social links.',
+      });
+    } finally {
+      setIsSavingSocial(false);
+    }
+  }
+
   async function handleLinkProvider(provider: OAuthProvider, mode: 'connect' | 'relink') {
     setProviderMessage(null);
     setPendingProvider(provider);
@@ -356,6 +395,20 @@ export function AccountSettingsContent() {
                       Change
                     </span>
                   </div>
+                </button>
+              ) : currentAvatarUrl ? (
+                <button
+                  type="button"
+                  onClick={() => setIsAvatarExpanded(true)}
+                  aria-label="Expand profile picture"
+                  className="shrink-0 cursor-zoom-in transition-transform hover:scale-[1.03]"
+                >
+                  <UserAvatar
+                    src={currentAvatarUrl}
+                    alt="Profile Avatar"
+                    size="xl"
+                    className="h-20 w-20 shadow-[3px_3px_0_var(--ink)] sm:h-24 sm:w-24"
+                  />
                 </button>
               ) : (
                 <UserAvatar
@@ -504,6 +557,42 @@ export function AccountSettingsContent() {
           </>
         )}
       </form>
+
+      {/* Social Links Section */}
+      <section className="border-ink mt-8 rounded-none border-2 border-dashed bg-white/70 p-6 backdrop-blur-sm md:p-8 dark:bg-[#373b3e]/70">
+        <div>
+          <h2 className="font-display text-sm font-bold tracking-widest uppercase">Social Links</h2>
+          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
+            Displayed on your public profile card when people click your name or avatar.
+          </p>
+        </div>
+
+        <StatusBanner
+          variant={socialMessage?.type ?? 'success'}
+          message={socialMessage?.text}
+          autoDismissMs={socialMessage?.type === 'success' ? 3000 : undefined}
+          onDismiss={() => setSocialMessage(null)}
+        />
+
+        <div className="mt-5">
+          <SocialLinksField value={socialLinks} onChange={setSocialLinks} />
+        </div>
+
+        {hasSocialChanges && (
+          <div className="border-ink mt-6 flex justify-end border-t-2 border-dashed pt-5">
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              onClick={handleSaveSocialLinks}
+              disabled={isSavingSocial}
+            >
+              <Check className="h-4 w-4 stroke-3" />
+              {isSavingSocial ? 'Saving…' : 'Save Links'}
+            </Button>
+          </div>
+        )}
+      </section>
 
       {/* Connected Accounts Section */}
       <section className="border-ink mt-8 rounded-none border-2 border-dashed bg-white/70 p-6 backdrop-blur-sm md:p-8 dark:bg-[#373b3e]/70">
@@ -672,6 +761,17 @@ export function AccountSettingsContent() {
         isPending={deleteAccountMutation.isPending}
         error={deleteError}
       />
+
+      {currentAvatarUrl && (
+        <ImageLightbox
+          isOpen={isAvatarExpanded}
+          onClose={() => setIsAvatarExpanded(false)}
+          src={currentAvatarUrl}
+          alt={user?.display_name || user?.username || 'Profile Avatar'}
+          title={user?.display_name || user?.username}
+          subtitle={user?.username ? `@${user.username}` : undefined}
+        />
+      )}
     </main>
   );
 }

@@ -104,9 +104,33 @@ class CustomSocialAccountAdapter(DefaultSocialAccountAdapter):
         )
 
     def pre_social_login(self, request: HttpRequest, sociallogin: SocialLogin) -> None:
+        existing_account_for_ban = (
+            SocialAccount.objects.filter(
+                provider=sociallogin.account.provider,
+                uid=sociallogin.account.uid,
+            )
+            .select_related("user")
+            .first()
+        )
+        login_user = (
+            existing_account_for_ban.user
+            if existing_account_for_ban
+            else getattr(sociallogin, "user", None)
+        )
+        if login_user and login_user.pk and login_user.is_currently_banned():
+            request.session.pop("pending_social_link", None)
+            raise ImmediateHttpResponse(
+                HttpResponseRedirect(f"{settings.FRONTEND_URL}/login?error=banned")
+            )
+
         link_data = request.session.pop("pending_social_link", None)
         if not link_data or link_data.get("provider") != sociallogin.account.provider:
             return
+        expected_nonce = link_data.get("nonce")
+        if expected_nonce:
+            state_next = (getattr(sociallogin, "state", None) or {}).get("next") or ""
+            if f"_link={expected_nonce}" not in state_next:
+                return
 
         target_user = User.objects.filter(id=link_data.get("user_id")).first()
         if not target_user:

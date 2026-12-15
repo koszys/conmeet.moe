@@ -105,7 +105,9 @@ function LoginContent() {
                 error
                   ? error === 'cancelled'
                     ? 'Sign-in was cancelled. You can try again below.'
-                    : 'Sign-in failed. Please try again.'
+                    : error === 'banned'
+                      ? 'Your account has been suspended or banned.'
+                      : 'Sign-in failed. Please try again.'
                   : null
               }
               className="mt-0"

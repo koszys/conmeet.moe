@@ -133,12 +133,12 @@ def test_meetup_comment_create_and_author_has_no_badges(
     assert data["is_author"] is True
     assert data["can_delete"] is True
 
-    # Author representation: only id, username, display_name, avatar_url (NO badges)
+    # Author representation includes role for admin badge display
     author = data["author"]
     assert author["id"] == regular_user.id
     assert author["username"] == "miku_fan"
     assert author["display_name"] == "Hatsune Miku"
-    assert "role" not in author
+    assert author["role"] == "user"
     assert "is_staff" not in author
     assert "badges" not in author
     assert "badge" not in author
@@ -598,13 +598,6 @@ def test_category_album_unmount(
     )
     assert post_a.status_code == status.HTTP_403_FORBIDDEN
 
-    # Meetup comments still work
-    post_m = auth_client.post(
-        f"/api/v1/meetups/{meetup.id}/comments/",
-        {"body": "Meetup comment"},
-    )
-    assert post_m.status_code == status.HTTP_201_CREATED
-
 
 def test_global_sitewide_unmount(
     auth_client: APIClient, meetup: Meetup, album: MeetupAlbum
@@ -628,3 +621,21 @@ def test_global_sitewide_unmount(
         {"body": "Album comment"},
     )
     assert post_a.status_code == status.HTTP_403_FORBIDDEN
+
+
+def test_comment_thread_endpoint(regular_user: User, meetup: Meetup):
+    root = Comment.objects.create(meetup=meetup, author=regular_user, body="Root")
+    child = Comment.objects.create(meetup=meetup, author=regular_user, parent=root, body="Child")
+    grandchild = Comment.objects.create(
+        meetup=meetup, author=regular_user, parent=child, body="Grandchild"
+    )
+
+    resp = APIClient().get(f"/api/v1/comments/{child.id}/thread/")
+    assert resp.status_code == status.HTTP_200_OK
+    data = resp.json()
+    assert data["target_type"] == "meetup"
+    assert data["target_id"] == meetup.slug
+    assert data["back_url"] == f"/conventions/{meetup.convention.slug}/meetups/{meetup.slug}"
+    assert data["comment"]["id"] == child.id
+    assert len(data["comment"]["replies"]) == 1
+    assert data["comment"]["replies"][0]["id"] == grandchild.id

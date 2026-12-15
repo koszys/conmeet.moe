@@ -1,7 +1,7 @@
 from datetime import timedelta
 from typing import Any
 
-from accounts.models import ContactMessage, LoginAttempt
+from accounts.models import ContactMessage, LoginAttempt, Report
 from conventions.models import ConventionRequest
 from django.http import HttpRequest
 from django.urls import reverse
@@ -26,6 +26,11 @@ def pending_contact_messages_badge(request: HttpRequest) -> str:
     return str(count) if count > 0 else ""
 
 
+def pending_reports_badge(request: HttpRequest) -> str:
+    count = Report.objects.filter(status=Report.STATUS_PENDING).count()
+    return str(count) if count > 0 else ""
+
+
 def failed_logins_24h_badge(request: HttpRequest) -> str:
     cutoff = timezone.now() - timedelta(hours=24)
     count = LoginAttempt.objects.filter(
@@ -42,6 +47,7 @@ def total_pending_requests_badge(request: HttpRequest) -> str:
             status=MeetupDeletionRequest.STATUS_PENDING
         ).count()
         + ContactMessage.objects.filter(status=ContactMessage.STATUS_PENDING).count()
+        + Report.objects.filter(status=Report.STATUS_PENDING).count()
     )
     return str(total) if total > 0 else ""
 

@@ -1,10 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { formatDistanceToNow } from 'date-fns';
 import { CornerDownRight, Trash2 } from 'lucide-react';
 import { useAuth } from '@/features/auth';
+import { UserProfileTrigger } from '@/features/profiles';
 import { CONBLOCK_SECONDARY, ConfirmDeleteModal } from '@/shared/components/ui';
 import { parseDate } from '@/shared/lib/dates';
 import { cn } from '@/shared/lib/utils';
@@ -13,7 +15,6 @@ import { CommentAvatar } from './CommentAvatar';
 import { ThreadStem } from './ThreadStem';
 import { ThreadBranch } from './ThreadBranch';
 import { CollapsedCommentCard } from './CollapsedCommentCard';
-import { DeepThreadModal } from './DeepThreadModal';
 import type { CommentItemData } from '../../types';
 
 export interface CommentItemProps {
@@ -23,7 +24,6 @@ export interface CommentItemProps {
   isReply?: boolean;
   depth?: number;
   className?: string;
-  isInModal?: boolean;
 }
 
 function countDescendants(item: CommentItemData): number {
@@ -40,7 +40,6 @@ export function CommentItem({
   onDelete,
   depth = 0,
   className,
-  isInModal = false,
 }: CommentItemProps) {
   const { user } = useAuth();
   const router = useRouter();
@@ -50,7 +49,6 @@ export function CommentItem({
   const [isReplying, setIsReplying] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-  const [isThreadModalOpen, setIsThreadModalOpen] = useState(false);
   const [isSubmittingReply, setIsSubmittingReply] = useState(false);
   const [isLineHovered, setIsLineHovered] = useState(false);
 
@@ -113,7 +111,7 @@ export function CommentItem({
   // ---------------------------------------------------------------------------
   // Collapsed / Condensed View (Reddit-style, disabled inside modal)
   // ---------------------------------------------------------------------------
-  if (!isInModal && isCollapsed) {
+  if (isCollapsed) {
     return (
       <CollapsedCommentCard
         depth={depth}
@@ -146,15 +144,25 @@ export function CommentItem({
       <div className="flex gap-2">
         {/* Left Rail */}
         <div className="flex w-7 shrink-0 flex-col items-center">
-          <CommentAvatar
-            avatarUrl={comment.author?.avatar_url}
+          <UserProfileTrigger
+            userId={comment.author?.id}
+            username={comment.author?.username}
             displayName={displayName}
-            avatarLetter={avatarLetter}
-            isDeleted={comment.is_deleted}
-          />
+            avatarUrl={comment.author?.avatar_url}
+            targetType="comment"
+            targetId={comment.id}
+            className="rounded-full"
+          >
+            <CommentAvatar
+              avatarUrl={comment.author?.avatar_url}
+              displayName={displayName}
+              avatarLetter={avatarLetter}
+              isDeleted={comment.is_deleted}
+            />
+          </UserProfileTrigger>
           {hasReplies && (
             <ThreadStem
-              isInteractive={!isInModal}
+              isInteractive
               isHovered={isLineHovered}
               onCollapse={handleCollapse}
               onHoverChange={setIsLineHovered}
@@ -167,16 +175,30 @@ export function CommentItem({
           {/* Author Header */}
           <div className="flex min-h-7 items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <span
-                className={cn(
-                  'font-display truncate text-xs font-bold tracking-wider uppercase',
-                  comment.is_deleted || isAuthorDeleted
-                    ? 'text-zinc-500 dark:text-zinc-300'
-                    : 'text-zinc-900 dark:text-zinc-100'
-                )}
+              <UserProfileTrigger
+                userId={comment.author?.id}
+                username={comment.author?.username}
+                displayName={displayName}
+                avatarUrl={comment.author?.avatar_url}
+                targetType="comment"
+                targetId={comment.id}
               >
-                {comment.is_deleted ? '[deleted]' : displayName}
-              </span>
+                <span
+                  className={cn(
+                    'max-w-[160px] truncate text-xs font-bold sm:max-w-none',
+                    comment.is_deleted || isAuthorDeleted
+                      ? 'text-zinc-500 dark:text-zinc-300'
+                      : 'hover:text-accent-pop text-zinc-900 dark:text-zinc-100'
+                  )}
+                >
+                  {comment.is_deleted ? '[deleted]' : displayName}
+                </span>
+              </UserProfileTrigger>
+              {!comment.is_deleted && comment.author?.role === 'admin' && (
+                <span className="border-ink bg-accent-pop font-display inline-block rounded-[2px] border px-1.5 py-0.5 text-[9px] leading-none tracking-wide text-white uppercase shadow-[1px_1px_0_var(--ink)]">
+                  Admin
+                </span>
+              )}
               {formattedTime && (
                 <span className="text-[10px] text-zinc-500 dark:text-zinc-300">
                   · {formattedTime}
@@ -256,12 +278,15 @@ export function CommentItem({
         </div>
       </div>
 
-      {/* Mobile "Continue (count)" Drill-Down Button for Deep Nesting */}
-      {!isInModal && depth >= 2 && hasReplies && (
+      {/* Mobile "Continue (count)" Drill-Down Link for Deep Nesting */}
+      {depth >= 2 && hasReplies && (
         <div className="mt-2 sm:hidden">
-          <button
-            type="button"
-            onClick={() => setIsThreadModalOpen(true)}
+          <Link
+            href={
+              pathname && !pathname.startsWith('/comments/')
+                ? `/comments/${comment.id}?back=${encodeURIComponent(pathname)}`
+                : `/comments/${comment.id}`
+            }
             className={cn(
               CONBLOCK_SECONDARY,
               'text-accent-pop hover:text-accent-pop/80 inline-flex h-6 items-center gap-1 px-2 text-[10px] font-bold tracking-wider uppercase'
@@ -269,18 +294,13 @@ export function CommentItem({
           >
             <CornerDownRight className="h-3 w-3" />
             <span>Continue ({totalDescendants})</span>
-          </button>
+          </Link>
         </div>
       )}
 
       {/* Nested Child Replies */}
       {hasReplies && (
-        <div
-          className={cn(
-            'mt-2.5 ml-[14px] space-y-2',
-            !isInModal && depth >= 2 && 'hidden sm:block'
-          )}
-        >
+        <div className={cn('mt-2.5 ml-[14px] space-y-2', depth >= 2 && 'hidden sm:block')}>
           {comment.replies!.map((reply, index) => {
             const isLast = index === comment.replies!.length - 1;
             return (
@@ -288,7 +308,7 @@ export function CommentItem({
                 <ThreadBranch
                   isLast={isLast}
                   index={index}
-                  isInteractive={!isInModal}
+                  isInteractive
                   isHovered={isLineHovered}
                   onCollapse={handleCollapse}
                   onHoverChange={setIsLineHovered}
@@ -298,7 +318,6 @@ export function CommentItem({
                   onReply={onReply}
                   onDelete={onDelete}
                   depth={depth + 1}
-                  isInModal={isInModal}
                   className="ml-2.5"
                 />
               </div>
@@ -320,33 +339,6 @@ export function CommentItem({
           confirmText="Delete Comment"
           confirmTextMobile="Delete"
           isPending={isDeleting}
-        />
-      )}
-
-      {/* Mobile Deep Thread Drill-Down Modal */}
-      {depth >= 2 && hasReplies && (
-        <DeepThreadModal
-          isOpen={isThreadModalOpen}
-          onClose={() => setIsThreadModalOpen(false)}
-          comment={comment}
-          displayName={displayName}
-          avatarLetter={avatarLetter}
-          formattedTime={formattedTime}
-          canReply={canReply}
-          depth={depth}
-          hasReplies={hasReplies}
-          onReply={onReply}
-          renderChildItem={(reply, childDepth) => (
-            <CommentItem
-              key={reply.id}
-              comment={reply}
-              onReply={onReply}
-              onDelete={onDelete}
-              depth={childDepth}
-              isInModal
-              className="ml-2.5"
-            />
-          )}
         />
       )}
     </div>

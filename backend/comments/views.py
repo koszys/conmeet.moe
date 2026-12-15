@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from meetups.models import MeetupAlbum
 from meetups.views import get_meetup_by_pk_or_slug
+from notifications.services import notify_comment_created
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -117,6 +118,7 @@ class MeetupCommentListCreateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         comment = serializer.save(author=request.user, meetup=meetup)
+        notify_comment_created(comment)
         output_serializer = CommentSerializer(
             comment,
             context={"request": request, "meetup": meetup, "replies_by_parent": {}},
@@ -160,7 +162,9 @@ class AlbumCommentListCreateView(APIView):
         return Response(serializer.data)
 
     def post(self, request, album_id):
-        album = get_object_or_404(MeetupAlbum.objects.select_related("meetup"), pk=album_id)
+        album = get_object_or_404(
+            MeetupAlbum.objects.select_related("meetup__convention"), pk=album_id
+        )
         if not request.user.is_staff and (album.unmount_album or album.meetup.unmount_albums):
             raise Http404
 
@@ -182,6 +186,7 @@ class AlbumCommentListCreateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         comment = serializer.save(author=request.user, album=album)
+        notify_comment_created(comment)
         output_serializer = CommentSerializer(
             comment,
             context={"request": request, "album": album, "replies_by_parent": {}},
@@ -256,6 +261,7 @@ class ArtistCommentListCreateView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         comment = serializer.save(author=request.user, artist=artist)
+        notify_comment_created(comment)
         output_serializer = CommentSerializer(
             comment,
             context={"request": request, "artist": artist, "replies_by_parent": {}},
@@ -284,3 +290,89 @@ class CommentDeleteView(APIView):
             comment.save(update_fields=["deleted_at", "updated_at"])
 
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class CommentThreadView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, pk: int):
+        comment = get_object_or_404(
+            Comment.objects.select_related(
+                "author",
+                "parent__author",
+                "meetup__convention",
+                "album__meetup__convention",
+                "artist__convention",
+            ),
+            pk=pk,
+        )
+
+        settings = CommentSetting.get_settings()
+        if not request.user.is_staff and settings.unmount_all_comment_sections:
+            raise Http404
+
+        context: dict = {"request": request}
+        if comment.meetup_id is not None:
+            meetup = comment.meetup
+            if not request.user.is_staff and (
+                meetup.unmount_comments or settings.unmount_all_meetup_comments
+            ):
+                raise Http404
+            target_type = "meetup"
+            target_id = meetup.slug or str(meetup.pk)
+            back_url = f"/conventions/{meetup.convention.slug}/meetups/{target_id}"
+            comments_qs = Comment.objects.filter(meetup=meetup)
+            context["meetup"] = meetup
+        elif comment.album_id is not None:
+            album = comment.album
+            meetup = album.meetup
+            if not request.user.is_staff and (
+                album.unmount_album
+                or meetup.unmount_albums
+                or album.unmount_comments
+                or settings.unmount_all_album_comments
+            ):
+                raise Http404
+            target_type = "album"
+            target_id = str(album.pk)
+            meetup_slug_or_id = meetup.slug or str(meetup.pk)
+            back_url = (
+                f"/conventions/{meetup.convention.slug}/meetups/{meetup_slug_or_id}/gallery/{album.pk}"
+            )
+            comments_qs = Comment.objects.filter(album=album)
+            context["album"] = album
+        elif comment.artist_id is not None:
+            artist = comment.artist
+            if not request.user.is_staff and (
+                artist.unmount_entry
+                or artist.convention.unmount_artist_alley
+                or ArtistAlleySetting.get_settings().unmount_all_artist_alley
+                or artist.unmount_comments
+                or settings.unmount_all_artist_comments
+            ):
+                raise Http404
+            target_type = "artist"
+            target_id = artist.slug or str(artist.pk)
+            back_url = f"/conventions/{artist.convention.slug}/artist-alley/{target_id}"
+            comments_qs = Comment.objects.filter(artist=artist)
+            context["artist"] = artist
+        else:
+            raise Http404
+
+        comments_qs = comments_qs.select_related("author", "parent__author").order_by(
+            "created_at", "id"
+        )
+        _, replies_by_parent = _build_comment_tree(comments_qs)
+        if comment.is_deleted and not _has_active_descendants(comment.id, replies_by_parent):
+            raise Http404
+
+        context["replies_by_parent"] = replies_by_parent
+        serializer = CommentSerializer(comment, context=context)
+        return Response(
+            {
+                "target_type": target_type,
+                "target_id": target_id,
+                "back_url": back_url,
+                "comment": serializer.data,
+            }
+        )

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono, Press_Start_2P } from 'next/font/google';
+import { getAppVersion } from '@/shared/lib/appVersion';
 import { Providers } from './_providers';
 import './globals.css';
 
@@ -56,6 +57,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   const isMaintenance = process.env.MAINTENANCE_MODE === 'true';
+  const appVersion = getAppVersion();
   const structuredData = [
     {
       '@context': 'https://schema.org',
@@ -90,7 +92,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         />
       </head>
       <body className="flex min-h-full flex-col">
-        <Providers isMaintenance={isMaintenance}>{children}</Providers>
+        <Providers isMaintenance={isMaintenance} appVersion={appVersion}>
+          {children}
+        </Providers>
       </body>
     </html>
   );

@@ -59,7 +59,7 @@ export function UserProfileModal({
             <UserAvatar src={avatarUrl} alt={displayName} className="h-14 w-14 shrink-0" />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display truncate text-base font-bold text-zinc-900 dark:text-zinc-50">
+                <h2 className="truncate text-base font-bold text-zinc-900 dark:text-zinc-50">
                   {displayName}
                 </h2>
                 {profile?.role === 'admin' && (

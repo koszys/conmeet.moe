@@ -200,3 +200,16 @@ def test_timed_ban_auto_expires(target_user: User):
     target_user.refresh_from_db()
     assert target_user.is_banned is False
     assert target_user.is_active is True
+
+
+def test_user_and_report_admin_changelists_render(
+    client, staff_user: User, reporter_user: User, target_user: User
+):
+    Report.objects.create(
+        reporter=reporter_user,
+        reported_user=target_user,
+        reason=Report.REASON_SPAM,
+    )
+    client.force_login(staff_user)
+    assert client.get("/admin/accounts/user/").status_code == 200
+    assert client.get("/admin/accounts/report/").status_code == 200

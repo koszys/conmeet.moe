@@ -285,7 +285,7 @@ LOGGING = {
 UNFOLD = {
     "SITE_TITLE": "conmeet Admin",
     "SITE_HEADER": "conmeet",
-    "SITE_URL": "/",
+    "SITE_URL": FRONTEND_URL,
     "SHOW_HISTORY": True,
     "SHOW_VIEW_ON_SITE": True,
     "COLORS": {

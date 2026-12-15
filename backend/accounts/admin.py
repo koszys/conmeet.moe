@@ -131,7 +131,8 @@ class UserAdmin(R2AdminMediaMixin, ModelAdmin, DjangoUserAdmin):
             )
         return format_html(
             '<span style="padding: 2px 8px; border-radius: 4px; font-weight: bold; '
-            'font-size: 11px; text-transform: uppercase; background-color: #bbf7d0; color: #166534;">Active</span>'
+            'font-size: 11px; text-transform: uppercase; background-color: #bbf7d0; color: #166534;">{}</span>',
+            "Active",
         )
 
     def save_model(self, request, obj: User, form, change) -> None:

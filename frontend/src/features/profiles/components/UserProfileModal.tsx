@@ -1,28 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { ExternalLink, Flag } from 'lucide-react';
+import { Flag } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { ReportModal, type ReportTargetType } from '@/features/reports';
-import { CloseButton, IconButton, Modal, UserAvatar } from '@/shared/components/ui';
-import type { SocialLinks } from '@/shared/types/social';
+import { CloseButton, IconButton, Modal, SocialBadges, UserAvatar } from '@/shared/components/ui';
 
 import { usePublicProfile } from '../api/queries';
-
-const SOCIAL_LABELS: Record<keyof SocialLinks, string> = {
-  instagram: 'Instagram',
-  twitter: 'X / Twitter',
-  tiktok: 'TikTok',
-  bluesky: 'Bluesky',
-  website: 'Website',
-  other: 'Link',
-};
-
-function normalizeUrl(raw: string): string {
-  const trimmed = raw.trim();
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
 
 export function UserProfileModal({
   isOpen,
@@ -54,9 +38,9 @@ export function UserProfileModal({
   const displayName =
     profile?.display_name || profile?.username || fallbackDisplayName || username || 'User';
   const avatarUrl = profile?.avatar_url || fallbackAvatarUrl || null;
-  const socialEntries = Object.entries(profile?.social_links ?? {}).filter(
-    ([, url]) => typeof url === 'string' && url.trim().length > 0
-  ) as [keyof SocialLinks, string][];
+  const hasSocialLinks = Object.values(profile?.social_links ?? {}).some(
+    (url) => typeof url === 'string' && url.trim().length > 0
+  );
 
   const canReport =
     Boolean(currentUser) && resolvedId !== undefined && currentUser?.id !== resolvedId;
@@ -107,21 +91,8 @@ export function UserProfileModal({
 
           {isLoading ? (
             <div className="h-8 animate-pulse bg-zinc-100 dark:bg-zinc-800" />
-          ) : socialEntries.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {socialEntries.map(([key, url]) => (
-                <a
-                  key={key}
-                  href={normalizeUrl(url)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="border-ink hover:text-accent-pop inline-flex items-center gap-1.5 border-2 bg-white px-2.5 py-1 text-xs font-bold text-zinc-800 transition-colors hover:bg-zinc-50 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-                >
-                  <span>{SOCIAL_LABELS[key] ?? key}</span>
-                  <ExternalLink className="h-3 w-3 opacity-70" />
-                </a>
-              ))}
-            </div>
+          ) : hasSocialLinks ? (
+            <SocialBadges links={profile?.social_links} />
           ) : (
             <p className="text-xs text-zinc-500 dark:text-zinc-400">No social links added yet.</p>
           )}

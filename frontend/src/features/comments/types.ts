@@ -3,6 +3,7 @@ export interface CommentAuthor {
   username: string;
   display_name: string;
   avatar_url?: string | null;
+  role?: string;
 }
 
 export interface CommentItemData {

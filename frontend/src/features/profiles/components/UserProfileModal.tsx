@@ -58,11 +58,18 @@ export function UserProfileModal({
           <div className="flex min-w-0 items-center gap-3.5">
             <UserAvatar src={avatarUrl} alt={displayName} className="h-14 w-14 shrink-0" />
             <div className="min-w-0">
-              <h2 className="font-display truncate text-base font-bold text-zinc-900 dark:text-zinc-50">
-                {displayName}
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="font-display truncate text-base font-bold text-zinc-900 dark:text-zinc-50">
+                  {displayName}
+                </h2>
+                {profile?.role === 'admin' && (
+                  <span className="border-ink bg-accent-pop font-display inline-block rounded-[2px] border-2 px-1.5 py-0.5 text-[10px] leading-none tracking-wide text-white uppercase shadow-[2px_2px_0_var(--ink)]">
+                    Admin
+                  </span>
+                )}
+              </div>
               {resolvedUsername && (
-                <p className="truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <p className="mt-0.5 truncate text-xs font-medium text-zinc-500 dark:text-zinc-400">
                   @{resolvedUsername}
                 </p>
               )}

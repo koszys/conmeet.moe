@@ -197,6 +197,11 @@ export function CommentItem({
                   {comment.is_deleted ? '[deleted]' : displayName}
                 </span>
               </UserProfileTrigger>
+              {!comment.is_deleted && comment.author?.role === 'admin' && (
+                <span className="border-ink bg-accent-pop font-display inline-block rounded-[2px] border px-1.5 py-0.5 text-[9px] leading-none tracking-wide text-white uppercase shadow-[1px_1px_0_var(--ink)]">
+                  Admin
+                </span>
+              )}
               {formattedTime && (
                 <span className="text-[10px] text-zinc-500 dark:text-zinc-300">
                   · {formattedTime}

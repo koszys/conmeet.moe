@@ -170,6 +170,7 @@ class PublicUserProfileSerializer(serializers.ModelSerializer):
             "display_name",
             "avatar_url",
             "social_links",
+            "role",
         ]
         read_only_fields = fields
 

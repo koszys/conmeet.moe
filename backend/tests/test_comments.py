@@ -133,12 +133,12 @@ def test_meetup_comment_create_and_author_has_no_badges(
     assert data["is_author"] is True
     assert data["can_delete"] is True
 
-    # Author representation: only id, username, display_name, avatar_url (NO badges)
+    # Author representation includes role for admin badge display
     author = data["author"]
     assert author["id"] == regular_user.id
     assert author["username"] == "miku_fan"
     assert author["display_name"] == "Hatsune Miku"
-    assert "role" not in author
+    assert author["role"] == "user"
     assert "is_staff" not in author
     assert "badges" not in author
     assert "badge" not in author

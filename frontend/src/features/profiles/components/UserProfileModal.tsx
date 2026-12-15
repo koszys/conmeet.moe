@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ExternalLink, Flag } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { ReportModal, type ReportTargetType } from '@/features/reports';
-import { IconButton, Modal, UserAvatar } from '@/shared/components/ui';
+import { CloseButton, IconButton, Modal, UserAvatar } from '@/shared/components/ui';
 import type { SocialLinks } from '@/shared/types/social';
 
 import { usePublicProfile } from '../api/queries';
@@ -70,7 +70,7 @@ export function UserProfileModal({
         ariaLabel={`${displayName} profile`}
         className="p-5"
       >
-        <div className="flex items-start justify-between gap-3 pr-10">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3.5">
             <UserAvatar src={avatarUrl} alt={displayName} className="h-14 w-14 shrink-0" />
             <div className="min-w-0">
@@ -85,16 +85,19 @@ export function UserProfileModal({
             </div>
           </div>
 
-          {canReport && (
-            <IconButton
-              onClick={() => setIsReportOpen(true)}
-              aria-label="Report user"
-              title="Report user"
-              className="h-8 w-8 shrink-0 text-zinc-600 hover:text-rose-600 dark:text-zinc-300 dark:hover:text-rose-400"
-            >
-              <Flag className="h-3.5 w-3.5" />
-            </IconButton>
-          )}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {canReport && (
+              <IconButton
+                onClick={() => setIsReportOpen(true)}
+                aria-label="Report user"
+                title="Report user"
+                className="h-8 w-8 text-zinc-600 hover:text-rose-600 dark:text-zinc-300 dark:hover:text-rose-400"
+              >
+                <Flag className="h-3.5 w-3.5" />
+              </IconButton>
+            )}
+            <CloseButton onClose={onClose} size="sm" />
+          </div>
         </div>
 
         <div className="mt-5 border-t-2 border-zinc-200 pt-4 dark:border-zinc-700">

@@ -69,19 +69,7 @@ export function UserProfileModal({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5">
-            {canReport && (
-              <IconButton
-                onClick={() => setIsReportOpen(true)}
-                aria-label="Report user"
-                title="Report user"
-                className="h-8 w-8 text-zinc-600 hover:text-rose-600 dark:text-zinc-300 dark:hover:text-rose-400"
-              >
-                <Flag className="h-3.5 w-3.5" />
-              </IconButton>
-            )}
-            <CloseButton onClose={onClose} size="sm" />
-          </div>
+          <CloseButton onClose={onClose} size="sm" className="shrink-0" />
         </div>
 
         <div className="mt-5 border-t-2 border-zinc-200 pt-4 dark:border-zinc-700">
@@ -97,6 +85,19 @@ export function UserProfileModal({
             <p className="text-xs text-zinc-500 dark:text-zinc-400">No social links added yet.</p>
           )}
         </div>
+
+        {canReport && (
+          <div className="mt-4 flex justify-end">
+            <IconButton
+              onClick={() => setIsReportOpen(true)}
+              aria-label="Report user"
+              title="Report user"
+              className="h-8 w-8 text-zinc-600 hover:text-rose-600 dark:text-zinc-300 dark:hover:text-rose-400"
+            >
+              <Flag className="h-3.5 w-3.5" />
+            </IconButton>
+          </div>
+        )}
       </Modal>
 
       <ReportModal

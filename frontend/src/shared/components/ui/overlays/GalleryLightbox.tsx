@@ -43,11 +43,17 @@ export function GalleryLightbox<T extends GalleryLightboxPhoto>({
   );
 
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
+  const [prevInitialIndex, setPrevInitialIndex] = useState(initialIndex);
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  if (initialIndex !== prevInitialIndex || (isOpen && !prevIsOpen)) {
+    setPrevInitialIndex(initialIndex);
+    setPrevIsOpen(isOpen);
     setCurrentIndex(initialIndex);
-  }, [initialIndex]);
+  } else if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
+  }
 
   const activePhoto = photos[currentIndex];
 

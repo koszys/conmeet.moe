@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Send } from 'lucide-react';
 import {
   Alert,
@@ -28,16 +28,18 @@ export function RequestDeleteMeetupModal({
   onClose,
   onSuccess,
 }: RequestDeleteMeetupModalProps) {
+  if (!isOpen) return null;
+  return <RequestDeleteMeetupDialog meetup={meetup} onClose={onClose} onSuccess={onSuccess} />;
+}
+
+function RequestDeleteMeetupDialog({
+  meetup,
+  onClose,
+  onSuccess,
+}: Omit<RequestDeleteMeetupModalProps, 'isOpen'>) {
   const requestMutation = useRequestMeetupDeletion();
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!isOpen) {
-      setReason('');
-      setError(null);
-    }
-  }, [isOpen]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -67,7 +69,7 @@ export function RequestDeleteMeetupModal({
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
       onClose={onClose}
       preventClose={requestMutation.isPending}
       maxWidth="md"

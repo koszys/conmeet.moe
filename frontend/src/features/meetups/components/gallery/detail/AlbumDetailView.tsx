@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Archive, CheckSquare, Clock, Download, Loader2 } from 'lucide-react';
@@ -78,13 +78,15 @@ export function AlbumDetailView({ conventionSlug, meetupId, albumId }: AlbumDeta
   // Delete modal state
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
-  useEffect(() => {
+  const [prevUser, setPrevUser] = useState(user);
+  if (prevUser !== user) {
+    setPrevUser(user);
     if (!user) {
       setIsEditing(false);
       setIsDeleteOpen(false);
       setIsSelectMode(false);
     }
-  }, [user]);
+  }
 
   // ZIP Download progress state
   const [downloadProgress, setDownloadProgress] = useState<DownloadProgress | null>(null);

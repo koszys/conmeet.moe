@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Camera, Clock, Images, Plus, Sparkles } from 'lucide-react';
@@ -75,17 +75,9 @@ export function MeetupGalleryView({ conventionSlug, meetupId }: MeetupGalleryVie
   const meetupHref = `/conventions/${conventionSlug}/meetups/${meetupSlugOrId}`;
   const uploadHref = `/conventions/${conventionSlug}/meetups/${meetupSlugOrId}/gallery/new`;
 
-  const {
-    ref: tabsRef,
-    maskStyle: tabsMaskStyle,
-    checkScroll: checkTabsScroll,
-  } = useHorizontalScrollAffordance({
+  const { ref: tabsRef, maskStyle: tabsMaskStyle } = useHorizontalScrollAffordance({
     fadeWidth: 28,
   });
-
-  useEffect(() => {
-    checkTabsScroll();
-  }, [albums, activeSort, checkTabsScroll]);
 
   if (isMeetupLoading || (isAlbumsLoading && !albums)) {
     return (

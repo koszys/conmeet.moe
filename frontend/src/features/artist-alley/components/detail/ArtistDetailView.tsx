@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { BookmarkPlus, Clock, MapPin } from 'lucide-react';
@@ -140,12 +140,14 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [infographicLightboxIndex, setInfographicLightboxIndex] = useState<number | null>(null);
 
-  useEffect(() => {
+  const [prevUser, setPrevUser] = useState(user);
+  if (prevUser !== user) {
+    setPrevUser(user);
     if (!user) {
       setIsEditing(false);
       setIsDeleteOpen(false);
     }
-  }, [user]);
+  }
 
   const alleyHref = `/conventions/${conventionSlug}/artist-alley`;
   const isUnmounted = Boolean(artist?.unmount_entry) || Boolean(settings?.unmount_all_artist_alley);

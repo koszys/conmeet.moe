@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BookmarkPlus, Check } from 'lucide-react';
 import { Alert, Button, FormActions, FormField, Modal, TextInput } from '@/shared/components/ui';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
@@ -13,18 +13,27 @@ export interface SaveTemplateModalProps {
 }
 
 export function SaveTemplateModal({ artist, isOpen, onClose }: SaveTemplateModalProps) {
+  if (!isOpen) return null;
+  return (
+    <SaveTemplateModalContent
+      key={`${artist.id}-${artist.name}`}
+      artist={artist}
+      onClose={onClose}
+    />
+  );
+}
+
+function SaveTemplateModalContent({
+  artist,
+  onClose,
+}: {
+  artist: { id: number; name: string };
+  onClose: () => void;
+}) {
   const saveMutation = useSaveEntryAsTemplate(artist.id);
   const [templateName, setTemplateName] = useState(artist.name.slice(0, 40));
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-
-  useEffect(() => {
-    if (isOpen) {
-      setTemplateName(artist.name.slice(0, 40));
-      setError(null);
-      setSaved(false);
-    }
-  }, [isOpen, artist.name]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,7 +57,7 @@ export function SaveTemplateModal({ artist, isOpen, onClose }: SaveTemplateModal
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} maxWidth="md" ariaLabel="Save as Template">
+    <Modal isOpen onClose={onClose} maxWidth="md" ariaLabel="Save as Template">
       <div className="space-y-4 p-5 sm:p-6">
         <div className="flex items-center gap-2 border-b border-zinc-200 pb-3 dark:border-zinc-800">
           <BookmarkPlus className="text-accent dark:text-accent-soft h-5 w-5" />

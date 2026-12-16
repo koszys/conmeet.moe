@@ -4,7 +4,14 @@ import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { ReportModal, type ReportTargetType } from '@/features/reports';
-import { CloseButton, IconButton, Modal, SocialBadges, UserAvatar } from '@/shared/components/ui';
+import {
+  CloseButton,
+  ExpandableImage,
+  IconButton,
+  Modal,
+  SocialBadges,
+  UserAvatar,
+} from '@/shared/components/ui';
 
 import { usePublicProfile } from '../api/queries';
 
@@ -56,7 +63,17 @@ export function UserProfileModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3.5">
-            <UserAvatar src={avatarUrl} alt={displayName} className="h-14 w-14 shrink-0" />
+            <ExpandableImage
+              src={avatarUrl ?? ''}
+              alt={displayName}
+              ariaLabel={`Expand ${displayName} profile photo`}
+              lightboxTitle={displayName}
+              lightboxSubtitle={resolvedUsername ? `@${resolvedUsername}` : undefined}
+              disabled={!avatarUrl}
+              className="shrink-0 rounded-full"
+            >
+              <UserAvatar src={avatarUrl} alt={displayName} className="h-14 w-14 shrink-0" />
+            </ExpandableImage>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="truncate text-base font-bold text-zinc-900 dark:text-zinc-50">

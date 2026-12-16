@@ -7,6 +7,7 @@ import {
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,22 +29,35 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const COLLISION_NOTICE_EVENT = 'conmeet-collision-notice-change';
+
+function subscribeCollisionNotice(callback: () => void): () => void {
+  window.addEventListener(COLLISION_NOTICE_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(COLLISION_NOTICE_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function getCollisionNoticeSnapshot(): boolean {
+  try {
+    return sessionStorage.getItem('username_collision_notice') === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [user, setUser] = useState<MeUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [usernameCollisionNotice, setUsernameCollisionNotice] = useState(false);
+  const usernameCollisionNotice = useSyncExternalStore(
+    subscribeCollisionNotice,
+    getCollisionNoticeSnapshot,
+    () => false
+  );
   const prevUserRef = useRef<MeUser | null>(null);
-
-  useEffect(() => {
-    try {
-      if (sessionStorage.getItem('username_collision_notice') === 'true') {
-        setUsernameCollisionNotice(true);
-      }
-    } catch {
-      // Ignore
-    }
-  }, []);
 
   const dismissUsernameCollisionNotice = useCallback(() => {
     try {
@@ -51,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore
     }
-    setUsernameCollisionNotice(false);
+    window.dispatchEvent(new Event(COLLISION_NOTICE_EVENT));
   }, []);
 
   const updateUser = useCallback((updated: MeUser) => {
@@ -157,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore
     }
-    setUsernameCollisionNotice(false);
+    window.dispatchEvent(new Event(COLLISION_NOTICE_EVENT));
     prevUserRef.current = null;
     setUser(null);
     queryClient.clear();

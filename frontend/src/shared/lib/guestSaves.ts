@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 export const GUEST_SAVES_STORAGE_KEY = 'conmeet_guest_saves';
 export const MAX_GUEST_SAVES_PER_TYPE = 250;
@@ -26,6 +26,8 @@ const EMPTY_GUEST_SAVES: GuestSaves = {
 
 // In-memory fallback if localStorage is disabled or throws QuotaExceededError
 let inMemorySaves: GuestSaves = { ...EMPTY_GUEST_SAVES };
+let cachedStorageRaw: string | null = null;
+let cachedSnapshot: GuestSaves = inMemorySaves;
 
 function sanitizeIds(raw: unknown): number[] {
   if (!Array.isArray(raw)) return [];
@@ -69,14 +71,18 @@ export function saveGuestSaves(saves: GuestSaves): boolean {
     claimed_freebies: sanitizeIds(saves.claimed_freebies),
   };
   inMemorySaves = sanitized;
+  cachedSnapshot = sanitized;
 
   let success = false;
   if (typeof window !== 'undefined') {
+    const serialized = JSON.stringify(sanitized);
     try {
-      window.localStorage.setItem(GUEST_SAVES_STORAGE_KEY, JSON.stringify(sanitized));
+      window.localStorage.setItem(GUEST_SAVES_STORAGE_KEY, serialized);
+      cachedStorageRaw = serialized;
       success = true;
     } catch {
       // In-memory fallback handles QuotaExceededError or disabled localStorage
+      cachedStorageRaw = null;
       success = false;
     }
     window.dispatchEvent(
@@ -153,6 +159,8 @@ export function toggleGuestClaim(freebieId: number): boolean {
 
 export function clearGuestSaves(): void {
   inMemorySaves = { ...EMPTY_GUEST_SAVES };
+  cachedStorageRaw = null;
+  cachedSnapshot = inMemorySaves;
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.removeItem(GUEST_SAVES_STORAGE_KEY);
@@ -165,22 +173,52 @@ export function clearGuestSaves(): void {
   }
 }
 
-export function useGuestSaves() {
-  const [guestSaves, setGuestSaves] = useState<GuestSaves>(() => getGuestSaves());
-
-  useEffect(() => {
-    function handleChange() {
-      setGuestSaves(getGuestSaves());
+function getGuestSavesSnapshot(): GuestSaves {
+  if (typeof window === 'undefined') {
+    return EMPTY_GUEST_SAVES;
+  }
+  try {
+    const raw = window.localStorage.getItem(GUEST_SAVES_STORAGE_KEY);
+    if (!raw) {
+      cachedStorageRaw = null;
+      cachedSnapshot = inMemorySaves;
+      return cachedSnapshot;
     }
-
-    window.addEventListener(GUEST_SAVES_CHANGE_EVENT, handleChange);
-    window.addEventListener('storage', handleChange);
-
-    return () => {
-      window.removeEventListener(GUEST_SAVES_CHANGE_EVENT, handleChange);
-      window.removeEventListener('storage', handleChange);
+    if (raw === cachedStorageRaw) {
+      return cachedSnapshot;
+    }
+    const parsed = JSON.parse(raw);
+    const sanitized: GuestSaves = {
+      meetups: sanitizeIds(parsed?.meetups),
+      freebies: sanitizeIds(parsed?.freebies),
+      albums: sanitizeIds(parsed?.albums),
+      artists: sanitizeIds(parsed?.artists),
+      claimed_freebies: sanitizeIds(parsed?.claimed_freebies),
     };
-  }, []);
+    inMemorySaves = sanitized;
+    cachedStorageRaw = raw;
+    cachedSnapshot = sanitized;
+    return sanitized;
+  } catch {
+    return cachedSnapshot;
+  }
+}
+
+function subscribeGuestSaves(callback: () => void): () => void {
+  window.addEventListener(GUEST_SAVES_CHANGE_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(GUEST_SAVES_CHANGE_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+export function useGuestSaves() {
+  const guestSaves = useSyncExternalStore(
+    subscribeGuestSaves,
+    getGuestSavesSnapshot,
+    () => EMPTY_GUEST_SAVES
+  );
 
   const checkIsSaved = useCallback(
     (type: GuestSaveType, id: number) => {

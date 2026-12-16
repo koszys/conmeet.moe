@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { Calendar, Clock, HeartHandshake, MapPin, Sparkles } from 'lucide-react';
@@ -99,15 +99,7 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
     setSelectedDate(conventionDays[0].dateStr);
   }
 
-  const {
-    ref: daysRef,
-    maskStyle: daysMaskStyle,
-    checkScroll: checkDaysScroll,
-  } = useHorizontalScrollAffordance();
-
-  useEffect(() => {
-    checkDaysScroll();
-  }, [conventionDays, checkDaysScroll]);
+  const { ref: daysRef, maskStyle: daysMaskStyle } = useHorizontalScrollAffordance();
 
   const handleStartTimeChange = (newStartTime: string) => {
     setStartTime(newStartTime);

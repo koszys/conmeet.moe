@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Send } from 'lucide-react';
 import { useAuth } from '@/features/auth';
@@ -32,9 +32,9 @@ const MAX_MESSAGE_LENGTH = 2000;
 export function ContactForm() {
   const { user } = useAuth();
 
-  const [name, setName] = useState('');
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const name = nameDraft ?? (user ? user.display_name || user.username : '');
   const [email, setEmail] = useState('');
-  const [discordHandle, setDiscordHandle] = useState('');
   const [topic, setTopic] = useState<ContactTopic>('general');
   const [message, setMessage] = useState('');
   const [website, setWebsite] = useState('');
@@ -43,19 +43,12 @@ export function ContactForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      setName((prev) => prev || user.display_name || user.username);
-    }
-  }, [user]);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrors({});
 
     const nextErrors: Record<string, string> = {};
     const trimmedEmail = email.trim();
-    const trimmedDiscord = discordHandle.trim();
 
     if (!name.trim()) {
       nextErrors.name = 'Name is required.';
@@ -63,9 +56,8 @@ export function ContactForm() {
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       nextErrors.email = 'Please enter a valid email address.';
     }
-    if (!trimmedEmail && !trimmedDiscord && !user?.email) {
-      nextErrors.non_field_errors =
-        'Please provide an email address or Discord handle so we can reply.';
+    if (!trimmedEmail && !user?.email) {
+      nextErrors.email = 'Please provide an email address so we can reply.';
     }
     if (!message.trim()) {
       nextErrors.message = 'Please enter a message.';
@@ -84,7 +76,6 @@ export function ContactForm() {
         json: {
           name: name.trim(),
           email: email.trim(),
-          discord_handle: discordHandle.trim(),
           topic,
           message: message.trim(),
           website,
@@ -177,61 +168,38 @@ export function ContactForm() {
               placeholder="Your name or handle"
               value={name}
               onChange={(e) => {
-                setName(e.target.value);
+                setNameDraft(e.target.value);
                 if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
               }}
-              onClear={() => setName('')}
+              onClear={() => setNameDraft('')}
               maxLength={80}
               error={Boolean(errors.name)}
             />
           </FormField>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField
-              label={user?.email ? 'Email (Optional)' : 'Email'}
-              htmlFor="contact-email"
-              error={errors.email}
-              hint={
-                user?.email
-                  ? 'Leave blank to use your account email, or enter a different one.'
-                  : 'Provide an email or Discord handle.'
-              }
-            >
-              <TextInput
-                id="contact-email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
-                }}
-                onClear={() => setEmail('')}
-                error={Boolean(errors.email)}
-              />
-            </FormField>
-
-            <FormField
-              label="Discord Handle (Optional)"
-              htmlFor="contact-discord"
-              error={errors.discord_handle}
-            >
-              <TextInput
-                id="contact-discord"
-                placeholder="username"
-                value={discordHandle}
-                onChange={(e) => {
-                  setDiscordHandle(e.target.value);
-                  if (errors.discord_handle) {
-                    setErrors((prev) => ({ ...prev, discord_handle: '' }));
-                  }
-                }}
-                onClear={() => setDiscordHandle('')}
-                maxLength={40}
-                error={Boolean(errors.discord_handle)}
-              />
-            </FormField>
-          </div>
+          <FormField
+            label={user?.email ? 'Email (Optional)' : 'Email'}
+            htmlFor="contact-email"
+            error={errors.email}
+            hint={
+              user?.email
+                ? 'Leave blank to use your account email, or enter a different one.'
+                : 'Required so we can reply.'
+            }
+          >
+            <TextInput
+              id="contact-email"
+              type="email"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+              }}
+              onClear={() => setEmail('')}
+              error={Boolean(errors.email)}
+            />
+          </FormField>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AlertTriangle, Loader2, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
 import { CONBLOCK, CONBLOCK_SECONDARY } from '../actions/Button';
@@ -39,13 +39,15 @@ export function ConfirmDeleteModal({
   const [internalError, setInternalError] = useState<string | null>(null);
   const [internalPending, setInternalPending] = useState(false);
   const [confirmationInput, setConfirmationInput] = useState('');
+  const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
 
-  useEffect(() => {
+  if (isOpen !== prevIsOpen) {
+    setPrevIsOpen(isOpen);
     if (!isOpen) {
       setConfirmationInput('');
       setInternalError(null);
     }
-  }, [isOpen]);
+  }
 
   const pending = isPending || internalPending;
   const displayError = controlledError !== undefined ? controlledError : internalError;

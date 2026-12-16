@@ -31,13 +31,6 @@ export function useHorizontalScrollAffordance({
   (refCallback as unknown as { current: HTMLDivElement | null }).current =
     node || (externalRef && typeof externalRef !== 'function' ? externalRef.current : null);
 
-  // Sync if externalRef.current was set directly
-  useEffect(() => {
-    if (externalRef && typeof externalRef !== 'function' && externalRef.current !== node) {
-      setNode(externalRef.current);
-    }
-  });
-
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 

@@ -136,7 +136,9 @@ export function useFreebieBoardState(conventionSlug: string): FreebieBoardState 
     };
   }, []);
 
-  useEffect(() => {
+  const [prevUser, setPrevUser] = useState(user);
+  if (prevUser !== user) {
+    setPrevUser(user);
     if (!user) {
       if (activeTab === 'uploaded') {
         setActiveTab('all');
@@ -144,7 +146,7 @@ export function useFreebieBoardState(conventionSlug: string): FreebieBoardState 
       setEditingFreebie(null);
       setDeletingFreebie(null);
     }
-  }, [user, activeTab]);
+  }
 
   const isFiltered = Boolean(debouncedSearch.trim() || selectedVendor !== undefined);
 

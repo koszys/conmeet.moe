@@ -54,14 +54,25 @@ export function AccountSettingsContent() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const usernameInputRef = useRef<HTMLInputElement>(null);
 
-  const [username, setUsername] = useState(user?.username || '');
-  const [displayName, setDisplayName] = useState(user?.display_name || '');
-  const [socialLinks, setSocialLinks] = useState<SocialLinks>(user?.social_links || {});
+  const [draftUsername, setDraftUsername] = useState<string | null>(null);
+  const [draftDisplayName, setDraftDisplayName] = useState<string | null>(null);
+  const [draftSocialLinks, setDraftSocialLinks] = useState<SocialLinks | null>(null);
+  const username = draftUsername ?? user?.username ?? '';
+  const displayName = draftDisplayName ?? user?.display_name ?? '';
+  const socialLinks = draftSocialLinks ?? user?.social_links ?? {};
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
-  const [isEditing, setIsEditing] = useState(false);
-  const [isCollisionNotice, setIsCollisionNotice] = useState(false);
+  const [isEditing, setIsEditing] = useState(usernameCollisionNotice);
+  const [isCollisionFromUrl, setIsCollisionFromUrl] = useState(false);
+  const [prevCollisionNotice, setPrevCollisionNotice] = useState(usernameCollisionNotice);
+  if (usernameCollisionNotice !== prevCollisionNotice) {
+    setPrevCollisionNotice(usernameCollisionNotice);
+    if (usernameCollisionNotice) {
+      setIsEditing(true);
+    }
+  }
+  const isCollisionNotice = isCollisionFromUrl || usernameCollisionNotice;
   const [fileError, setFileError] = useState<string | null>(null);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -79,20 +90,11 @@ export function AccountSettingsContent() {
   const [isAvatarExpanded, setIsAvatarExpanded] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // Sync initial user data
-  useEffect(() => {
-    if (user) {
-      setUsername(user.username);
-      setDisplayName(user.display_name || '');
-      setSocialLinks(user.social_links || {});
-    }
-  }, [user]);
-
-  // Check URL param or context for username collision warning or OAuth link results
+  // Check URL params on mount for username collision warning or OAuth link results
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get('username_collision') === '1' || usernameCollisionNotice) {
-      setIsCollisionNotice(true);
+    if (params.get('username_collision') === '1') {
+      setIsCollisionFromUrl(true);
       setIsEditing(true);
       setTimeout(() => usernameInputRef.current?.focus(), 0);
     }
@@ -130,7 +132,7 @@ export function AccountSettingsContent() {
         `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}`
       );
     }
-  }, [usernameCollisionNotice, refreshUser]);
+  }, [refreshUser]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -185,12 +187,14 @@ export function AccountSettingsContent() {
       await updateMutation.mutateAsync(formData);
       setSuccessMessage('Account profile updated successfully!');
       setIsEditing(false);
+      setDraftUsername(null);
+      setDraftDisplayName(null);
       setSelectedFile(null);
       if (previewUrl) {
         URL.revokeObjectURL(previewUrl);
         setPreviewUrl(null);
       }
-      setIsCollisionNotice(false);
+      setIsCollisionFromUrl(false);
       dismissUsernameCollisionNotice();
 
       // Clean up URL parameter if present
@@ -203,10 +207,8 @@ export function AccountSettingsContent() {
   }
 
   function handleCancelEdit() {
-    if (user) {
-      setUsername(user.username);
-      setDisplayName(user.display_name || '');
-    }
+    setDraftUsername(null);
+    setDraftDisplayName(null);
     setSelectedFile(null);
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
@@ -243,6 +245,7 @@ export function AccountSettingsContent() {
       const formData = new FormData();
       formData.append('social_links', JSON.stringify(socialLinks));
       await updateMutation.mutateAsync(formData);
+      setDraftSocialLinks(null);
       setSocialMessage({ type: 'success', text: 'Social links updated!' });
     } catch (err: unknown) {
       const parsed = await parseApiFieldErrors(err, 'Failed to update social links.');
@@ -494,7 +497,7 @@ export function AccountSettingsContent() {
                   id="username"
                   value={username}
                   onChange={(e) => {
-                    setUsername(e.target.value);
+                    setDraftUsername(e.target.value);
                     if (formErrors.username) {
                       setFormErrors((prev) => {
                         const next = { ...prev };
@@ -524,7 +527,7 @@ export function AccountSettingsContent() {
                   id="display_name"
                   value={displayName}
                   onChange={(e) => {
-                    setDisplayName(e.target.value);
+                    setDraftDisplayName(e.target.value);
                     if (formErrors.display_name) {
                       setFormErrors((prev) => {
                         const next = { ...prev };
@@ -575,7 +578,7 @@ export function AccountSettingsContent() {
         />
 
         <div className="mt-5">
-          <SocialLinksField value={socialLinks} onChange={setSocialLinks} />
+          <SocialLinksField value={socialLinks} onChange={setDraftSocialLinks} />
         </div>
 
         {hasSocialChanges && (

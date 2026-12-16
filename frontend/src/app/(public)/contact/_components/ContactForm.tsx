@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Send } from 'lucide-react';
 import { useAuth } from '@/features/auth';
@@ -32,7 +32,8 @@ const MAX_MESSAGE_LENGTH = 2000;
 export function ContactForm() {
   const { user } = useAuth();
 
-  const [name, setName] = useState('');
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const name = nameDraft ?? (user ? user.display_name || user.username : '');
   const [email, setEmail] = useState('');
   const [discordHandle, setDiscordHandle] = useState('');
   const [topic, setTopic] = useState<ContactTopic>('general');
@@ -42,12 +43,6 @@ export function ContactForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-
-  useEffect(() => {
-    if (user) {
-      setName((prev) => prev || user.display_name || user.username);
-    }
-  }, [user]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -177,10 +172,10 @@ export function ContactForm() {
               placeholder="Your name or handle"
               value={name}
               onChange={(e) => {
-                setName(e.target.value);
+                setNameDraft(e.target.value);
                 if (errors.name) setErrors((prev) => ({ ...prev, name: '' }));
               }}
-              onClear={() => setName('')}
+              onClear={() => setNameDraft('')}
               maxLength={80}
               error={Boolean(errors.name)}
             />

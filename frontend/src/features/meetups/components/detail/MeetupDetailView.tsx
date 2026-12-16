@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -74,13 +74,15 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isRequestDeleteOpen, setIsRequestDeleteOpen] = useState(false);
 
-  useEffect(() => {
+  const [prevUser, setPrevUser] = useState(user);
+  if (prevUser !== user) {
+    setPrevUser(user);
     if (!user) {
       setIsEditing(false);
       setIsDeleteOpen(false);
       setIsRequestDeleteOpen(false);
     }
-  }, [user]);
+  }
 
   const meetupSlugOrId = meetup?.slug || meetupId;
   const galleryHref = `/conventions/${conventionSlug}/meetups/${meetupSlugOrId}/gallery`;

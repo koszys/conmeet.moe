@@ -284,6 +284,7 @@ export function FreebieForm({ conventionSlug, conventionName }: FreebieFormProps
           pinType="freebie"
           value={mapPin}
           onChange={setMapPin}
+          matchQuery={[watchedItems[0]?.location, watch('vendor_name')]}
         />
 
         {/* Submit Actions */}

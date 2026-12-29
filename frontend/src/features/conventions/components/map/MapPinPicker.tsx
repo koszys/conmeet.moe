@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPin, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
@@ -42,7 +42,7 @@ export function MapPinPicker({
   pinType: Exclude<ConventionMapPinType, 'landmark'>;
   value: MapPinDraft | null;
   onChange: (next: MapPinDraft | null) => void;
-  matchQuery?: string;
+  matchQuery?: string | Array<string | undefined | null>;
   className?: string;
 }) {
   const { data: convention } = useConvention(conventionSlug);
@@ -62,18 +62,34 @@ export function MapPinPicker({
     setTranslate({ x: 0, y: 0 });
   }, []);
 
+  const queryCandidates = (Array.isArray(matchQuery) ? matchQuery : [matchQuery])
+    .map((q) => q?.trim().toLowerCase() ?? '')
+    .filter((q) => q.length >= 2);
+  const normalizedQuery = queryCandidates.join('|');
+  const suggestedPin =
+    maps.length > 0 && queryCandidates.length > 0
+      ? (maps
+          .flatMap((m) => (m.pins ?? []).map((pin) => ({ map: m, pin })))
+          .find(({ pin }) => queryCandidates.includes(pin.label.trim().toLowerCase())) ?? null)
+      : null;
+
+  const lastAutoMatchedRef = useRef<string>('');
+  useEffect(() => {
+    if (!suggestedPin || value) return;
+    const matchKey = `${suggestedPin.map.id}:${suggestedPin.pin.id}:${normalizedQuery}`;
+    if (lastAutoMatchedRef.current === matchKey) return;
+    lastAutoMatchedRef.current = matchKey;
+    onChange({
+      map_id: suggestedPin.map.id,
+      x_percent: suggestedPin.pin.x_percent,
+      y_percent: suggestedPin.pin.y_percent,
+    });
+  }, [suggestedPin, value, normalizedQuery, onChange]);
+
   if (maps.length === 0) return null;
 
   const resolvedMapId = activeMapId ?? value?.map_id ?? maps[0].id;
   const activeMap = maps.find((m) => m.id === resolvedMapId) ?? maps[0];
-
-  const normalizedQuery = matchQuery?.trim().toLowerCase() ?? '';
-  const suggestedPin =
-    !value && normalizedQuery.length >= 2
-      ? (maps
-          .flatMap((m) => (m.pins ?? []).map((pin) => ({ map: m, pin })))
-          .find(({ pin }) => pin.label.trim().toLowerCase() === normalizedQuery) ?? null)
-      : null;
 
   const handleSelectMap = (mapId: number) => {
     setActiveMapId(mapId);

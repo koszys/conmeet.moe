@@ -1,10 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { format } from 'date-fns';
 import {
   ArrowRight,
+  Calendar,
   ExternalLink,
   Eye,
   EyeOff,
@@ -15,8 +17,10 @@ import {
   Plus,
   RotateCcw,
 } from 'lucide-react';
+import { useMeetups } from '@/features/meetups';
 import { MikuLoader } from '@/shared/components/miku';
 import { CloseButton, CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
+import { parseDate } from '@/shared/lib/dates';
 import { cn } from '@/shared/lib/utils';
 
 import type { ConventionMapPin, ConventionMapPinType } from '../../types';
@@ -112,9 +116,50 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
   const [selectedClusterPins, setSelectedClusterPins] = useState<ConventionMapPin[] | null>(null);
   const [clusterSearch, setClusterSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | ConventionMapPinType>('all');
+  const [selectedDay, setSelectedDay] = useState<string | undefined>(undefined);
   const [showPins, setShowPins] = useState(true);
-  const filteredPins =
-    activeFilter === 'all' ? pins : pins.filter((p) => p.pin_type === activeFilter);
+  const { data: meetupsData } = useMeetups({ conventionSlug: slug, page_size: 100 });
+
+  const conventionDays = useMemo(() => {
+    if (!convention?.starts_at || !convention?.ends_at) return [];
+    try {
+      const start = parseDate(convention.starts_at);
+      const end = parseDate(convention.ends_at);
+      const days: { dateStr: string; label: string }[] = [];
+      const current = new Date(start);
+      let count = 0;
+      while (current <= end && count < 14) {
+        days.push({
+          dateStr: format(current, 'yyyy-MM-dd'),
+          label: format(current, 'EEE, MMM d'),
+        });
+        current.setDate(current.getDate() + 1);
+        count++;
+      }
+      return days;
+    } catch {
+      return [];
+    }
+  }, [convention?.starts_at, convention?.ends_at]);
+
+  const meetupIdsForDay = useMemo(() => {
+    if (!selectedDay || !meetupsData?.results) return null;
+    const ids = new Set<number>();
+    for (const m of meetupsData.results) {
+      if (m.starts_at && format(new Date(m.starts_at), 'yyyy-MM-dd') === selectedDay) {
+        ids.add(m.id);
+      }
+    }
+    return ids;
+  }, [selectedDay, meetupsData?.results]);
+
+  const filteredPins = pins.filter((p) => {
+    if (activeFilter !== 'all' && p.pin_type !== activeFilter) return false;
+    if (selectedDay && p.pin_type === 'meetup' && meetupIdsForDay) {
+      return p.target_id !== null && meetupIdsForDay.has(p.target_id);
+    }
+    return true;
+  });
   const clusters = showPins ? clusterPins(filteredPins, scale) : [];
   const selectedPin = showPins ? (pins.find((p) => p.id === selectedPinId) ?? null) : null;
 
@@ -343,6 +388,49 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                 })}
             </div>
           )}
+
+          {showPins &&
+            activeFilter === 'meetup' &&
+            conventionDays.length > 0 &&
+            pins.some((p) => p.pin_type === 'meetup') && (
+              <div
+                className="flex flex-wrap items-center gap-1.5"
+                aria-label="Filter meetups by day"
+              >
+                <span className="font-display inline-flex items-center gap-1 text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
+                  <Calendar className="h-3.5 w-3.5" />
+                  Day:
+                </span>
+                <button
+                  type="button"
+                  aria-pressed={!selectedDay}
+                  onClick={() => setSelectedDay(undefined)}
+                  className={cn(
+                    !selectedDay ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
+                    'cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                  )}
+                >
+                  All Days
+                </button>
+                {conventionDays.map((day) => {
+                  const isActive = selectedDay === day.dateStr;
+                  return (
+                    <button
+                      key={day.dateStr}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => setSelectedDay(day.dateStr)}
+                      className={cn(
+                        isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
+                        'cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                      )}
+                    >
+                      {day.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
           {activeMap && (
             <section className="space-y-2.5">

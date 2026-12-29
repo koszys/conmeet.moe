@@ -20,8 +20,15 @@ import {
 import { api } from '@/shared/lib/api';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { cn } from '@/shared/lib/utils';
-import { formatSlugToTitle } from '@/features/conventions';
-import { useConvention } from '@/features/conventions/data/api';
+import {
+  deleteConventionMapPin,
+  findMapPinForTarget,
+  formatSlugToTitle,
+  MapPinPicker,
+  upsertConventionMapPin,
+  useConvention,
+  type MapPinDraft,
+} from '@/features/conventions';
 import {
   artistKeys,
   useArtistAlleySettings,
@@ -82,6 +89,16 @@ export function ArtistUploadForm({
   const [loadedTemplateId, setLoadedTemplateId] = useState<number | null>(null);
   const [saveAsTemplate, setSaveAsTemplate] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState('');
+  const existingPin = findMapPinForTarget(convention, 'artist', initialData?.id);
+  const [mapPin, setMapPin] = useState<MapPinDraft | null>(() =>
+    existingPin
+      ? {
+          map_id: existingPin.mapId,
+          x_percent: existingPin.pin.x_percent,
+          y_percent: existingPin.pin.y_percent,
+        }
+      : null
+  );
 
   const [name, setName] = useState(initialData?.name || '');
   const [tableNumber, setTableNumber] = useState(initialData?.table_number || '');
@@ -395,6 +412,19 @@ export function ArtistUploadForm({
         savedEntry = await createMutation.mutateAsync(formData);
       }
 
+      if (savedEntry.id) {
+        if (mapPin) {
+          await upsertConventionMapPin(conventionSlug, {
+            ...mapPin,
+            pin_type: 'artist',
+            target_id: savedEntry.id,
+            label: name.trim() || tableNumber.trim() || 'Artist Booth',
+          }).catch(() => {});
+        } else if (isEditMode && existingPin) {
+          await deleteConventionMapPin(conventionSlug, 'artist', savedEntry.id).catch(() => {});
+        }
+      }
+
       if (!isEditMode && saveAsTemplate && savedEntry.id) {
         await api.post(`api/v1/artist-alley/${savedEntry.id}/save-template/`, {
           json: { template_name: saveTemplateName.trim() || name.trim() },
@@ -582,6 +612,13 @@ export function ArtistUploadForm({
             />
           </FormField>
         </div>
+
+        <MapPinPicker
+          conventionSlug={conventionSlug}
+          pinType="artist"
+          value={mapPin}
+          onChange={setMapPin}
+        />
 
         {/* Tags */}
         <div>

@@ -23,6 +23,7 @@ import {
 } from '@/shared/components/ui';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
 import { useAuth } from '@/features/auth';
+import { findMapPinForTarget, useConvention, ViewOnVenueMapButton } from '@/features/conventions';
 import { CommentSection } from '@/features/comments';
 import { formatSlugToTitle } from '@/features/conventions';
 import { useArtistAlleySettings, useArtistDetail, useToggleFavoriteArtist } from '../../api';
@@ -33,13 +34,18 @@ import { SaveTemplateModal } from './SaveTemplateModal';
 
 function ArtistHeaderDetails({
   artist,
+  conventionSlug,
   isFavorited,
   onToggleFavorite,
 }: {
   artist: ArtistEntryDetail;
+  conventionSlug: string;
   isFavorited: boolean;
   onToggleFavorite: () => void;
 }) {
+  const { data: convention } = useConvention(conventionSlug);
+  const mapPinMatch = findMapPinForTarget(convention, 'artist', artist.id);
+
   return (
     <div className="min-w-0 flex-1 space-y-4">
       <div>
@@ -53,6 +59,13 @@ function ArtistHeaderDetails({
             <Badge variant="outline" size="md" icon={MapPin}>
               {artist.location}
             </Badge>
+          )}
+          {mapPinMatch && (
+            <ViewOnVenueMapButton
+              slug={conventionSlug}
+              mapId={mapPinMatch.mapId}
+              pinId={mapPinMatch.pin.id}
+            />
           )}
         </div>
 
@@ -276,6 +289,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
             {/* Details Column */}
             <ArtistHeaderDetails
               artist={artist}
+              conventionSlug={conventionSlug}
               isFavorited={isFavorited}
               onToggleFavorite={handleToggleFavorite}
             />
@@ -298,6 +312,7 @@ export function ArtistDetailView({ conventionSlug, artistId }: ArtistDetailViewP
             )}
             <ArtistHeaderDetails
               artist={artist}
+              conventionSlug={conventionSlug}
               isFavorited={isFavorited}
               onToggleFavorite={handleToggleFavorite}
             />

@@ -1,14 +1,41 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ExternalLink, Maximize2, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
+import {
+  ArrowRight,
+  ExternalLink,
+  MapPin,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Plus,
+  RotateCcw,
+  X,
+} from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
 import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
 
+import type { ConventionMapPin, ConventionMapPinType } from '../../types';
 import { useConvention } from '../../data/api';
 import { ViewOnMapButton } from '../links';
+
+const PIN_STYLES: Record<ConventionMapPinType, { label: string; bg: string }> = {
+  artist: { label: 'Artist Booth', bg: 'bg-accent' },
+  meetup: { label: 'Meetup', bg: 'bg-accent-pop' },
+  freebie: { label: 'Freebie', bg: 'bg-emerald-500' },
+  landmark: { label: 'Landmark', bg: 'bg-zinc-800 dark:bg-zinc-200 dark:text-zinc-900' },
+};
+
+function getPinHref(slug: string, pin: ConventionMapPin): string | null {
+  if (!pin.target_id) return null;
+  if (pin.pin_type === 'artist') return `/conventions/${slug}/artist-alley/${pin.target_id}`;
+  if (pin.pin_type === 'meetup') return `/conventions/${slug}/meetups/${pin.target_id}`;
+  if (pin.pin_type === 'freebie') return `/conventions/${slug}/freebies?freebie=${pin.target_id}`;
+  return null;
+}
 
 const MIN_SCALE = 1;
 const MAX_SCALE = 6;
@@ -25,11 +52,17 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
 
   const maps = convention?.maps ?? [];
   const paramMapId = Number(searchParams.get('map'));
+  const paramPinId = Number(searchParams.get('pin'));
   const activeMap = maps.find((m) => m.id === paramMapId) ?? maps[0] ?? null;
+  const pins = activeMap?.pins ?? [];
 
   const [scale, setScale] = useState(1);
   const [translate, setTranslate] = useState({ x: 0, y: 0 });
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [selectedPinId, setSelectedPinId] = useState<number | null>(
+    Number.isFinite(paramPinId) && paramPinId > 0 ? paramPinId : null
+  );
+  const selectedPin = pins.find((p) => p.id === selectedPinId) ?? null;
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -42,8 +75,10 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
 
   const handleSelectMap = (mapId: number) => {
     resetView();
+    setSelectedPinId(null);
     const params = new URLSearchParams(searchParams.toString());
     params.set('map', String(mapId));
+    params.delete('pin');
     router.replace(`/conventions/${slug}/map?${params.toString()}`, { scroll: false });
   };
 
@@ -290,17 +325,85 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                     scale > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'
                   )}
                 >
-                  <img
-                    src={activeMap.image}
-                    alt={`${convention.name} — ${activeMap.title}`}
-                    draggable={false}
-                    loading="eager"
+                  <div
                     style={{
                       transform: `translate3d(${translate.x}px, ${translate.y}px, 0) scale(${scale})`,
                     }}
-                    className="max-h-full max-w-full object-contain transition-transform duration-75 ease-out will-change-transform"
-                  />
+                    className="relative inline-block max-h-full max-w-full transition-transform duration-75 ease-out will-change-transform"
+                  >
+                    <img
+                      src={activeMap.image}
+                      alt={`${convention.name} — ${activeMap.title}`}
+                      draggable={false}
+                      loading="eager"
+                      className="block max-h-[65vh] max-w-full object-contain sm:max-h-[72vh]"
+                    />
+                    {pins.map((pin) => {
+                      const style = PIN_STYLES[pin.pin_type];
+                      const isSelected = pin.id === selectedPin?.id;
+                      return (
+                        <button
+                          key={pin.id}
+                          type="button"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedPinId(pin.id);
+                          }}
+                          style={{
+                            left: `${pin.x_percent}%`,
+                            top: `${pin.y_percent}%`,
+                            transform: `translate(-50%, -100%) scale(${1 / scale})`,
+                          }}
+                          aria-label={`${pin.label} (${style.label})`}
+                          className={cn(
+                            'border-ink absolute z-20 flex h-7 w-7 origin-bottom items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)] transition-transform hover:scale-110',
+                            style.bg,
+                            isSelected && 'ring-accent-pop ring-2 ring-offset-1'
+                          )}
+                        >
+                          <MapPin className="h-3.5 w-3.5" />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {/* Selected pin card */}
+                {selectedPin && (
+                  <div className="border-ink absolute right-3 bottom-3 z-20 flex max-w-xs items-start gap-3 border-2 bg-white p-3 shadow-[3px_3px_0_var(--ink)] dark:bg-zinc-900">
+                    <div className="min-w-0 flex-1">
+                      <span
+                        className={cn(
+                          'border-ink inline-block border px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white uppercase',
+                          PIN_STYLES[selectedPin.pin_type].bg
+                        )}
+                      >
+                        {PIN_STYLES[selectedPin.pin_type].label}
+                      </span>
+                      <p className="font-display mt-1 truncate text-xs font-bold tracking-wide uppercase">
+                        {selectedPin.label}
+                      </p>
+                      {getPinHref(slug, selectedPin) && (
+                        <Link
+                          href={getPinHref(slug, selectedPin)!}
+                          className="text-accent hover:text-accent-pop mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase dark:hover:text-[#ff5ea9]"
+                        >
+                          View details
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedPinId(null)}
+                      aria-label="Close pin details"
+                      className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               {(activeMap.attribution || activeMap.source_url) && (

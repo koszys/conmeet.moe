@@ -2,6 +2,17 @@ import type { ComponentType, ReactNode } from 'react';
 
 export type ConventionPhase = 'now' | 'soon' | 'up' | 'past';
 
+export type ConventionMapPinType = 'artist' | 'meetup' | 'freebie' | 'landmark';
+
+export interface ConventionMapPin {
+  id: number;
+  label: string;
+  x_percent: number;
+  y_percent: number;
+  pin_type: ConventionMapPinType;
+  target_id: number | null;
+}
+
 export interface ConventionMap {
   id: number;
   title: string;
@@ -9,6 +20,7 @@ export interface ConventionMap {
   source_url: string;
   attribution: string;
   sort_order: number;
+  pins?: ConventionMapPin[];
 }
 
 export interface Convention {

@@ -39,11 +39,15 @@ export function ConventionDetail({
   } = useConvention(slug);
   const { isLoading: isLoadingFreebies, isError: isErrorFreebies } = useFreebies({
     convention: slug,
+    page_size: 9,
   });
   const { isLoading: isLoadingMeetups, isError: isErrorMeetups } = useMeetups({
     conventionSlug: slug,
+    page_size: 6,
   });
-  const { isLoading: isLoadingArtists, isError: isErrorArtists } = useConventionArtists(slug);
+  const { isLoading: isLoadingArtists, isError: isErrorArtists } = useConventionArtists(slug, {
+    page_size: 6,
+  });
 
   const isLoading =
     isLoadingConvention ||

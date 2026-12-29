@@ -29,7 +29,11 @@ export function ConventionSidebar({
 
   if (!convention) return null;
 
-  const month = format(parseDate(convention.starts_at), 'MMM').toUpperCase();
+  const startDate = parseDate(convention.starts_at);
+  const month = format(startDate, 'MMM').toUpperCase();
+  const year = format(startDate, 'yyyy');
+  const displayName =
+    convention.name.replace(/\s*\(?\b\d{4}\b\)?\s*$/, '').trim() || convention.name;
   const ended = isPast(convention);
   const location = [convention.venue_name, convention.city, convention.country]
     .filter(Boolean)
@@ -52,8 +56,8 @@ export function ConventionSidebar({
             </span>
           </div>
           <div className="min-w-0">
-            <p className="font-display truncate text-sm leading-tight tracking-wide uppercase">
-              {convention.name}
+            <p className="font-display text-sm leading-tight tracking-wide break-words uppercase">
+              {displayName}
             </p>
             <p className="text-accent mt-1 text-xs font-medium">
               {formatDateRange(convention.starts_at, convention.ends_at)}
@@ -61,20 +65,21 @@ export function ConventionSidebar({
           </div>
         </div>
 
-        {(convention.is_featured || ended) && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {convention.is_featured && (
-              <span className="border-ink bg-accent-pop font-display inline-block -rotate-2 rounded-[2px] border-2 px-2 py-0.5 text-[10px] tracking-wide text-white uppercase shadow-[2px_2px_0_var(--ink)]">
-                featured
-              </span>
-            )}
-            {ended && (
-              <span className="border-ink font-display inline-block rounded-[2px] border-2 bg-zinc-200 px-2 py-0.5 text-[10px] tracking-wide text-zinc-700 uppercase shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-800 dark:text-zinc-300">
-                ended
-              </span>
-            )}
-          </div>
-        )}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {convention.is_featured && (
+            <span className="border-ink bg-accent-pop font-display inline-block -rotate-2 rounded-[2px] border-2 px-2 py-0.5 text-[10px] tracking-wide text-white uppercase shadow-[2px_2px_0_var(--ink)]">
+              featured
+            </span>
+          )}
+          <span className="border-ink font-display inline-block rounded-[2px] border-2 bg-white px-2 py-0.5 text-[10px] tracking-wide text-zinc-900 uppercase shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900 dark:text-zinc-100">
+            {year}
+          </span>
+          {ended && (
+            <span className="border-ink font-display inline-block rounded-[2px] border-2 bg-zinc-200 px-2 py-0.5 text-[10px] tracking-wide text-zinc-700 uppercase shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-800 dark:text-zinc-300">
+              ended
+            </span>
+          )}
+        </div>
 
         {location && (
           <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">

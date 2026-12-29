@@ -60,13 +60,6 @@ function ArtistHeaderDetails({
               {artist.location}
             </Badge>
           )}
-          {mapPinMatch && (
-            <ViewOnVenueMapButton
-              slug={conventionSlug}
-              mapId={mapPinMatch.mapId}
-              pinId={mapPinMatch.pin.id}
-            />
-          )}
         </div>
 
         <h1 className="font-display mt-3 text-2xl font-bold tracking-wide break-words uppercase sm:text-3xl @min-[720px]:text-4xl">
@@ -128,6 +121,16 @@ function ArtistHeaderDetails({
         />
 
         <CopyLinkButton variant="responsive" className="h-9 sm:h-10" />
+
+        {mapPinMatch && (
+          <ViewOnVenueMapButton
+            slug={conventionSlug}
+            mapId={mapPinMatch.mapId}
+            pinId={mapPinMatch.pin.id}
+            variant="responsive"
+            className="h-9 w-9 sm:h-10 sm:w-auto"
+          />
+        )}
       </div>
     </div>
   );

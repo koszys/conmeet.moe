@@ -9,11 +9,13 @@ export function ViewOnVenueMapButton({
   slug,
   mapId,
   pinId,
+  variant = 'responsive',
   className,
 }: {
   slug: string;
   mapId: number;
   pinId?: number | null;
+  variant?: 'responsive' | 'full' | 'icon';
   className?: string;
 }) {
   const href = pinId
@@ -23,14 +25,20 @@ export function ViewOnVenueMapButton({
   return (
     <Link
       href={href}
+      title="View on Map"
+      aria-label="View on Map"
       className={cn(
         CONBLOCK_SECONDARY,
-        'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold tracking-wider uppercase',
+        'inline-flex shrink-0 items-center justify-center gap-1.5 text-xs font-bold tracking-wider uppercase',
+        variant === 'responsive' && 'h-10 w-10 p-0 sm:w-auto sm:px-4',
+        variant === 'full' && 'h-8 px-2.5 sm:h-9 sm:px-3',
+        variant === 'icon' && 'h-8 w-8 p-0',
         className
       )}
     >
-      <MapPin className="h-3.5 w-3.5 shrink-0" />
-      View on Map
+      <MapPin className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+      {variant === 'responsive' && <span className="hidden sm:inline">View on Map</span>}
+      {variant === 'full' && <span>View on Map</span>}
     </Link>
   );
 }

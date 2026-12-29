@@ -109,7 +109,7 @@ export function GoingButton({
         'pointer-events-auto relative z-10 inline-flex items-center font-bold tracking-wide uppercase transition-all select-none',
         size === 'sm' && 'h-8 gap-1.5 px-2.5 text-xs',
         size === 'md' && 'h-10 gap-2 px-4 py-2 text-xs sm:px-5',
-        size === 'responsive' && 'h-8 gap-1.5 px-2.5 text-xs sm:h-10 sm:gap-2 sm:px-4',
+        size === 'responsive' && 'h-10 gap-1.5 px-3 text-xs sm:gap-2 sm:px-4',
         activeIsGoing
           ? 'bg-accent hover:bg-accent-pop text-white dark:text-zinc-950 dark:hover:text-white'
           : CONBLOCK_SECONDARY,
@@ -138,11 +138,15 @@ export function GoingButton({
         />
       )}
 
-      <span>{activeIsGoing ? goingLabel : notGoingLabel}</span>
+      <span className={cn(size === 'responsive' && 'hidden sm:inline')}>
+        {activeIsGoing ? goingLabel : notGoingLabel}
+      </span>
 
       <span
         className={cn(
-          'ml-1 inline-flex items-center justify-center rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold',
+          'inline-flex items-center justify-center rounded-[2px] px-1.5 py-0.5 font-mono text-[10px] leading-none font-bold',
+          size !== 'responsive' && 'ml-1',
+          size === 'responsive' && 'sm:ml-1',
           activeIsGoing
             ? 'border border-white/40 bg-white/20 text-white dark:border-black/30 dark:bg-black/20 dark:text-zinc-950'
             : 'border-ink/20 border bg-zinc-100 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200'

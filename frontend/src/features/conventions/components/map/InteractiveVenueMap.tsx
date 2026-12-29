@@ -193,6 +193,18 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStartRef = useRef<{ dist: number; scale: number } | null>(null);
 
+  const clampTranslate = useCallback((next: { x: number; y: number }, targetScale: number) => {
+    if (targetScale <= 1) return { x: 0, y: 0 };
+    const el = viewportRef.current;
+    if (!el) return next;
+    const maxX = ((el.clientWidth || 0) * (targetScale - 1)) / 2;
+    const maxY = ((el.clientHeight || 0) * (targetScale - 1)) / 2;
+    return {
+      x: clamp(next.x, -maxX, maxX),
+      y: clamp(next.y, -maxY, maxY),
+    };
+  }, []);
+
   const resetView = useCallback(() => {
     setScale(1);
     setTranslate({ x: 0, y: 0 });
@@ -201,28 +213,44 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
   const handleSelectMap = (mapId: number) => {
     resetView();
     setSelectedPinId(null);
+    setSelectedClusterPins(null);
+    setClusterSearch('');
     const params = new URLSearchParams(searchParams.toString());
     params.set('map', String(mapId));
     params.delete('pin');
     router.replace(`/conventions/${slug}/map?${params.toString()}`, { scroll: false });
   };
 
-  const handleZoomBy = (delta: number) => {
-    setScale((prev) => {
-      const next = clamp(Number((prev + delta).toFixed(2)), MIN_SCALE, MAX_SCALE);
-      if (next === 1) setTranslate({ x: 0, y: 0 });
-      return next;
-    });
-  };
+  const handleZoomBy = useCallback(
+    (delta: number) => {
+      setScale((prev) => {
+        const next = clamp(Number((prev + delta).toFixed(2)), MIN_SCALE, MAX_SCALE);
+        setTranslate((t) => clampTranslate(t, next));
+        return next;
+      });
+    },
+    [clampTranslate]
+  );
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
     const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    const rect = viewportRef.current?.getBoundingClientRect();
+    const offsetX = rect ? e.clientX - (rect.left + rect.width / 2) : 0;
+    const offsetY = rect ? e.clientY - (rect.top + rect.height / 2) : 0;
+
     setScale((prev) => {
       const next = clamp(prev * factor, MIN_SCALE, MAX_SCALE);
-      if (next === 1) {
-        setTranslate({ x: 0, y: 0 });
-      }
+      const ratio = next / prev;
+      setTranslate((t) =>
+        clampTranslate(
+          {
+            x: t.x - offsetX * (ratio - 1),
+            y: t.y - offsetY * (ratio - 1),
+          },
+          next
+        )
+      );
       return next;
     });
   };
@@ -262,7 +290,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
     if (pointersRef.current.size === 1 && scale > 1) {
       const dx = e.clientX - prev.x;
       const dy = e.clientY - prev.y;
-      setTranslate((t) => ({ x: t.x + dx, y: t.y + dy }));
+      setTranslate((t) => clampTranslate({ x: t.x + dx, y: t.y + dy }, scale));
     }
   };
 
@@ -294,6 +322,46 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        handleZoomBy(ZOOM_STEP);
+      } else if (e.key === '-') {
+        e.preventDefault();
+        handleZoomBy(-ZOOM_STEP);
+      } else if (e.key === '0' || e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        resetView();
+      } else if (e.key === 'Escape') {
+        setSelectedPinId(null);
+        setSelectedClusterPins(null);
+        setClusterSearch('');
+      } else if (scale > 1) {
+        const step = 60;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          setTranslate((t) => clampTranslate({ x: t.x + step, y: t.y }, scale));
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          setTranslate((t) => clampTranslate({ x: t.x - step, y: t.y }, scale));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setTranslate((t) => clampTranslate({ x: t.x, y: t.y + step }, scale));
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setTranslate((t) => clampTranslate({ x: t.x, y: t.y - step }, scale));
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [scale, handleZoomBy, resetView, clampTranslate]);
 
   if (isLoading) {
     return (

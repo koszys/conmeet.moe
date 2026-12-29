@@ -299,6 +299,14 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
                       unsavedLabel="Save Meetup"
                     />
                     <CopyLinkButton variant="responsive" size="md" />
+                    {mapPinMatch && (
+                      <ViewOnVenueMapButton
+                        slug={conventionSlug}
+                        mapId={mapPinMatch.mapId}
+                        pinId={mapPinMatch.pin.id}
+                        variant="responsive"
+                      />
+                    )}
                   </div>
                 </div>
               </div>
@@ -361,14 +369,6 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
                   </div>
                 )}
 
-                {mapPinMatch && (
-                  <ViewOnVenueMapButton
-                    slug={conventionSlug}
-                    mapId={mapPinMatch.mapId}
-                    pinId={mapPinMatch.pin.id}
-                  />
-                )}
-
                 <CreatorCredit
                   show={false}
                   name={meetup.created_by_name}
@@ -391,6 +391,14 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
                     unsavedLabel="Save Meetup"
                   />
                   <CopyLinkButton variant="responsive" size="md" />
+                  {mapPinMatch && (
+                    <ViewOnVenueMapButton
+                      slug={conventionSlug}
+                      mapId={mapPinMatch.mapId}
+                      pinId={mapPinMatch.pin.id}
+                      variant="responsive"
+                    />
+                  )}
                 </div>
               </div>
             </div>

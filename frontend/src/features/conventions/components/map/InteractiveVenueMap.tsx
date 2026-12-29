@@ -12,10 +12,9 @@ import {
   Minus,
   Plus,
   RotateCcw,
-  X,
 } from 'lucide-react';
 import { MikuLoader } from '@/shared/components/miku';
-import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
+import { CloseButton, CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
 
 import type { ConventionMapPin, ConventionMapPinType } from '../../types';
@@ -35,6 +34,52 @@ function getPinHref(slug: string, pin: ConventionMapPin): string | null {
   if (pin.pin_type === 'meetup') return `/conventions/${slug}/meetups/${pin.target_id}`;
   if (pin.pin_type === 'freebie') return `/conventions/${slug}/freebies?freebie=${pin.target_id}`;
   return null;
+}
+
+interface PinCluster {
+  key: string;
+  x: number;
+  y: number;
+  pins: ConventionMapPin[];
+}
+
+function clusterPins(pins: ConventionMapPin[], scale: number): PinCluster[] {
+  if (scale >= 4 || pins.length <= 1) {
+    return pins.map((pin) => ({
+      key: `pin-${pin.id}`,
+      x: pin.x_percent,
+      y: pin.y_percent,
+      pins: [pin],
+    }));
+  }
+
+  const threshold = 6 / scale;
+  const clusters: PinCluster[] = [];
+
+  for (const pin of pins) {
+    let matched: PinCluster | undefined;
+    for (const c of clusters) {
+      if (Math.hypot(pin.x_percent - c.x, pin.y_percent - c.y) <= threshold) {
+        matched = c;
+        break;
+      }
+    }
+    if (matched) {
+      const n = matched.pins.length;
+      matched.x = (matched.x * n + pin.x_percent) / (n + 1);
+      matched.y = (matched.y * n + pin.y_percent) / (n + 1);
+      matched.pins.push(pin);
+    } else {
+      clusters.push({
+        key: `cluster-${pin.id}`,
+        x: pin.x_percent,
+        y: pin.y_percent,
+        pins: [pin],
+      });
+    }
+  }
+
+  return clusters;
 }
 
 const MIN_SCALE = 1;
@@ -62,6 +107,10 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
   const [selectedPinId, setSelectedPinId] = useState<number | null>(
     Number.isFinite(paramPinId) && paramPinId > 0 ? paramPinId : null
   );
+  const [activeFilter, setActiveFilter] = useState<'all' | ConventionMapPinType>('all');
+  const filteredPins =
+    activeFilter === 'all' ? pins : pins.filter((p) => p.pin_type === activeFilter);
+  const clusters = clusterPins(filteredPins, scale);
   const selectedPin = pins.find((p) => p.id === selectedPinId) ?? null;
 
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -244,6 +293,34 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
             </div>
           )}
 
+          {pins.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5" aria-label="Filter map pins">
+              {(['all', 'artist', 'meetup', 'freebie', 'landmark'] as const).map((type) => {
+                const isActive = activeFilter === type;
+                const count =
+                  type === 'all' ? pins.length : pins.filter((p) => p.pin_type === type).length;
+                if (type !== 'all' && count === 0) return null;
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setActiveFilter(type);
+                      setSelectedPinId(null);
+                    }}
+                    className={cn(
+                      isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
+                      'cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                    )}
+                  >
+                    {type === 'all' ? 'All' : PIN_STYLES[type].label} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {activeMap && (
             <section className="space-y-2.5">
               <div
@@ -320,6 +397,9 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                   onPointerUp={handlePointerUp}
                   onPointerCancel={handlePointerUp}
                   onDoubleClick={() => (scale > 1 ? resetView() : handleZoomBy(1))}
+                  onClick={() => {
+                    if (scale === 1) handleZoomBy(1);
+                  }}
                   className={cn(
                     'flex h-full w-full touch-none items-center justify-center select-none',
                     scale > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'
@@ -338,7 +418,31 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                       loading="eager"
                       className="block max-h-[65vh] max-w-full object-contain sm:max-h-[72vh]"
                     />
-                    {pins.map((pin) => {
+                    {clusters.map((cluster) => {
+                      if (cluster.pins.length > 1) {
+                        return (
+                          <button
+                            key={cluster.key}
+                            type="button"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setScale((prev) => clamp(prev * 1.8, MIN_SCALE, MAX_SCALE));
+                            }}
+                            style={{
+                              left: `${cluster.x}%`,
+                              top: `${cluster.y}%`,
+                              transform: `translate(-50%, -50%) scale(${1 / scale})`,
+                            }}
+                            aria-label={`${cluster.pins.length} pins — click to zoom in`}
+                            className="border-ink bg-ink absolute z-20 flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-full border-2 px-1.5 text-xs font-black text-white shadow-[2px_2px_0_var(--accent)] transition-transform hover:scale-110"
+                          >
+                            {cluster.pins.length}
+                          </button>
+                        );
+                      }
+
+                      const pin = cluster.pins[0];
                       const style = PIN_STYLES[pin.pin_type];
                       const isSelected = pin.id === selectedPin?.id;
                       return (
@@ -371,7 +475,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
 
                 {/* Selected pin card */}
                 {selectedPin && (
-                  <div className="border-ink absolute right-3 bottom-3 z-20 flex max-w-xs items-start gap-3 border-2 bg-white p-3 shadow-[3px_3px_0_var(--ink)] dark:bg-zinc-900">
+                  <div className="border-ink absolute right-3 bottom-12 left-3 z-20 flex items-start gap-3 border-2 bg-white p-3 shadow-[3px_3px_0_var(--ink)] sm:bottom-3 sm:left-auto sm:w-full sm:max-w-xs dark:bg-zinc-900">
                     <div className="min-w-0 flex-1">
                       <span
                         className={cn(
@@ -394,14 +498,12 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                         </Link>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedPinId(null)}
+                    <CloseButton
+                      onClose={() => setSelectedPinId(null)}
+                      size="sm"
                       aria-label="Close pin details"
-                      className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
+                      className="shrink-0"
+                    />
                   </div>
                 )}
               </div>

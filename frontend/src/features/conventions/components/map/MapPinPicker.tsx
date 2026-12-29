@@ -174,7 +174,8 @@ export function MapPinPicker({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-display text-xs font-bold tracking-wider uppercase">
-            Pin on Map <span className="font-normal text-zinc-500">(optional)</span>
+            Pin on Map{' '}
+            <span className="font-normal text-zinc-500 dark:text-zinc-400">(optional)</span>
           </p>
           <p className="text-[11px] text-zinc-600 dark:text-zinc-300">
             Scroll or pinch to zoom, drag to pan, click to place your pin.

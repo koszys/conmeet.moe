@@ -33,6 +33,7 @@ import {
   artistKeys,
   useArtistAlleySettings,
   useArtistTemplates,
+  useConventionArtists,
   useCreateArtist,
   useUpdateArtist,
 } from '../../api';
@@ -99,10 +100,37 @@ export function ArtistUploadForm({
         }
       : null
   );
+  const { data: conventionArtistsData } = useConventionArtists(conventionSlug, { page_size: 100 });
 
   const [name, setName] = useState(initialData?.name || '');
   const [tableNumber, setTableNumber] = useState(initialData?.table_number || '');
   const [location, setLocation] = useState(initialData?.location || '');
+
+  const normalizedTable = tableNumber.trim().toLowerCase();
+  const normalizedArtistLoc = location.trim().toLowerCase();
+  const matchedArtistPin =
+    !isEditMode && !mapPin && convention?.maps && conventionArtistsData?.results
+      ? (conventionArtistsData.results
+          .filter((a) => {
+            const tableMatch =
+              normalizedTable.length >= 2 &&
+              (a.table_number || '').trim().toLowerCase() === normalizedTable;
+            const locMatch =
+              normalizedArtistLoc.length >= 2 &&
+              (a.location || '').trim().toLowerCase() === normalizedArtistLoc;
+            return tableMatch || locMatch;
+          })
+          .map((a) => findMapPinForTarget(convention, 'artist', a.id))
+          .find(Boolean) ?? null)
+      : null;
+
+  if (matchedArtistPin && !mapPin) {
+    setMapPin({
+      map_id: matchedArtistPin.mapId,
+      x_percent: matchedArtistPin.pin.x_percent,
+      y_percent: matchedArtistPin.pin.y_percent,
+    });
+  }
   const [description, setDescription] = useState(initialData?.description || '');
   const [tags, setTags] = useState<string[]>(initialData?.tags || []);
   const [socialLinks, setSocialLinks] = useState<SocialLinks>(initialData?.social_links || {});

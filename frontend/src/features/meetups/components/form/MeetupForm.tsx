@@ -27,7 +27,7 @@ import { useHorizontalScrollAffordance } from '@/shared/hooks';
 import { parseDate } from '@/shared/lib/dates';
 import { parseApiFieldErrors } from '@/shared/lib/errors';
 import { cn } from '@/shared/lib/utils';
-import { useCreateMeetup, useUpdateMeetup } from '../../api';
+import { useCreateMeetup, useMeetups, useUpdateMeetup } from '../../api';
 import type { MeetupDetail } from '../../types';
 
 interface MeetupFormProps {
@@ -86,6 +86,28 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
         }
       : null
   );
+  const { data: conventionMeetupsData } = useMeetups({ conventionSlug, page_size: 100 });
+  const normalizedMeetupLoc = location.trim().toLowerCase();
+  const matchedMeetupPin =
+    !isEditing && !mapPin && convention?.maps && conventionMeetupsData?.results
+      ? (conventionMeetupsData.results
+          .filter(
+            (m) =>
+              normalizedMeetupLoc.length >= 2 &&
+              (m.location || '').trim().toLowerCase() === normalizedMeetupLoc
+          )
+          .sort((a, b) => Number(Boolean(b.is_official)) - Number(Boolean(a.is_official)))
+          .map((m) => findMapPinForTarget(convention, 'meetup', m.id))
+          .find(Boolean) ?? null)
+      : null;
+
+  if (matchedMeetupPin && !mapPin) {
+    setMapPin({
+      map_id: matchedMeetupPin.mapId,
+      x_percent: matchedMeetupPin.pin.x_percent,
+      y_percent: matchedMeetupPin.pin.y_percent,
+    });
+  }
 
   // Generate convention days for easy 1-click day selection
   const conventionDays = useMemo(() => {

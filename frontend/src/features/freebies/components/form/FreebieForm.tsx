@@ -6,6 +6,7 @@ import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
 import {
+  findMapPinForTarget,
   MapPinPicker,
   upsertConventionMapPin,
   useConvention,
@@ -14,7 +15,7 @@ import {
 import { isFreebieMutationLocked } from '@/features/conventions/utils/dates';
 import { Alert, BackLink, CONBLOCK, FormActions } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
-import { useFreebieSettings } from '../../api';
+import { useFreebies, useFreebieSettings } from '../../api';
 import { useCreateFreebie } from '../../api/mutations';
 import { multiFreebieSchema, type MultiFreebieFormValues } from './schema';
 import { useVendorSuggestions } from './useVendorSuggestions';
@@ -63,6 +64,36 @@ export function FreebieForm({ conventionSlug, conventionName }: FreebieFormProps
 
   const selectedVendorName = watch('vendor_name') || '';
   const watchedItems = watch('items') || [];
+  const { data: conventionFreebiesData } = useFreebies({
+    convention: conventionSlug,
+    page_size: 100,
+  });
+
+  const normalizedVendor = selectedVendorName.trim().toLowerCase();
+  const normalizedLocation = (watchedItems[0]?.location || '').trim().toLowerCase();
+  const matchedFreebiePin =
+    !mapPin && convention?.maps && conventionFreebiesData?.results
+      ? (conventionFreebiesData.results
+          .filter((f) => {
+            const vendorMatch =
+              normalizedVendor.length >= 2 &&
+              (f.vendor?.name || '').trim().toLowerCase() === normalizedVendor;
+            const locMatch =
+              normalizedLocation.length >= 2 &&
+              (f.location || '').trim().toLowerCase() === normalizedLocation;
+            return vendorMatch || locMatch;
+          })
+          .map((f) => findMapPinForTarget(convention, 'freebie', f.id))
+          .find(Boolean) ?? null)
+      : null;
+
+  if (matchedFreebiePin && !mapPin) {
+    setMapPin({
+      map_id: matchedFreebiePin.mapId,
+      x_percent: matchedFreebiePin.pin.x_percent,
+      y_percent: matchedFreebiePin.pin.y_percent,
+    });
+  }
 
   const suggestions = useVendorSuggestions({
     conventionSlug,

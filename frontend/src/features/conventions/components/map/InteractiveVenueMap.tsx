@@ -110,6 +110,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
     Number.isFinite(paramPinId) && paramPinId > 0 ? paramPinId : null
   );
   const [selectedClusterPins, setSelectedClusterPins] = useState<ConventionMapPin[] | null>(null);
+  const [clusterSearch, setClusterSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'all' | ConventionMapPinType>('all');
   const [showPins, setShowPins] = useState(true);
   const filteredPins =
@@ -505,40 +506,73 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                         {selectedClusterPins.length} Pins Here
                       </span>
                       <CloseButton
-                        onClose={() => setSelectedClusterPins(null)}
+                        onClose={() => {
+                          setSelectedClusterPins(null);
+                          setClusterSearch('');
+                        }}
                         size="sm"
                         aria-label="Close pin list"
                         className="shrink-0"
                       />
                     </div>
+                    {selectedClusterPins.length > 6 && (
+                      <input
+                        type="search"
+                        value={clusterSearch}
+                        onChange={(e) => setClusterSearch(e.target.value)}
+                        placeholder="Filter pins..."
+                        className="border-ink focus:border-accent mb-2 w-full border-2 bg-zinc-50 px-2 py-1 text-xs text-zinc-900 outline-none dark:bg-zinc-800 dark:text-white"
+                      />
+                    )}
                     <div className="divide-y divide-zinc-200 overflow-y-auto dark:divide-zinc-700">
-                      {selectedClusterPins.map((pin) => {
-                        const style = PIN_STYLES[pin.pin_type];
-                        return (
-                          <button
-                            key={pin.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedClusterPins(null);
-                              setSelectedPinId(pin.id);
-                            }}
-                            className="flex w-full cursor-pointer items-center gap-2 py-2 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800"
-                          >
-                            <span
-                              className={cn(
-                                'border-ink h-2.5 w-2.5 shrink-0 rounded-full border',
-                                style.bg
-                              )}
-                            />
-                            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-zinc-900 dark:text-white">
-                              {pin.label}
-                            </span>
-                            <span className="shrink-0 text-[10px] font-medium text-zinc-600 uppercase dark:text-zinc-200">
-                              {style.label}
-                            </span>
-                          </button>
-                        );
-                      })}
+                      {[...selectedClusterPins]
+                        .filter((pin) => {
+                          const q = clusterSearch.trim().toLowerCase();
+                          if (!q) return true;
+                          return (
+                            pin.label.toLowerCase().includes(q) ||
+                            PIN_STYLES[pin.pin_type].label.toLowerCase().includes(q)
+                          );
+                        })
+                        .sort((a, b) => {
+                          const order: Record<ConventionMapPinType, number> = {
+                            landmark: 0,
+                            meetup: 1,
+                            artist: 2,
+                            freebie: 3,
+                          };
+                          return (
+                            order[a.pin_type] - order[b.pin_type] || a.label.localeCompare(b.label)
+                          );
+                        })
+                        .map((pin) => {
+                          const style = PIN_STYLES[pin.pin_type];
+                          return (
+                            <button
+                              key={pin.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedClusterPins(null);
+                                setClusterSearch('');
+                                setSelectedPinId(pin.id);
+                              }}
+                              className="flex w-full cursor-pointer items-center gap-2 py-2 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800"
+                            >
+                              <span
+                                className={cn(
+                                  'border-ink h-2.5 w-2.5 shrink-0 rounded-full border',
+                                  style.bg
+                                )}
+                              />
+                              <span className="min-w-0 flex-1 truncate text-xs font-semibold text-zinc-900 dark:text-white">
+                                {pin.label}
+                              </span>
+                              <span className="shrink-0 text-[10px] font-medium text-zinc-600 uppercase dark:text-zinc-200">
+                                {style.label}
+                              </span>
+                            </button>
+                          );
+                        })}
                     </div>
                   </div>
                 )}

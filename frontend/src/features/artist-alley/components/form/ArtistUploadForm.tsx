@@ -620,7 +620,7 @@ export function ArtistUploadForm({
               id="artist-table"
               value={tableNumber}
               onChange={(e) => setTableNumber(e.target.value)}
-              placeholder="e.g., A-12"
+              placeholder="e.g., #1"
               maxLength={15}
             />
           </FormField>

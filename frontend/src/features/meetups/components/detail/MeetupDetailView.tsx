@@ -9,12 +9,8 @@ import DOMPurify from 'isomorphic-dompurify';
 import { ArrowRight, Camera, Clock, MapPin, Trash2, Users } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
-import {
-  findMapPinForTarget,
-  isMeetupMutationLocked,
-  useConvention,
-  ViewOnVenueMapButton,
-} from '@/features/conventions';
+import { findMapPinForTarget, useConvention, ViewOnVenueMapButton } from '@/features/conventions';
+import { isMeetupMutationLocked } from '@/features/conventions/utils/dates';
 import {
   Alert,
   BackLink,

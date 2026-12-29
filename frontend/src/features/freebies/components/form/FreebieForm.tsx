@@ -5,7 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
-import { useConvention } from '@/features/conventions/data/api';
+import {
+  MapPinPicker,
+  upsertConventionMapPin,
+  useConvention,
+  type MapPinDraft,
+} from '@/features/conventions';
 import { isFreebieMutationLocked } from '@/features/conventions/utils/dates';
 import { Alert, BackLink, CONBLOCK, FormActions } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
@@ -34,6 +39,7 @@ export function FreebieForm({ conventionSlug, conventionName }: FreebieFormProps
   const [itemImages, setItemImages] = useState<Record<string, { file: File; preview: string }>>({});
   const [submittingProgress, setSubmittingProgress] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [mapPin, setMapPin] = useState<MapPinDraft | null>(null);
 
   const {
     register,
@@ -128,7 +134,15 @@ export function FreebieForm({ conventionSlug, conventionName }: FreebieFormProps
         if (item.description?.trim()) formData.append('description', item.description.trim());
         if (imageFile) formData.append('image', imageFile);
 
-        await createMutation.mutateAsync(formData);
+        const created = await createMutation.mutateAsync(formData);
+        if (mapPin && created?.id) {
+          await upsertConventionMapPin(conventionSlug, {
+            ...mapPin,
+            pin_type: 'freebie',
+            target_id: created.id,
+            label: item.name.trim() || canonicalVendorName,
+          }).catch(() => {});
+        }
       }
 
       router.push(`/conventions/${conventionSlug}/freebies`);
@@ -264,6 +278,13 @@ export function FreebieForm({ conventionSlug, conventionName }: FreebieFormProps
             Add Another Freebie from this Vendor
           </button>
         </div>
+
+        <MapPinPicker
+          conventionSlug={conventionSlug}
+          pinType="freebie"
+          value={mapPin}
+          onChange={setMapPin}
+        />
 
         {/* Submit Actions */}
         <FormActions

@@ -66,11 +66,23 @@ export function MapPinPicker({
     .map((q) => q?.trim().toLowerCase() ?? '')
     .filter((q) => q.length >= 2);
   const normalizedQuery = queryCandidates.join('|');
+  const allPins =
+    maps.length > 0 ? maps.flatMap((m) => (m.pins ?? []).map((pin) => ({ map: m, pin }))) : [];
+  const isExactMatch = (label: string) => queryCandidates.includes(label.trim().toLowerCase());
+  const isSubstringMatch = (label: string) => {
+    const pinLabel = label.trim().toLowerCase();
+    return (
+      pinLabel.length >= 2 &&
+      queryCandidates.some((q) => pinLabel.includes(q) || q.includes(pinLabel))
+    );
+  };
   const suggestedPin =
-    maps.length > 0 && queryCandidates.length > 0
-      ? (maps
-          .flatMap((m) => (m.pins ?? []).map((pin) => ({ map: m, pin })))
-          .find(({ pin }) => queryCandidates.includes(pin.label.trim().toLowerCase())) ?? null)
+    queryCandidates.length > 0
+      ? (allPins.find(({ pin }) => pin.pin_type === 'landmark' && isExactMatch(pin.label)) ??
+        allPins.find(({ pin }) => isExactMatch(pin.label)) ??
+        allPins.find(({ pin }) => pin.pin_type === 'landmark' && isSubstringMatch(pin.label)) ??
+        allPins.find(({ pin }) => isSubstringMatch(pin.label)) ??
+        null)
       : null;
 
   const lastAutoMatchedRef = useRef<string>('');

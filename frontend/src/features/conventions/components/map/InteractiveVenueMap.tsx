@@ -501,7 +501,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                 {selectedClusterPins && !selectedPin && (
                   <div className="border-ink absolute right-3 bottom-12 left-3 z-20 flex max-h-56 flex-col border-2 bg-white p-3 shadow-[3px_3px_0_var(--ink)] sm:bottom-3 sm:left-auto sm:w-full sm:max-w-xs dark:bg-zinc-900">
                     <div className="mb-2 flex items-center justify-between gap-2">
-                      <span className="font-display text-xs font-bold tracking-wider uppercase">
+                      <span className="font-display text-xs font-bold tracking-wider text-zinc-900 uppercase dark:text-white">
                         {selectedClusterPins.length} Pins Here
                       </span>
                       <CloseButton
@@ -530,10 +530,10 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                                 style.bg
                               )}
                             />
-                            <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+                            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-zinc-900 dark:text-white">
                               {pin.label}
                             </span>
-                            <span className="shrink-0 text-[10px] text-zinc-500 uppercase dark:text-zinc-400">
+                            <span className="shrink-0 text-[10px] font-medium text-zinc-600 uppercase dark:text-zinc-200">
                               {style.label}
                             </span>
                           </button>

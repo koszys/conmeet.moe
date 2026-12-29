@@ -23,10 +23,18 @@ export function ConventionSections({
   className,
 }: ConventionSectionsProps) {
   const router = useRouter();
-  const { data: freebiesData } = useFreebies({ convention: convention.slug, page_size: 9 });
+  const { data: freebiesData } = useFreebies({
+    convention: convention.slug,
+    page_size: 9,
+  });
   const { data: freebieSettings } = useFreebieSettings();
-  const { data: meetupsData } = useMeetups({ conventionSlug: convention.slug, page_size: 6 });
-  const { data: artistsData } = useConventionArtists(convention.slug, { page_size: 6 });
+  const { data: meetupsData } = useMeetups({
+    conventionSlug: convention.slug,
+    page_size: 6,
+  });
+  const { data: artistsData } = useConventionArtists(convention.slug, {
+    page_size: 6,
+  });
   const { data: artistSettings } = useArtistAlleySettings();
   const freebies = freebiesData?.results;
   const meetups = meetupsData?.results;

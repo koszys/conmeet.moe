@@ -20,6 +20,7 @@ import {
 import { useMeetups } from '@/features/meetups';
 import { MikuLoader } from '@/shared/components/miku';
 import { CloseButton, CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
+import { useHorizontalScrollAffordance } from '@/shared/hooks';
 import { parseDate } from '@/shared/lib/dates';
 import { cn } from '@/shared/lib/utils';
 
@@ -164,6 +165,9 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
   const selectedPin = showPins ? (pins.find((p) => p.id === selectedPinId) ?? null) : null;
 
   const viewportRef = useRef<HTMLDivElement>(null);
+  const { ref: dayPillsRef, maskStyle: dayPillsMaskStyle } = useHorizontalScrollAffordance();
+  const { ref: floorTabsRef, maskStyle: floorTabsMaskStyle } = useHorizontalScrollAffordance();
+  const { ref: typeFiltersRef, maskStyle: typeFiltersMaskStyle } = useHorizontalScrollAffordance();
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStartRef = useRef<{ dist: number; scale: number } | null>(null);
 
@@ -321,7 +325,13 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
       ) : (
         <>
           {maps.length > 1 && (
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Convention map floors">
+            <div
+              ref={floorTabsRef}
+              style={floorTabsMaskStyle}
+              className="flex scrollbar-none flex-nowrap gap-2 overflow-x-auto pr-2 pb-0.5 sm:flex-wrap sm:pr-0"
+              role="tablist"
+              aria-label="Convention map floors"
+            >
               {maps.map((m) => {
                 const isActive = m.id === activeMap?.id;
                 return (
@@ -333,7 +343,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                     onClick={() => handleSelectMap(m.id)}
                     className={cn(
                       isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
-                      'px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase'
+                      'shrink-0 cursor-pointer px-3.5 py-1.5 text-xs font-bold tracking-wider whitespace-nowrap uppercase'
                     )}
                   >
                     {m.title}
@@ -344,7 +354,12 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
           )}
 
           {pins.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5" aria-label="Filter map pins">
+            <div
+              ref={typeFiltersRef}
+              style={typeFiltersMaskStyle}
+              className="flex scrollbar-none flex-nowrap items-center gap-1.5 overflow-x-auto pr-2 pb-0.5 sm:flex-wrap sm:pr-0"
+              aria-label="Filter map pins"
+            >
               <button
                 type="button"
                 aria-pressed={showPins}
@@ -356,7 +371,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                 }}
                 className={cn(
                   showPins ? CONBLOCK_SECONDARY : CONBLOCK_PRIMARY,
-                  'inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                  'inline-flex shrink-0 cursor-pointer items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold tracking-wider whitespace-nowrap uppercase'
                 )}
               >
                 {showPins ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -379,7 +394,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                       }}
                       className={cn(
                         isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
-                        'cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                        'shrink-0 cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider whitespace-nowrap uppercase'
                       )}
                     >
                       {type === 'all' ? 'All' : PIN_STYLES[type].label} ({count})
@@ -394,10 +409,12 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
             conventionDays.length > 0 &&
             pins.some((p) => p.pin_type === 'meetup') && (
               <div
-                className="flex flex-wrap items-center gap-1.5"
+                ref={dayPillsRef}
+                style={dayPillsMaskStyle}
+                className="flex scrollbar-none flex-nowrap items-center gap-1.5 overflow-x-auto pr-2 pb-0.5 sm:flex-wrap sm:pr-0"
                 aria-label="Filter meetups by day"
               >
-                <span className="font-display inline-flex items-center gap-1 text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
+                <span className="font-display inline-flex shrink-0 items-center gap-1 text-[11px] font-bold tracking-wider text-zinc-600 uppercase dark:text-zinc-300">
                   <Calendar className="h-3.5 w-3.5" />
                   Day:
                 </span>
@@ -407,7 +424,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                   onClick={() => setSelectedDay(undefined)}
                   className={cn(
                     !selectedDay ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
-                    'cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                    'shrink-0 cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider whitespace-nowrap uppercase'
                   )}
                 >
                   All Days
@@ -422,7 +439,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                       onClick={() => setSelectedDay(day.dateStr)}
                       className={cn(
                         isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
-                        'cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                        'shrink-0 cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider whitespace-nowrap uppercase'
                       )}
                     >
                       {day.label}

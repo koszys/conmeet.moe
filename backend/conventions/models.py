@@ -184,6 +184,13 @@ class ConventionMapPin(models.Model):
 
     class Meta:
         ordering = ["pin_type", "label", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["pin_type", "target_id"],
+                condition=models.Q(target_id__isnull=False),
+                name="unique_convention_map_pin_target",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.label} ({self.get_pin_type_display()}) — {self.map.title}"

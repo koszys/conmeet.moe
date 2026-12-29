@@ -27,6 +27,21 @@ class ConventionMapPinSerializer(serializers.ModelSerializer):
         return value
 
 
+class ConventionMapPinUpsertSerializer(serializers.Serializer):
+    map_id = serializers.IntegerField()
+    pin_type = serializers.ChoiceField(
+        choices=[
+            ConventionMapPin.PIN_TYPE_ARTIST,
+            ConventionMapPin.PIN_TYPE_MEETUP,
+            ConventionMapPin.PIN_TYPE_FREEBIE,
+        ]
+    )
+    target_id = serializers.IntegerField()
+    label = serializers.CharField(max_length=80)
+    x_percent = serializers.FloatField(min_value=0.0, max_value=100.0)
+    y_percent = serializers.FloatField(min_value=0.0, max_value=100.0)
+
+
 class ConventionMapSerializer(serializers.ModelSerializer):
     pins = ConventionMapPinSerializer(many=True, read_only=True)
 

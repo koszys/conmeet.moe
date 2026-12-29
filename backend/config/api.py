@@ -32,6 +32,7 @@ from comments.views import (
 from conventions.views import (
     ConventionDetailView,
     ConventionListView,
+    ConventionMapPinView,
     ConventionRequestCreateView,
 )
 from django.urls import include, path
@@ -81,6 +82,11 @@ urlpatterns = [
         name="convention-request-create",
     ),
     path("conventions/<slug:slug>/", ConventionDetailView.as_view(), name="convention-detail"),
+    path(
+        "conventions/<slug:slug>/map-pin/",
+        ConventionMapPinView.as_view(),
+        name="convention-map-pin",
+    ),
     path(
         "conventions/<slug:slug>/meetups/",
         ConventionMeetupListCreateView.as_view(),

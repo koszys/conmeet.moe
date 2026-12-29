@@ -56,7 +56,7 @@ export function Hero() {
 
         <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-zinc-600 sm:mt-8 sm:text-lg dark:text-zinc-300">
           A community site for convention goers! Current features are listed below. Support and
-          feedback is appreciated!
+          feedback is appreciated! (ㅅ´ ˘ `)
         </p>
 
         <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:mt-10 sm:gap-5">

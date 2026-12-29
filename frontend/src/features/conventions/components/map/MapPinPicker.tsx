@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { MapPin, X } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
+import { MapPin, Minus, Plus, RotateCcw, X } from 'lucide-react';
 import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
 
@@ -21,6 +21,15 @@ const PIN_BG: Record<ConventionMapPinType, string> = {
   landmark: 'bg-zinc-800',
 };
 
+const MIN_SCALE = 1;
+const MAX_SCALE = 6;
+const ZOOM_STEP = 0.75;
+const DRAG_THRESHOLD_PX = 5;
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
 export function MapPinPicker({
   conventionSlug,
   pinType,
@@ -37,22 +46,127 @@ export function MapPinPicker({
   const { data: convention } = useConvention(conventionSlug);
   const maps = convention?.maps ?? [];
   const [activeMapId, setActiveMapId] = useState<number | null>(null);
+  const [scale, setScale] = useState(1);
+  const [translate, setTranslate] = useState({ x: 0, y: 0 });
+
+  const imageWrapperRef = useRef<HTMLDivElement>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pointerDownPosRef = useRef<{ x: number; y: number } | null>(null);
+  const didDragRef = useRef(false);
+  const pinchStartRef = useRef<{ dist: number; scale: number } | null>(null);
+
+  const resetView = useCallback(() => {
+    setScale(1);
+    setTranslate({ x: 0, y: 0 });
+  }, []);
 
   if (maps.length === 0) return null;
 
   const resolvedMapId = activeMapId ?? value?.map_id ?? maps[0].id;
   const activeMap = maps.find((m) => m.id === resolvedMapId) ?? maps[0];
 
-  const handleImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    onChange({
-      map_id: activeMap.id,
-      x_percent: Number(Math.min(100, Math.max(0, x)).toFixed(2)),
-      y_percent: Number(Math.min(100, Math.max(0, y)).toFixed(2)),
+  const handleSelectMap = (mapId: number) => {
+    setActiveMapId(mapId);
+    resetView();
+  };
+
+  const handleZoomBy = (delta: number) => {
+    setScale((prev) => {
+      const next = clamp(Number((prev + delta).toFixed(2)), MIN_SCALE, MAX_SCALE);
+      if (next === 1) setTranslate({ x: 0, y: 0 });
+      return next;
     });
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    setScale((prev) => {
+      const next = clamp(prev * factor, MIN_SCALE, MAX_SCALE);
+      if (next === 1) setTranslate({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 1) {
+      pointerDownPosRef.current = { x: e.clientX, y: e.clientY };
+      didDragRef.current = false;
+    } else if (pointersRef.current.size === 2) {
+      didDragRef.current = true;
+      const [p1, p2] = Array.from(pointersRef.current.values());
+      pinchStartRef.current = {
+        dist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+        scale,
+      };
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const prev = pointersRef.current.get(e.pointerId);
+    if (!prev) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2 && pinchStartRef.current) {
+      const [p1, p2] = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      if (pinchStartRef.current.dist > 0) {
+        const nextScale = clamp(
+          (dist / pinchStartRef.current.dist) * pinchStartRef.current.scale,
+          MIN_SCALE,
+          MAX_SCALE
+        );
+        setScale(nextScale);
+        if (nextScale === 1) setTranslate({ x: 0, y: 0 });
+      }
+      return;
+    }
+
+    if (pointersRef.current.size === 1 && pointerDownPosRef.current) {
+      const moved = Math.hypot(
+        e.clientX - pointerDownPosRef.current.x,
+        e.clientY - pointerDownPosRef.current.y
+      );
+      if (moved > DRAG_THRESHOLD_PX) {
+        didDragRef.current = true;
+      }
+      if (scale > 1) {
+        setTranslate((t) => ({ x: t.x + (e.clientX - prev.x), y: t.y + (e.clientY - prev.y) }));
+      }
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const shouldPlacePin = pointersRef.current.size === 1 && !didDragRef.current;
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+    if (shouldPlacePin && imageWrapperRef.current) {
+      const rect = imageWrapperRef.current.getBoundingClientRect();
+      if (
+        rect.width > 0 &&
+        rect.height > 0 &&
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom
+      ) {
+        const x = ((e.clientX - rect.left) / rect.width) * 100;
+        const y = ((e.clientY - rect.top) / rect.height) * 100;
+        onChange({
+          map_id: activeMap.id,
+          x_percent: Number(clamp(x, 0, 100).toFixed(2)),
+          y_percent: Number(clamp(y, 0, 100).toFixed(2)),
+        });
+      }
+    }
+    if (pointersRef.current.size === 0) {
+      pointerDownPosRef.current = null;
+      didDragRef.current = false;
+    }
   };
 
   return (
@@ -63,7 +177,7 @@ export function MapPinPicker({
             Pin on Map <span className="font-normal text-zinc-500">(optional)</span>
           </p>
           <p className="text-[11px] text-zinc-600 dark:text-zinc-300">
-            Click anywhere on the map to place your pin.
+            Scroll or pinch to zoom, drag to pan, click to place your pin.
           </p>
         </div>
         {value && (
@@ -91,7 +205,7 @@ export function MapPinPicker({
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                onClick={() => setActiveMapId(m.id)}
+                onClick={() => handleSelectMap(m.id)}
                 className={cn(
                   isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
                   'px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
@@ -104,35 +218,91 @@ export function MapPinPicker({
         </div>
       )}
 
-      <div className="border-ink relative flex justify-center overflow-hidden border-2 bg-zinc-100 dark:bg-zinc-950">
+      <div className="border-ink relative h-[360px] w-full overflow-hidden border-2 bg-zinc-100 sm:h-[420px] dark:bg-zinc-950">
+        {/* Zoom controls */}
+        <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => handleZoomBy(-ZOOM_STEP)}
+            disabled={scale <= MIN_SCALE}
+            aria-label="Zoom out"
+            className={cn(
+              CONBLOCK_SECONDARY,
+              'inline-flex h-7 w-7 items-center justify-center p-0 disabled:opacity-40'
+            )}
+          >
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleZoomBy(ZOOM_STEP)}
+            disabled={scale >= MAX_SCALE}
+            aria-label="Zoom in"
+            className={cn(
+              CONBLOCK_SECONDARY,
+              'inline-flex h-7 w-7 items-center justify-center p-0 disabled:opacity-40'
+            )}
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={resetView}
+            aria-label="Reset zoom"
+            className={cn(
+              CONBLOCK_SECONDARY,
+              'inline-flex h-7 w-7 items-center justify-center p-0'
+            )}
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+        </div>
+
+        {/* Zoom level pill */}
+        <div className="border-ink pointer-events-none absolute bottom-2.5 left-2.5 z-10 border-2 bg-white/90 px-1.5 py-0.5 text-[10px] font-bold tracking-wider uppercase shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900/90">
+          {Math.round(scale * 100)}%
+        </div>
+
         <div
-          onClick={handleImageClick}
-          role="button"
-          tabIndex={0}
-          aria-label={`Click to place pin on ${activeMap.title}`}
-          className="relative inline-block cursor-crosshair select-none"
-        >
-          <img
-            src={activeMap.image}
-            alt={activeMap.title}
-            draggable={false}
-            className="block max-h-[360px] w-auto max-w-full object-contain"
-          />
-          {value && value.map_id === activeMap.id && (
-            <span
-              style={{
-                left: `${value.x_percent}%`,
-                top: `${value.y_percent}%`,
-                transform: 'translate(-50%, -100%)',
-              }}
-              className={cn(
-                'border-ink pointer-events-none absolute flex h-7 w-7 items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)]',
-                PIN_BG[pinType]
-              )}
-            >
-              <MapPin className="h-3.5 w-3.5" />
-            </span>
+          onWheel={handleWheel}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          className={cn(
+            'flex h-full w-full touch-none items-center justify-center select-none',
+            scale > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
           )}
+        >
+          <div
+            ref={imageWrapperRef}
+            style={{
+              transform: `translate3d(${translate.x}px, ${translate.y}px, 0) scale(${scale})`,
+            }}
+            className="relative inline-block max-h-full max-w-full transition-transform duration-75 ease-out will-change-transform"
+          >
+            <img
+              src={activeMap.image}
+              alt={activeMap.title}
+              draggable={false}
+              className="block max-h-[360px] w-auto max-w-full object-contain sm:max-h-[420px]"
+            />
+            {value && value.map_id === activeMap.id && (
+              <span
+                style={{
+                  left: `${value.x_percent}%`,
+                  top: `${value.y_percent}%`,
+                  transform: `translate(-50%, -100%) scale(${1 / scale})`,
+                }}
+                className={cn(
+                  'border-ink pointer-events-none absolute flex h-7 w-7 origin-bottom items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)]',
+                  PIN_BG[pinType]
+                )}
+              >
+                <MapPin className="h-3.5 w-3.5" />
+              </span>
+            )}
+          </div>
         </div>
       </div>
 

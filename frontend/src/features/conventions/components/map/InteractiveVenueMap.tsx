@@ -357,7 +357,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                           }}
                           aria-label={`${pin.label} (${style.label})`}
                           className={cn(
-                            'border-ink absolute z-20 flex h-7 w-7 origin-bottom items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)] transition-transform hover:scale-110',
+                            'border-ink absolute z-20 flex h-7 w-7 origin-bottom cursor-pointer items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)] transition-transform hover:scale-110',
                             style.bg,
                             isSelected && 'ring-accent-pop ring-2 ring-offset-1'
                           )}

@@ -1,7 +1,20 @@
 from rest_framework import serializers
 
 from config.validators import validate_uploaded_image
-from .models import Convention, ConventionRequest
+from .models import Convention, ConventionMap, ConventionRequest
+
+
+class ConventionMapSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ConventionMap
+        fields = [
+            "id",
+            "title",
+            "image",
+            "source_url",
+            "attribution",
+            "sort_order",
+        ]
 
 
 class ConventionListSerializer(serializers.ModelSerializer):
@@ -36,9 +49,10 @@ class ConventionListSerializer(serializers.ModelSerializer):
 
 class ConventionDetailSerializer(ConventionListSerializer):
     description = serializers.SerializerMethodField()
+    maps = ConventionMapSerializer(many=True, read_only=True)
 
     class Meta(ConventionListSerializer.Meta):
-        fields = ConventionListSerializer.Meta.fields + ["description"]
+        fields = ConventionListSerializer.Meta.fields + ["description", "maps"]
 
     def get_description(self, obj: Convention) -> str:
         value = obj.description

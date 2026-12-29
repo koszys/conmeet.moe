@@ -1,0 +1,328 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ExternalLink, Maximize2, Minimize2, Minus, Plus, RotateCcw } from 'lucide-react';
+import { MikuLoader } from '@/shared/components/miku';
+import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY } from '@/shared/components/ui';
+import { cn } from '@/shared/lib/utils';
+
+import { useConvention } from '../../data/api';
+import { ViewOnMapButton } from '../links';
+
+const MIN_SCALE = 1;
+const MAX_SCALE = 6;
+const ZOOM_STEP = 0.5;
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function InteractiveVenueMap({ slug }: { slug: string }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { data: convention, isLoading, isError, refetch } = useConvention(slug);
+
+  const maps = convention?.maps ?? [];
+  const paramMapId = Number(searchParams.get('map'));
+  const activeMap = maps.find((m) => m.id === paramMapId) ?? maps[0] ?? null;
+
+  const [scale, setScale] = useState(1);
+  const [translate, setTranslate] = useState({ x: 0, y: 0 });
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchStartRef = useRef<{ dist: number; scale: number } | null>(null);
+
+  const resetView = useCallback(() => {
+    setScale(1);
+    setTranslate({ x: 0, y: 0 });
+  }, []);
+
+  const handleSelectMap = (mapId: number) => {
+    resetView();
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('map', String(mapId));
+    router.replace(`/conventions/${slug}/map?${params.toString()}`, { scroll: false });
+  };
+
+  const handleZoomBy = (delta: number) => {
+    setScale((prev) => {
+      const next = clamp(Number((prev + delta).toFixed(2)), MIN_SCALE, MAX_SCALE);
+      if (next === 1) setTranslate({ x: 0, y: 0 });
+      return next;
+    });
+  };
+
+  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    setScale((prev) => {
+      const next = clamp(prev * factor, MIN_SCALE, MAX_SCALE);
+      if (next === 1) {
+        setTranslate({ x: 0, y: 0 });
+      }
+      return next;
+    });
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointersRef.current.size === 2) {
+      const [p1, p2] = Array.from(pointersRef.current.values());
+      pinchStartRef.current = {
+        dist: Math.hypot(p2.x - p1.x, p2.y - p1.y),
+        scale,
+      };
+    }
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const prev = pointersRef.current.get(e.pointerId);
+    if (!prev) return;
+    pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointersRef.current.size === 2 && pinchStartRef.current) {
+      const [p1, p2] = Array.from(pointersRef.current.values());
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      if (pinchStartRef.current.dist > 0) {
+        const nextScale = clamp(
+          (dist / pinchStartRef.current.dist) * pinchStartRef.current.scale,
+          MIN_SCALE,
+          MAX_SCALE
+        );
+        setScale(nextScale);
+        if (nextScale === 1) setTranslate({ x: 0, y: 0 });
+      }
+      return;
+    }
+
+    if (pointersRef.current.size === 1 && scale > 1) {
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      setTranslate((t) => ({ x: t.x + dx, y: t.y + dy }));
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    pointersRef.current.delete(e.pointerId);
+    if (pointersRef.current.size < 2) {
+      pinchStartRef.current = null;
+    }
+  };
+
+  const toggleFullscreen = async () => {
+    const el = viewportRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        await el.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen errors on unsupported browsers
+    }
+  };
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[50vh] w-full items-center justify-center py-16">
+        <MikuLoader message="Loading venue maps..." size="lg" />
+      </div>
+    );
+  }
+
+  if (isError || !convention) {
+    return (
+      <div className="flex w-full flex-col items-center px-6 py-24 text-center">
+        <h1 className="font-display text-2xl tracking-wide uppercase">
+          could not load venue maps!
+        </h1>
+        <button
+          type="button"
+          onClick={() => void refetch()}
+          className={cn(CONBLOCK_PRIMARY, 'mt-6 px-5 py-2.5')}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 md:px-6">
+      <div className="border-ink flex flex-col justify-between gap-3 border-b-2 pb-4 sm:flex-row sm:items-end">
+        <div>
+          <h1 className="font-display text-2xl tracking-wide uppercase sm:text-3xl">Venue Maps</h1>
+          <p className="mt-1 text-xs text-zinc-600 dark:text-zinc-300">
+            Floor plans for {convention.name}. Scroll or pinch to zoom, drag to pan.
+          </p>
+        </div>
+        {convention.map_url && <ViewOnMapButton url={convention.map_url} />}
+      </div>
+
+      {maps.length === 0 ? (
+        <div className="border-ink/40 flex flex-col items-center justify-center border-2 border-dashed bg-zinc-50/50 px-6 py-16 text-center dark:border-zinc-700 dark:bg-zinc-900/40">
+          <p className="font-display text-sm tracking-wide uppercase">No floor maps uploaded yet</p>
+          <p className="mt-2 max-w-md text-xs text-zinc-600 dark:text-zinc-300">
+            Venue maps for {convention.name} haven&apos;t been uploaded yet.
+          </p>
+          {convention.map_url && (
+            <div className="mt-5">
+              <ViewOnMapButton url={convention.map_url} />
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {maps.length > 1 && (
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Convention map floors">
+              {maps.map((m) => {
+                const isActive = m.id === activeMap?.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => handleSelectMap(m.id)}
+                    className={cn(
+                      isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
+                      'px-3.5 py-1.5 text-xs font-bold tracking-wider uppercase'
+                    )}
+                  >
+                    {m.title}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {activeMap && (
+            <section className="space-y-2.5">
+              <div
+                ref={viewportRef}
+                className={cn(
+                  'border-ink relative w-full overflow-hidden border-2 bg-zinc-100 shadow-[4px_4px_0_var(--ink)] dark:bg-zinc-950',
+                  isFullscreen ? 'h-screen w-screen' : 'h-[65vh] min-h-[380px] sm:h-[72vh]'
+                )}
+              >
+                {/* Controls */}
+                <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleZoomBy(-ZOOM_STEP)}
+                    disabled={scale <= MIN_SCALE}
+                    aria-label="Zoom out"
+                    className={cn(
+                      CONBLOCK_SECONDARY,
+                      'inline-flex h-8 w-8 items-center justify-center p-0 disabled:opacity-40'
+                    )}
+                  >
+                    <Minus className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleZoomBy(ZOOM_STEP)}
+                    disabled={scale >= MAX_SCALE}
+                    aria-label="Zoom in"
+                    className={cn(
+                      CONBLOCK_SECONDARY,
+                      'inline-flex h-8 w-8 items-center justify-center p-0 disabled:opacity-40'
+                    )}
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetView}
+                    aria-label="Reset zoom"
+                    className={cn(
+                      CONBLOCK_SECONDARY,
+                      'inline-flex h-8 w-8 items-center justify-center p-0'
+                    )}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void toggleFullscreen()}
+                    aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                    className={cn(
+                      CONBLOCK_SECONDARY,
+                      'inline-flex h-8 w-8 items-center justify-center p-0'
+                    )}
+                  >
+                    {isFullscreen ? (
+                      <Minimize2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <Maximize2 className="h-3.5 w-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                {/* Zoom level pill */}
+                <div className="border-ink pointer-events-none absolute bottom-3 left-3 z-10 border-2 bg-white/90 px-2 py-0.5 text-[11px] font-bold tracking-wider uppercase shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-900/90">
+                  {Math.round(scale * 100)}%
+                </div>
+
+                {/* Pan/Zoom canvas */}
+                <div
+                  onWheel={handleWheel}
+                  onPointerDown={handlePointerDown}
+                  onPointerMove={handlePointerMove}
+                  onPointerUp={handlePointerUp}
+                  onPointerCancel={handlePointerUp}
+                  onDoubleClick={() => (scale > 1 ? resetView() : handleZoomBy(1))}
+                  className={cn(
+                    'flex h-full w-full touch-none items-center justify-center select-none',
+                    scale > 1 ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'
+                  )}
+                >
+                  <img
+                    src={activeMap.image}
+                    alt={`${convention.name} — ${activeMap.title}`}
+                    draggable={false}
+                    loading="eager"
+                    style={{
+                      transform: `translate3d(${translate.x}px, ${translate.y}px, 0) scale(${scale})`,
+                    }}
+                    className="max-h-full max-w-full object-contain transition-transform duration-75 ease-out will-change-transform"
+                  />
+                </div>
+              </div>
+
+              {(activeMap.attribution || activeMap.source_url) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-600 dark:text-zinc-300">
+                  <span>{activeMap.attribution || `Map: ${activeMap.title}`}</span>
+                  {activeMap.source_url && (
+                    <a
+                      href={activeMap.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent hover:text-accent-pop inline-flex items-center gap-1 font-semibold underline decoration-dotted underline-offset-4 dark:hover:text-[#ff5ea9]"
+                    >
+                      Source map
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

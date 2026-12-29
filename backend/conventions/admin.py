@@ -11,7 +11,13 @@ from notifications.services import notify_convention_request_status
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import action, display
 
-from .models import Convention, ConventionRequest
+from .models import Convention, ConventionMap, ConventionRequest
+
+
+class ConventionMapInline(TabularInline):
+    model = ConventionMap
+    extra = 0
+    fields = ("title", "image", "source_url", "attribution", "sort_order")
 
 
 class MeetupInline(TabularInline):
@@ -47,7 +53,7 @@ class ConventionAdmin(R2AdminMediaMixin, ModelAdmin):
     list_filter = ("is_featured", "is_active", "unmount_freebies", "country")
     search_fields = ("name", "slug", "city")
     prepopulated_fields = {"slug": ("name",)}
-    inlines = (MeetupInline,)
+    inlines = (MeetupInline, ConventionMapInline)
     fieldsets = (
         (None, {"fields": ("name", "slug", "website_url", "map_url")}),
         ("Details", {"fields": ("venue_name", "city", "country", "starts_at", "ends_at")}),
@@ -129,6 +135,14 @@ class ConventionAdmin(R2AdminMediaMixin, ModelAdmin):
                 )
             except ConventionRequest.DoesNotExist, ValueError:
                 pass
+
+
+@admin.register(ConventionMap)
+class ConventionMapAdmin(R2AdminMediaMixin, ModelAdmin):
+    list_display = ("title", "convention", "sort_order", "updated_at")
+    list_editable = ("sort_order",)
+    list_filter = ("convention",)
+    search_fields = ("title", "convention__name", "attribution")
 
 
 @admin.register(ConventionRequest)

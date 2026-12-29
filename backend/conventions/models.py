@@ -117,3 +117,33 @@ class ConventionRequest(models.Model):
 
     def __str__(self) -> str:
         return f"{self.name} ({self.get_status_display()})"
+
+
+class ConventionMap(models.Model):
+    convention = models.ForeignKey(
+        Convention,
+        on_delete=models.CASCADE,
+        related_name="maps",
+    )
+    title = models.CharField(max_length=120, help_text="e.g. Artist Alley, Exhibit Hall, Level 1")
+    image = ProcessedImageField(
+        upload_to="conventions/maps/",
+        processors=[ResizeToFit(3840, 3840)],
+        format="WEBP",
+        options={"quality": 90},
+    )
+    source_url = models.URLField(max_length=512, blank=True)
+    attribution = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text="Optional credit for the official convention map.",
+    )
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.convention.name} — {self.title}"

@@ -1,4 +1,13 @@
-import { CalendarDays, Gift, Home, LucideIcon, Palette, Plus, Users } from 'lucide-react';
+import {
+  CalendarDays,
+  Gift,
+  Home,
+  LucideIcon,
+  Map as MapIcon,
+  Palette,
+  Plus,
+  Users,
+} from 'lucide-react';
 import type { Convention, ConventionSectionConfig } from '../types';
 import { isFreebieMutationLocked, isMeetupMutationLocked } from '../utils/dates';
 
@@ -115,6 +124,14 @@ export const CONVENTION_PAGES: ConventionPageConfig[] = [
       },
       colSpan: 1,
     }),
+  },
+  {
+    id: 'map',
+    label: 'Map',
+    icon: MapIcon,
+    getHref: (slug) => `/conventions/${slug}/map`,
+    isActive: (pathname, slug) => pathname.startsWith(`/conventions/${slug}/map`),
+    status: 'active',
   },
   {
     id: 'schedule',

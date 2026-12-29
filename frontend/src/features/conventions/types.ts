@@ -2,6 +2,15 @@ import type { ComponentType, ReactNode } from 'react';
 
 export type ConventionPhase = 'now' | 'soon' | 'up' | 'past';
 
+export interface ConventionMap {
+  id: number;
+  title: string;
+  image: string;
+  source_url: string;
+  attribution: string;
+  sort_order: number;
+}
+
 export interface Convention {
   id: number;
   name: string;
@@ -21,6 +30,7 @@ export interface Convention {
   unmount_artist_alley?: boolean;
   /** detail-only fields (GET /api/v1/conventions/{slug}/) */
   description?: string;
+  maps?: ConventionMap[];
 }
 
 export interface SectionActivityItem {

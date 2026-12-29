@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Camera, ChevronDown, ChevronUp, Clock, MapPin } from 'lucide-react';
 import { useAuth } from '@/features/auth';
@@ -18,7 +19,7 @@ import { cn } from '@/shared/lib/utils';
 import type { Freebie } from '../../types';
 import { useToggleSaveFreebie } from '../../api/mutations';
 import { ClaimButton } from '../ClaimButton';
-import { FreebieDetailModal, EditFreebieModal, DeleteFreebieModal } from '../modals';
+import { FreebieDetailModal, DeleteFreebieModal } from '../modals';
 
 export interface FreebieCardProps {
   freebie: Freebie;
@@ -50,8 +51,8 @@ export function FreebieCard({
   const { user } = useAuth();
 
   const [internalCondensed, setInternalCondensed] = useState(defaultCondensed);
+  const router = useRouter();
   const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const isCondensed = externalCondensed !== undefined ? externalCondensed : internalCondensed;
 
@@ -296,8 +297,10 @@ export function FreebieCard({
                       if (isLocked) return;
                       if (onEdit) {
                         onEdit(freebie);
-                      } else {
-                        setIsEditOpen(true);
+                      } else if (freebie.convention_slug) {
+                        router.push(
+                          `/conventions/${freebie.convention_slug}/freebies/${freebie.id}/edit`
+                        );
                       }
                     }}
                   />
@@ -337,14 +340,6 @@ export function FreebieCard({
           onClose={() => setIsDetailOpen(false)}
         />
       )}
-
-      {!onEdit && isEditOpen ? (
-        <EditFreebieModal
-          freebie={freebie}
-          isOpen={isEditOpen}
-          onClose={() => setIsEditOpen(false)}
-        />
-      ) : null}
 
       {!onDelete && isDeleteOpen ? (
         <DeleteFreebieModal

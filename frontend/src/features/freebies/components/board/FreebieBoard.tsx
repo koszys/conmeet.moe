@@ -2,6 +2,8 @@
 
 import { RotateCw } from 'lucide-react';
 import { useConvention } from '@/features/conventions/data/api';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import { MikuLoader } from '@/shared/components/miku';
 import { BackLink, EmptyState, Pagination } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
@@ -12,7 +14,7 @@ import { BoardFilterBar } from './BoardFilterBar';
 import { BoardAllTab } from './BoardAllTab';
 import { BoardSavedTab } from './BoardSavedTab';
 import { BoardUploadedTab } from './BoardUploadedTab';
-import { FreebieDetailModal, EditFreebieModal, DeleteFreebieModal } from '../modals';
+import { FreebieDetailModal, DeleteFreebieModal } from '../modals';
 
 export interface FreebieBoardProps {
   conventionSlug: string;
@@ -25,7 +27,16 @@ export function FreebieBoard({ conventionSlug, conventionName }: FreebieBoardPro
   const isFreebiesUnmounted =
     Boolean(convention?.unmount_freebies) || Boolean(freebieSettings?.unmount_all_freebies);
   const resolvedName = conventionName || convention?.name;
+  const router = useRouter();
   const state = useFreebieBoardState(conventionSlug);
+
+  useEffect(() => {
+    if (state.editingFreebie) {
+      const target = state.editingFreebie;
+      state.setEditingFreebie(null);
+      router.push(`/conventions/${conventionSlug}/freebies/${target.id}/edit`);
+    }
+  }, [state.editingFreebie, conventionSlug, router, state]);
 
   if (state.isLoading) {
     return (
@@ -100,14 +111,6 @@ export function FreebieBoard({ conventionSlug, conventionName }: FreebieBoardPro
           freebie={state.selectedFreebie}
           isOpen={Boolean(state.selectedFreebie)}
           onClose={state.handleCloseDetail}
-        />
-      )}
-
-      {state.editingFreebie && (
-        <EditFreebieModal
-          freebie={state.editingFreebie}
-          isOpen={Boolean(state.editingFreebie)}
-          onClose={() => state.setEditingFreebie(null)}
         />
       )}
 

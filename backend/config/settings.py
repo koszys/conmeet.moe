@@ -375,6 +375,16 @@ UNFOLD = {
                         "icon": "event",
                         "link": reverse_lazy("admin:conventions_convention_changelist"),
                     },
+                    {
+                        "title": "Convention Maps",
+                        "icon": "map",
+                        "link": reverse_lazy("admin:conventions_conventionmap_changelist"),
+                    },
+                    {
+                        "title": "Map Pins",
+                        "icon": "location_on",
+                        "link": reverse_lazy("admin:conventions_conventionmappin_changelist"),
+                    },
                 ],
             },
             {

@@ -17,7 +17,15 @@ from .models import Convention, ConventionMap, ConventionRequest
 class ConventionMapInline(TabularInline):
     model = ConventionMap
     extra = 0
-    fields = ("title", "image", "source_url", "attribution", "sort_order")
+    show_change_link = True
+    fields = ("title", "image", "image_preview", "source_url", "attribution", "sort_order")
+    readonly_fields = ("image_preview",)
+
+    @display(description="Preview")
+    def image_preview(self, obj: ConventionMap):
+        if obj.image:
+            return format_html('<img src="{}" width="120" class="rounded" />', obj.image.url)
+        return "-"
 
 
 class MeetupInline(TabularInline):
@@ -139,10 +147,23 @@ class ConventionAdmin(R2AdminMediaMixin, ModelAdmin):
 
 @admin.register(ConventionMap)
 class ConventionMapAdmin(R2AdminMediaMixin, ModelAdmin):
-    list_display = ("title", "convention", "sort_order", "updated_at")
+    list_display = ("title", "convention", "image_preview", "sort_order", "updated_at")
     list_editable = ("sort_order",)
     list_filter = ("convention",)
     search_fields = ("title", "convention__name", "attribution")
+    readonly_fields = ("image_preview", "created_at", "updated_at")
+    fieldsets = (
+        (None, {"fields": ("convention", "title", "sort_order")}),
+        ("Map Image", {"fields": ("image", "image_preview")}),
+        ("Attribution", {"fields": ("attribution", "source_url")}),
+        ("Timestamps", {"fields": ("created_at", "updated_at")}),
+    )
+
+    @display(description="Preview")
+    def image_preview(self, obj: ConventionMap):
+        if obj.image:
+            return format_html('<img src="{}" width="240" class="rounded" />', obj.image.url)
+        return "-"
 
 
 @admin.register(ConventionRequest)

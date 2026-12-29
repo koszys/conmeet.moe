@@ -308,9 +308,9 @@ export function MapPinPicker({
       </div>
 
       {value && (
-        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+        <p className="text-[11px] text-zinc-600 dark:text-zinc-200">
           Pinned on{' '}
-          <span className="font-semibold">
+          <span className="font-semibold text-zinc-900 dark:text-white">
             {maps.find((m) => m.id === value.map_id)?.title ?? 'map'}
           </span>{' '}
           ({value.x_percent}%, {value.y_percent}%)

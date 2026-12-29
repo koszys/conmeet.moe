@@ -662,6 +662,9 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                     />
                     {clusters.map((cluster) => {
                       if (cluster.pins.length > 1) {
+                        const containsSelected = selectedPin
+                          ? cluster.pins.some((p) => p.id === selectedPin.id)
+                          : false;
                         return (
                           <button
                             key={cluster.key}
@@ -678,7 +681,10 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                               transform: `translate(-50%, -50%) scale(${1 / scale})`,
                             }}
                             aria-label={`${cluster.pins.length} pins — click to view list`}
-                            className="border-ink bg-ink absolute z-20 flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full border-2 px-1 text-[10px] font-black text-white shadow-[2px_2px_0_var(--accent)] hover:brightness-125 sm:h-8 sm:min-w-8 sm:px-1.5 sm:text-xs"
+                            className={cn(
+                              'border-ink bg-accent absolute z-20 flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full border-2 px-1 text-[10px] font-black text-white hover:brightness-110 sm:h-8 sm:min-w-8 sm:px-1.5 sm:text-xs',
+                              containsSelected && 'ring-accent-pop ring-2 ring-offset-1'
+                            )}
                           >
                             {cluster.pins.length}
                           </button>
@@ -705,7 +711,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                           }}
                           aria-label={`${pin.label} (${style.label})`}
                           className={cn(
-                            'border-ink absolute z-20 flex h-5 w-5 origin-bottom cursor-pointer items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)] hover:ring-2 hover:ring-white hover:brightness-110 sm:h-7 sm:w-7',
+                            'border-ink absolute z-20 flex h-5 w-5 origin-bottom cursor-pointer items-center justify-center rounded-full border-2 text-white hover:ring-2 hover:ring-white hover:brightness-110 sm:h-7 sm:w-7',
                             style.bg,
                             isSelected && 'ring-accent-pop ring-2 ring-offset-1'
                           )}

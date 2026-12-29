@@ -355,7 +355,7 @@ export function MapPinPicker({
                   transform: `translate(-50%, -100%) scale(${1 / scale})`,
                 }}
                 className={cn(
-                  'border-ink pointer-events-none absolute flex h-5 w-5 origin-bottom items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)] sm:h-7 sm:w-7',
+                  'border-ink pointer-events-none absolute flex h-5 w-5 origin-bottom items-center justify-center rounded-full border-2 text-white sm:h-7 sm:w-7',
                   PIN_BG[pinType]
                 )}
               >

@@ -187,11 +187,13 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
   const selectedPin = showPins ? (pins.find((p) => p.id === selectedPinId) ?? null) : null;
 
   const viewportRef = useRef<HTMLDivElement>(null);
+  const mapImageRef = useRef<HTMLImageElement>(null);
   const { ref: dayPillsRef, maskStyle: dayPillsMaskStyle } = useHorizontalScrollAffordance();
   const { ref: floorTabsRef, maskStyle: floorTabsMaskStyle } = useHorizontalScrollAffordance();
   const { ref: typeFiltersRef, maskStyle: typeFiltersMaskStyle } = useHorizontalScrollAffordance();
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
   const pinchStartRef = useRef<{ dist: number; scale: number } | null>(null);
+  const didAutoZoomRef = useRef<string | null>(null);
 
   const clampTranslate = useCallback((next: { x: number; y: number }, targetScale: number) => {
     if (targetScale <= 1) return { x: 0, y: 0 };
@@ -314,6 +316,27 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
       // Ignore fullscreen errors on unsupported browsers
     }
   };
+
+  useEffect(() => {
+    if (!paramPinId || !Number.isFinite(paramPinId) || paramPinId <= 0 || !activeMap) return;
+    const targetKey = `${activeMap.id}:${paramPinId}`;
+    if (didAutoZoomRef.current === targetKey) return;
+    const targetPin = activeMap.pins?.find((p) => p.id === paramPinId);
+    if (!targetPin) return;
+
+    didAutoZoomRef.current = targetKey;
+    const targetScale = 2.0;
+    const el = viewportRef.current;
+    const img = mapImageRef.current;
+    const imgWidth = img?.clientWidth || el?.clientWidth || 0;
+    const imgHeight = img?.clientHeight || el?.clientHeight || 0;
+    const canPanX = el ? imgWidth * targetScale > el.clientWidth : true;
+    const offsetX = canPanX ? ((50 - targetPin.x_percent) / 100) * imgWidth * targetScale : 0;
+    const offsetY = ((50 - targetPin.y_percent) / 100) * imgHeight * targetScale;
+    setScale(targetScale);
+    setTranslate(clampTranslate({ x: offsetX, y: offsetY }, targetScale));
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [paramPinId, activeMap, clampTranslate]);
 
   useEffect(() => {
     const onFullscreenChange = () => {
@@ -630,6 +653,7 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                     className="relative inline-block max-h-full max-w-full transition-transform duration-75 ease-out will-change-transform"
                   >
                     <img
+                      ref={mapImageRef}
                       src={activeMap.image}
                       alt={`${convention.name} — ${activeMap.title}`}
                       draggable={false}

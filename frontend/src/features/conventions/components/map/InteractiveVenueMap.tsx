@@ -664,7 +664,11 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                       if (cluster.pins.length > 1) {
                         const containsSelected = selectedPin
                           ? cluster.pins.some((p) => p.id === selectedPin.id)
-                          : false;
+                          : selectedClusterPins
+                            ? cluster.pins.some((p) =>
+                                selectedClusterPins.some((sp) => sp.id === p.id)
+                              )
+                            : false;
                         return (
                           <button
                             key={cluster.key}

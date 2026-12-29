@@ -618,6 +618,7 @@ export function ArtistUploadForm({
           pinType="artist"
           value={mapPin}
           onChange={setMapPin}
+          matchQuery={tableNumber || location}
         />
 
         {/* Tags */}

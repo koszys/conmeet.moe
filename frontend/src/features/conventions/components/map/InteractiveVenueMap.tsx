@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ArrowRight,
   ExternalLink,
+  Eye,
+  EyeOff,
   MapPin,
   Maximize2,
   Minimize2,
@@ -108,10 +110,11 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
     Number.isFinite(paramPinId) && paramPinId > 0 ? paramPinId : null
   );
   const [activeFilter, setActiveFilter] = useState<'all' | ConventionMapPinType>('all');
+  const [showPins, setShowPins] = useState(true);
   const filteredPins =
     activeFilter === 'all' ? pins : pins.filter((p) => p.pin_type === activeFilter);
-  const clusters = clusterPins(filteredPins, scale);
-  const selectedPin = pins.find((p) => p.id === selectedPinId) ?? null;
+  const clusters = showPins ? clusterPins(filteredPins, scale) : [];
+  const selectedPin = showPins ? (pins.find((p) => p.id === selectedPinId) ?? null) : null;
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const pointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
@@ -295,29 +298,47 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
 
           {pins.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5" aria-label="Filter map pins">
-              {(['all', 'artist', 'meetup', 'freebie', 'landmark'] as const).map((type) => {
-                const isActive = activeFilter === type;
-                const count =
-                  type === 'all' ? pins.length : pins.filter((p) => p.pin_type === type).length;
-                if (type !== 'all' && count === 0) return null;
-                return (
-                  <button
-                    key={type}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => {
-                      setActiveFilter(type);
-                      setSelectedPinId(null);
-                    }}
-                    className={cn(
-                      isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
-                      'cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
-                    )}
-                  >
-                    {type === 'all' ? 'All' : PIN_STYLES[type].label} ({count})
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                aria-pressed={showPins}
+                onClick={() => {
+                  setShowPins((prev) => {
+                    if (prev) setSelectedPinId(null);
+                    return !prev;
+                  });
+                }}
+                className={cn(
+                  showPins ? CONBLOCK_SECONDARY : CONBLOCK_PRIMARY,
+                  'inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                )}
+              >
+                {showPins ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {showPins ? 'Hide Pins' : 'Show Pins'}
+              </button>
+              {showPins &&
+                (['all', 'artist', 'meetup', 'freebie', 'landmark'] as const).map((type) => {
+                  const isActive = activeFilter === type;
+                  const count =
+                    type === 'all' ? pins.length : pins.filter((p) => p.pin_type === type).length;
+                  if (type !== 'all' && count === 0) return null;
+                  return (
+                    <button
+                      key={type}
+                      type="button"
+                      aria-pressed={isActive}
+                      onClick={() => {
+                        setActiveFilter(type);
+                        setSelectedPinId(null);
+                      }}
+                      className={cn(
+                        isActive ? CONBLOCK_PRIMARY : CONBLOCK_SECONDARY,
+                        'cursor-pointer px-2.5 py-1 text-[11px] font-bold tracking-wider uppercase'
+                      )}
+                    >
+                      {type === 'all' ? 'All' : PIN_STYLES[type].label} ({count})
+                    </button>
+                  );
+                })}
             </div>
           )}
 

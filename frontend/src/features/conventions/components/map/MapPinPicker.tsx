@@ -35,12 +35,14 @@ export function MapPinPicker({
   pinType,
   value,
   onChange,
+  matchQuery,
   className,
 }: {
   conventionSlug: string;
   pinType: Exclude<ConventionMapPinType, 'landmark'>;
   value: MapPinDraft | null;
   onChange: (next: MapPinDraft | null) => void;
+  matchQuery?: string;
   className?: string;
 }) {
   const { data: convention } = useConvention(conventionSlug);
@@ -64,6 +66,14 @@ export function MapPinPicker({
 
   const resolvedMapId = activeMapId ?? value?.map_id ?? maps[0].id;
   const activeMap = maps.find((m) => m.id === resolvedMapId) ?? maps[0];
+
+  const normalizedQuery = matchQuery?.trim().toLowerCase() ?? '';
+  const suggestedPin =
+    !value && normalizedQuery.length >= 2
+      ? (maps
+          .flatMap((m) => (m.pins ?? []).map((pin) => ({ map: m, pin })))
+          .find(({ pin }) => pin.label.trim().toLowerCase() === normalizedQuery) ?? null)
+      : null;
 
   const handleSelectMap = (mapId: number) => {
     setActiveMapId(mapId);
@@ -195,6 +205,27 @@ export function MapPinPicker({
           </button>
         )}
       </div>
+
+      {suggestedPin && (
+        <button
+          type="button"
+          onClick={() => {
+            setActiveMapId(suggestedPin.map.id);
+            onChange({
+              map_id: suggestedPin.map.id,
+              x_percent: suggestedPin.pin.x_percent,
+              y_percent: suggestedPin.pin.y_percent,
+            });
+          }}
+          className={cn(
+            CONBLOCK_SECONDARY,
+            'inline-flex cursor-pointer items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase'
+          )}
+        >
+          <MapPin className="h-3.5 w-3.5 shrink-0" />
+          Use existing pin: {suggestedPin.pin.label} ({suggestedPin.map.title})
+        </button>
+      )}
 
       {maps.length > 1 && (
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Select map floor">

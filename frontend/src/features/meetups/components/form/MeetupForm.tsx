@@ -449,6 +449,7 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
           pinType="meetup"
           value={mapPin}
           onChange={setMapPin}
+          matchQuery={location}
         />
 
         {/* Meetup Day & Time Picker */}

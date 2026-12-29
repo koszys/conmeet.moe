@@ -1,10 +1,35 @@
 from rest_framework import serializers
 
 from config.validators import validate_uploaded_image
-from .models import Convention, ConventionMap, ConventionRequest
+from .models import Convention, ConventionMap, ConventionMapPin, ConventionRequest
+
+
+class ConventionMapPinSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ConventionMapPin
+        fields = [
+            "id",
+            "label",
+            "x_percent",
+            "y_percent",
+            "pin_type",
+            "target_id",
+        ]
+
+    def validate_x_percent(self, value: float) -> float:
+        if not 0.0 <= value <= 100.0:
+            raise serializers.ValidationError("x_percent must be between 0 and 100.")
+        return value
+
+    def validate_y_percent(self, value: float) -> float:
+        if not 0.0 <= value <= 100.0:
+            raise serializers.ValidationError("y_percent must be between 0 and 100.")
+        return value
 
 
 class ConventionMapSerializer(serializers.ModelSerializer):
+    pins = ConventionMapPinSerializer(many=True, read_only=True)
+
     class Meta:
         model = ConventionMap
         fields = [
@@ -14,6 +39,7 @@ class ConventionMapSerializer(serializers.ModelSerializer):
             "source_url",
             "attribution",
             "sort_order",
+            "pins",
         ]
 
 

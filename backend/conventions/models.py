@@ -147,3 +147,43 @@ class ConventionMap(models.Model):
 
     def __str__(self) -> str:
         return f"{self.convention.name} — {self.title}"
+
+
+class ConventionMapPin(models.Model):
+    PIN_TYPE_ARTIST = "artist"
+    PIN_TYPE_MEETUP = "meetup"
+    PIN_TYPE_FREEBIE = "freebie"
+    PIN_TYPE_LANDMARK = "landmark"
+    PIN_TYPE_CHOICES = [
+        (PIN_TYPE_ARTIST, "Artist Booth"),
+        (PIN_TYPE_MEETUP, "Meetup"),
+        (PIN_TYPE_FREEBIE, "Freebie"),
+        (PIN_TYPE_LANDMARK, "Landmark"),
+    ]
+
+    map = models.ForeignKey(
+        ConventionMap,
+        on_delete=models.CASCADE,
+        related_name="pins",
+    )
+    label = models.CharField(max_length=80)
+    x_percent = models.FloatField(help_text="Horizontal position on map (0.0 to 100.0).")
+    y_percent = models.FloatField(help_text="Vertical position on map (0.0 to 100.0).")
+    pin_type = models.CharField(
+        max_length=20,
+        choices=PIN_TYPE_CHOICES,
+        default=PIN_TYPE_LANDMARK,
+    )
+    target_id = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        help_text="Optional ID of the linked artist booth, meetup, or freebie.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["pin_type", "label", "id"]
+
+    def __str__(self) -> str:
+        return f"{self.label} ({self.get_pin_type_display()}) — {self.map.title}"

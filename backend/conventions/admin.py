@@ -11,7 +11,13 @@ from notifications.services import notify_convention_request_status
 from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import action, display
 
-from .models import Convention, ConventionMap, ConventionRequest
+from .models import Convention, ConventionMap, ConventionMapPin, ConventionRequest
+
+
+class ConventionMapPinInline(TabularInline):
+    model = ConventionMapPin
+    extra = 0
+    fields = ("label", "pin_type", "target_id", "x_percent", "y_percent")
 
 
 class ConventionMapInline(TabularInline):
@@ -151,6 +157,7 @@ class ConventionMapAdmin(R2AdminMediaMixin, ModelAdmin):
     list_editable = ("sort_order",)
     list_filter = ("convention",)
     search_fields = ("title", "convention__name", "attribution")
+    inlines = (ConventionMapPinInline,)
     readonly_fields = ("image_preview", "created_at", "updated_at")
     fieldsets = (
         (None, {"fields": ("convention", "title", "sort_order")}),
@@ -164,6 +171,13 @@ class ConventionMapAdmin(R2AdminMediaMixin, ModelAdmin):
         if obj.image:
             return format_html('<img src="{}" width="240" class="rounded" />', obj.image.url)
         return "-"
+
+
+@admin.register(ConventionMapPin)
+class ConventionMapPinAdmin(ModelAdmin):
+    list_display = ("label", "pin_type", "map", "x_percent", "y_percent", "target_id")
+    list_filter = ("pin_type", "map__convention", "map")
+    search_fields = ("label", "map__title", "map__convention__name")
 
 
 @admin.register(ConventionRequest)

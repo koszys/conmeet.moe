@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarDays, Gift, Palette, Sparkles, Users } from 'lucide-react';
+import { CalendarDays, Gift, Map as MapIcon, Palette, Sparkles, Users } from 'lucide-react';
 import { Badge } from '@/shared/components/ui';
 
 const FEATURES = [
@@ -24,6 +24,14 @@ const FEATURES = [
     description:
       'Browse freebies uploaded by others. Save them or upload some yourself so others can track them as well.',
     icon: Gift,
+    comingSoon: false,
+  },
+  {
+    id: 'maps',
+    title: 'Maps',
+    description:
+      'Use the map to easily find the locations of meetups, artists, freebies, etc. Hopefully will make navigation easier for everybody at conventions. ദ്ദി ˉ꒳ˉ )✧',
+    icon: MapIcon,
     comingSoon: false,
   },
   {

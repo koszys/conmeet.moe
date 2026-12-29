@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { Clock, MapPin, Check, Square } from 'lucide-react';
 import { useAuth } from '@/features/auth';
+import { findMapPinForTarget, useConvention, ViewOnVenueMapButton } from '@/features/conventions';
 import { BookmarkButton, ExpandableImage, Modal, ModalHeader } from '@/shared/components/ui';
 import { formatDateTime } from '@/shared/lib/dates';
 import { useGuestSaves } from '@/shared/lib/guestSaves';
@@ -19,6 +20,8 @@ export interface FreebieDetailModalProps {
 
 export function FreebieDetailModal({ freebie, isOpen, onClose }: FreebieDetailModalProps) {
   const { user } = useAuth();
+  const { data: convention } = useConvention(freebie.convention_slug || '');
+  const mapPinMatch = findMapPinForTarget(convention, 'freebie', freebie.id);
 
   const toggleSave = useToggleSaveFreebie();
   const { isGuestSaved, isGuestClaimed, toggleGuestSave } = useGuestSaves();
@@ -161,6 +164,15 @@ export function FreebieDetailModal({ freebie, isOpen, onClose }: FreebieDetailMo
 
           {/* Action Buttons */}
           <div className="flex shrink-0 items-center gap-2">
+            {mapPinMatch && freebie.convention_slug && (
+              <ViewOnVenueMapButton
+                slug={freebie.convention_slug}
+                mapId={mapPinMatch.mapId}
+                pinId={mapPinMatch.pin.id}
+                variant="icon"
+              />
+            )}
+
             {/* Check off / Claim button */}
             <ClaimButton freebie={freebie} isClaimed={isClaimed} variant="icon" />
 

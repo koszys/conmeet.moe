@@ -12,8 +12,21 @@ export {
   SOON_DAYS,
   sortFeaturedConventions,
 } from './utils/dates';
+export {
+  deleteConventionMapPin,
+  findMapPinForTarget,
+  upsertConventionMapPin,
+  useConvention,
+  useConventions,
+  type UpsertMapPinPayload,
+} from './data/api';
+export { MapPinPicker, type MapPinDraft } from './components/map/MapPinPicker';
+export { ViewOnVenueMapButton } from './components/map/ViewOnVenueMapButton';
 export type {
   Convention,
+  ConventionMap,
+  ConventionMapPin,
+  ConventionMapPinType,
   ConventionPhase,
   ConventionSectionConfig,
   ConventionSectionsProps,

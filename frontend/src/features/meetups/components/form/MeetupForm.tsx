@@ -4,7 +4,14 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { Calendar, Clock, HeartHandshake, MapPin, Sparkles } from 'lucide-react';
-import { useConvention } from '@/features/conventions/data/api';
+import {
+  deleteConventionMapPin,
+  findMapPinForTarget,
+  MapPinPicker,
+  upsertConventionMapPin,
+  useConvention,
+  type MapPinDraft,
+} from '@/features/conventions';
 import { isMeetupMutationLocked } from '@/features/conventions/utils/dates';
 import {
   Alert,
@@ -69,6 +76,16 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
     return initialData.description.replace(/<[^>]*>?/gm, '');
   });
   const [isOfficial, setIsOfficial] = useState(initialData?.is_official || false);
+  const existingPin = findMapPinForTarget(convention, 'meetup', initialData?.id);
+  const [mapPin, setMapPin] = useState<MapPinDraft | null>(() =>
+    existingPin
+      ? {
+          map_id: existingPin.mapId,
+          x_percent: existingPin.pin.x_percent,
+          y_percent: existingPin.pin.y_percent,
+        }
+      : null
+  );
 
   // Generate convention days for easy 1-click day selection
   const conventionDays = useMemo(() => {
@@ -240,6 +257,16 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
           meetupId: initialData.id,
           formData,
         });
+        if (mapPin) {
+          await upsertConventionMapPin(conventionSlug, {
+            ...mapPin,
+            pin_type: 'meetup',
+            target_id: updated.id,
+            label: name.trim() || updated.name,
+          }).catch(() => {});
+        } else if (existingPin) {
+          await deleteConventionMapPin(conventionSlug, 'meetup', updated.id).catch(() => {});
+        }
         if (onSuccess) {
           onSuccess(updated);
         } else {
@@ -247,6 +274,14 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
         }
       } else {
         const created = await createMutation.mutateAsync(formData);
+        if (mapPin) {
+          await upsertConventionMapPin(conventionSlug, {
+            ...mapPin,
+            pin_type: 'meetup',
+            target_id: created.id,
+            label: name.trim() || created.name,
+          }).catch(() => {});
+        }
         if (onSuccess) {
           onSuccess(created);
         } else {
@@ -408,6 +443,13 @@ export function MeetupForm({ conventionSlug, initialData, onSuccess, onCancel }:
             </p>
           )}
         </div>
+
+        <MapPinPicker
+          conventionSlug={conventionSlug}
+          pinType="meetup"
+          value={mapPin}
+          onChange={setMapPin}
+        />
 
         {/* Meetup Day & Time Picker */}
         <div className="border-ink border-2 bg-zinc-50/70 p-3.5 shadow-[3px_3px_0_var(--ink)] sm:p-5 dark:bg-zinc-950/60">

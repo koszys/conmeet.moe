@@ -9,7 +9,12 @@ import DOMPurify from 'isomorphic-dompurify';
 import { ArrowRight, Camera, Clock, MapPin, Trash2, Users } from 'lucide-react';
 import { useAuth } from '@/features/auth';
 import { CommentSection } from '@/features/comments';
-import { isMeetupMutationLocked } from '@/features/conventions/utils/dates';
+import {
+  findMapPinForTarget,
+  isMeetupMutationLocked,
+  useConvention,
+  ViewOnVenueMapButton,
+} from '@/features/conventions';
 import {
   Alert,
   BackLink,
@@ -54,7 +59,9 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { data: convention } = useConvention(conventionSlug);
   const { data: meetup, isLoading, isError } = useMeetup(meetupId);
+  const mapPinMatch = findMapPinForTarget(convention, 'meetup', meetup?.id);
   const { data: meetupSettings } = useMeetupSettings();
   const isGalleryUnmounted =
     Boolean(meetup?.unmount_albums) || Boolean(meetupSettings?.unmount_all_albums);
@@ -356,6 +363,14 @@ export function MeetupDetailView({ conventionSlug, meetupId }: MeetupDetailViewP
                     <MapPin className="h-4 w-4 shrink-0 text-zinc-400" />
                     <span>{meetup.location}</span>
                   </div>
+                )}
+
+                {mapPinMatch && (
+                  <ViewOnVenueMapButton
+                    slug={conventionSlug}
+                    mapId={mapPinMatch.mapId}
+                    pinId={mapPinMatch.pin.id}
+                  />
                 )}
 
                 <CreatorCredit

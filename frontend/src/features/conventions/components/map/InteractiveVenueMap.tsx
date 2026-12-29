@@ -51,7 +51,7 @@ interface PinCluster {
 }
 
 function clusterPins(pins: ConventionMapPin[], scale: number): PinCluster[] {
-  if (scale >= 4 || pins.length <= 1) {
+  if (pins.length <= 1) {
     return pins.map((pin) => ({
       key: `pin-${pin.id}`,
       x: pin.x_percent,
@@ -60,7 +60,7 @@ function clusterPins(pins: ConventionMapPin[], scale: number): PinCluster[] {
     }));
   }
 
-  const threshold = 6 / scale;
+  const threshold = Math.max(2.5, 8 / scale);
   const clusters: PinCluster[] = [];
 
   for (const pin of pins) {
@@ -83,6 +83,28 @@ function clusterPins(pins: ConventionMapPin[], scale: number): PinCluster[] {
         y: pin.y_percent,
         pins: [pin],
       });
+    }
+  }
+
+  // Merge any clusters whose centroids shifted too close together
+  let merged = true;
+  while (merged) {
+    merged = false;
+    for (let i = 0; i < clusters.length; i++) {
+      for (let j = i + 1; j < clusters.length; j++) {
+        const a = clusters[i];
+        const b = clusters[j];
+        if (Math.hypot(a.x - b.x, a.y - b.y) <= threshold) {
+          const total = a.pins.length + b.pins.length;
+          a.x = (a.x * a.pins.length + b.x * b.pins.length) / total;
+          a.y = (a.y * a.pins.length + b.y * b.pins.length) / total;
+          a.pins.push(...b.pins);
+          clusters.splice(j, 1);
+          merged = true;
+          break;
+        }
+      }
+      if (merged) break;
     }
   }
 
@@ -563,8 +585,8 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                               top: `${cluster.y}%`,
                               transform: `translate(-50%, -50%) scale(${1 / scale})`,
                             }}
-                            aria-label={`${cluster.pins.length} pins — click to zoom in`}
-                            className="border-ink bg-ink absolute z-20 flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-full border-2 px-1.5 text-xs font-black text-white shadow-[2px_2px_0_var(--accent)] transition-transform hover:scale-110"
+                            aria-label={`${cluster.pins.length} pins — click to view list`}
+                            className="border-ink bg-ink absolute z-20 flex h-6 min-w-6 cursor-pointer items-center justify-center rounded-full border-2 px-1 text-[10px] font-black text-white shadow-[2px_2px_0_var(--accent)] hover:brightness-125 sm:h-8 sm:min-w-8 sm:px-1.5 sm:text-xs"
                           >
                             {cluster.pins.length}
                           </button>
@@ -591,12 +613,12 @@ export function InteractiveVenueMap({ slug }: { slug: string }) {
                           }}
                           aria-label={`${pin.label} (${style.label})`}
                           className={cn(
-                            'border-ink absolute z-20 flex h-7 w-7 origin-bottom cursor-pointer items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)] transition-transform hover:scale-110',
+                            'border-ink absolute z-20 flex h-5 w-5 origin-bottom cursor-pointer items-center justify-center rounded-full border-2 text-white shadow-[2px_2px_0_var(--ink)] hover:ring-2 hover:ring-white hover:brightness-110 sm:h-7 sm:w-7',
                             style.bg,
                             isSelected && 'ring-accent-pop ring-2 ring-offset-1'
                           )}
                         >
-                          <MapPin className="h-3.5 w-3.5" />
+                          <MapPin className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                         </button>
                       );
                     })}

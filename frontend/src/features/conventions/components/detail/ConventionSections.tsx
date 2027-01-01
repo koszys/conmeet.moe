@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, ChevronRight, MapPin } from 'lucide-react';
+import { ArrowRight, ChevronRight, Map as MapIcon, MapPin } from 'lucide-react';
 import { CONBLOCK_PRIMARY, CONBLOCK_SECONDARY, ScrollableCardGrid } from '@/shared/components/ui';
 import { cn } from '@/shared/lib/utils';
 import { ArtistCard, useArtistAlleySettings, useConventionArtists } from '@/features/artist-alley';
@@ -69,6 +69,72 @@ export function ConventionSections({
           </p>
         </div>
       </div>
+
+      {/* Venue Maps Showcase Card */}
+      {convention.maps && convention.maps.length > 0 && (
+        <section className="border-ink border-2 bg-white p-5 shadow-[4px_4px_0_var(--ink)] sm:p-6 dark:bg-zinc-900">
+          <div className="border-ink flex items-center justify-between gap-3 border-b-2 pb-4">
+            <Link
+              href={`/conventions/${convention.slug}/map`}
+              className="group/header flex min-w-0 items-center gap-3"
+            >
+              <div className="border-ink bg-accent-soft/25 flex h-10 w-10 shrink-0 items-center justify-center border-2 shadow-[2px_2px_0_var(--ink)] dark:bg-zinc-800">
+                <MapIcon className="text-ink h-5 w-5 dark:text-zinc-100" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-display group-hover/header:text-accent-pop truncate text-base tracking-wide uppercase transition-colors sm:text-lg dark:group-hover/header:text-[#ff5ea9]">
+                  Venue Maps ({convention.maps.length})
+                </h3>
+                <p className="text-[11px] font-medium text-zinc-600 dark:text-zinc-300">
+                  {convention.maps.reduce((sum, m) => sum + (m.pins?.length ?? 0), 0)} pins across{' '}
+                  {convention.maps.length} {convention.maps.length === 1 ? 'floor' : 'floors'}
+                </p>
+              </div>
+            </Link>
+
+            <Link
+              href={`/conventions/${convention.slug}/map`}
+              className={cn(
+                CONBLOCK_PRIMARY,
+                'inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs whitespace-nowrap @min-[440px]:px-3.5'
+              )}
+            >
+              <span className="hidden sm:inline">Open Map</span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            </Link>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {convention.maps.map((m) => (
+              <Link
+                key={m.id}
+                href={`/conventions/${convention.slug}/map?map=${m.id}`}
+                className="border-ink group/tile flex flex-col overflow-hidden border-2 bg-zinc-50 shadow-[2px_2px_0_var(--ink)] transition-all hover:translate-x-0.5 hover:translate-y-0.5 hover:shadow-none dark:bg-zinc-950"
+              >
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-zinc-200 dark:bg-zinc-800">
+                  <img
+                    src={m.image}
+                    alt={`${convention.name} — ${m.title}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-200 group-hover/tile:scale-105"
+                  />
+                </div>
+                <div className="border-ink flex items-center justify-between gap-2 border-t-2 bg-white px-2.5 py-2 dark:bg-zinc-900">
+                  <span className="font-display group-hover/tile:text-accent-pop truncate text-[11px] font-bold tracking-wide uppercase transition-colors dark:group-hover/tile:text-[#ff5ea9]">
+                    {m.title}
+                  </span>
+                  {(m.pins?.length ?? 0) > 0 && (
+                    <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-bold text-zinc-600 dark:text-zinc-300">
+                      <MapPin className="text-accent h-3 w-3" />
+                      {m.pins!.length}
+                    </span>
+                  )}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Full-Width Showcase Sections */}
       <div className="space-y-6">
